@@ -2,9 +2,15 @@
 
 
 
-**Current stage:** Stage 2 in progress (booth app core); Stage 3 print agent started early while the tablet is away. Device-independent part done 2026-12-14; kiosk and CameraX code written 2026-12-15, untested on the tablet.
+**Current stage:** Stage 2 (booth app core) and Stage 3 (printing) both in progress, both waiting on the tablet. Updated 2026-12-15.
 
-
+## Next up (handoff)
+- **Blocked on the tablet:** Stage 2 kiosk and camera checks on the device, lit camera test, tuning the five looks; Stage 3 tablet → print agent over the LAN. Bring the tablet back to unblock both stages.
+- **Can be done now, no tablet:**
+  1. **Print fonts** (last Stage 2 design item): Fable design round, review page, owner approval, then build. *Recommended next.*
+  2. **Gallery template test print** on the QW410 (Doorway is approved; Gallery hasn't been printed). Needs `usbipd attach --wsl --busid 1-2`.
+  3. Install the print agent with `deploy/install.sh` in WSL (so far it was only run by hand).
+- **Done 2026-12-15:** print agent tested on the real QW410 (status fix, Twin Cards + Postcard printed and counted, owner approved the sheets); booth printer alerts (reason, low paper, ready again, "Printer now" in the operator menu); Stage 1 photo set complete (d4, f1–f4, g1–g4 approved, group E dropped).
 
 ## Stage 2 progress
 
