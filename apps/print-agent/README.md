@@ -31,7 +31,8 @@ A mode the loaded media can't print fails the job without printing.
 ```
 python -m unittest discover -s tests -t .           # tests (Windows or Linux)
 python -m printagent --fake --token dev              # fake QW410 on :8631, for the booth app on a PC/emulator
-sudo deploy/install.sh                               # print box: install/update, prints the token on first install
+sudo deploy/install.sh                               # print box: install/update; token goes in /etc/tenon/print-agent.json (root only, not printed)
+sudo cat /etc/tenon/print-agent.json                 # read the token to enter on the booth
 ```
 On the dev PC (WSL): attach the printer first (`usbipd attach --wsl --busid <id>`, see `docs/spikes/printer.md`), and
 for the tablet to reach the agent, WSL needs mirrored networking (`networkingMode=mirrored` in `.wslconfig`) and a

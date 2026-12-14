@@ -6,9 +6,8 @@
 
 ## Next up (handoff)
 - **Blocked on the tablet:** Stage 2 kiosk and camera checks on the device, lit camera test, tuning the five looks; Stage 3 tablet → print agent over the LAN. Bring the tablet back to unblock both stages.
-- **Can be done now, no tablet:**
-  1. Install the print agent with `deploy/install.sh` in WSL (so far it was only run by hand).
-- **Done 2026-12-15:** print fonts chosen (A · Squish, Fredoka) and built into the renderer, test-printed on the QW410 (Doorway Twin Card + first Gallery print); print agent tested on the real QW410 (status fix, Twin Cards + Postcard printed and counted, owner approved the sheets); booth printer alerts (reason, low paper, ready again, "Printer now" in the operator menu); Stage 1 photo set complete (d4, f1–f4, g1–g4 approved, group E dropped).
+- **Tablet is connected again (2026-12-15):** the tablet items above can start.
+- **Done 2026-12-15:** print agent installed in WSL as a systemd service (starts with WSL, token in `/etc/tenon/print-agent.json`, root only, no longer printed by the installer); print fonts chosen (A · Squish, Fredoka) and built into the renderer, test-printed on the QW410 (Doorway Twin Card + first Gallery print); print agent tested on the real QW410 (status fix, Twin Cards + Postcard printed and counted, owner approved the sheets); booth printer alerts (reason, low paper, ready again, "Printer now" in the operator menu); Stage 1 photo set complete (d4, f1–f4, g1–g4 approved, group E dropped).
 
 ## Stage 2 progress
 
@@ -65,7 +64,6 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 
 ### Still to do in Stage 3
 
-- Run `deploy/install.sh` itself (the test ran the agent by hand).
 - Throughput: one sheet at a time costs ~5 s a sheet over the Stage 0 figure; fine for now, revisit if queues build.
 
 - Tablet → agent over the LAN (WSL mirrored networking + firewall rule, later the Pi).

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Install or update the print agent on the print box (Raspberry Pi OS / Debian / WSL Ubuntu). Run as root
 # from apps/print-agent:  sudo deploy/install.sh
-# First install makes /etc/tenon/print-agent.json with a random token and prints it once: enter it in
-# the booth's operator menu. Updates keep the existing config.
+# First install makes /etc/tenon/print-agent.json with a random token (root-only). The token is not
+# printed, so it stays out of terminal logs: read it with  sudo cat /etc/tenon/print-agent.json  and
+# enter it in the booth's operator menu. Updates keep the existing config.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,7 +18,7 @@ if [ ! -f /etc/tenon/print-agent.json ]; then
   cat > /etc/tenon/print-agent.json <<JSON
 {"token": "$token", "port": 8631, "queue": "qw410", "spool": "/var/lib/tenon-print-agent", "lowAt": 20}
 JSON
-  echo "New print agent token (enter it in the booth's operator menu): $token"
+  echo "New print agent token saved in /etc/tenon/print-agent.json (root only). Read it with: sudo cat /etc/tenon/print-agent.json"
 fi
 chmod 600 /etc/tenon/print-agent.json
 
