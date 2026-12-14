@@ -148,6 +148,55 @@ class BoothControllerTest {
         assertEquals(State.Attract(BoothMode.Normal), c.state.value)
     }
 
+    @Test fun `printer alerts say why, once per change`() = runTest {
+        val c = controller()
+        c.watchPrinter(everyMillis = 1_000)
+        settle(10)
+        assertEquals(emptyList(), c.alerts.value)
+        printer.health = PrinterHealth.OutOfMedia
+        settle(5_000)                                      // five polls, one alert
+        printer.health = PrinterHealth.Fault
+        settle(1_000)
+        printer.health = PrinterHealth.Ready
+        settle(3_000)
+        assertEquals(
+            listOf(
+                "printer: out of paper. Prints paused, booth is digital only",
+                "printer: fault. Prints paused, booth is digital only",
+                "printer ready. Prints back on",
+            ),
+            c.alerts.value.map { it.reason },
+        )
+        assertEquals(State.Attract(BoothMode.Normal), c.state.value)
+    }
+
+    @Test fun `low paper warns once per roll`() = runTest {
+        printer.remaining = 22
+        val c = controller()
+        c.watchPrinter(everyMillis = 1_000)
+        settle(10)
+        printer.remaining = 20; settle(1_000)
+        printer.remaining = 19; settle(1_000)
+        printer.remaining = 150; settle(1_000)             // new roll
+        printer.remaining = 20; settle(1_000)
+        assertEquals(listOf("paper low: 20 prints left. Load a new roll soon", "paper low: 20 prints left. Load a new roll soon"), c.alerts.value.map { it.reason })
+        assertEquals("ready, 20 of 150 prints left", c.printer.value!!.describe())
+    }
+
+    @Test fun `a print that stops short switches to digital only straight away`() = runTest {
+        printer.stopAfter = 0
+        val c = controller()
+        c.send(Event.Tap); c.send(Event.ChooseProduct(Product.TwinCards)); settle(2_001)
+        c.send(Event.Ready)
+        while (c.state.value !is State.Review) settle(1_000)
+        printer.health = PrinterHealth.OutOfMedia            // paper ran out; no watcher running
+        c.send(Event.Print(extraCopies = 0)); settle(10)
+        assertIs<State.PrintFailed>(c.state.value)
+        assertTrue(c.alerts.value.any { it.reason == "printer: out of paper. Prints paused, booth is digital only" }, c.alerts.value.toString())
+        while (c.state.value is State.PrintFailed) settle(1_000)
+        assertEquals(State.Attract(BoothMode.DigitalOnlyToday), c.state.value)
+    }
+
     @Test fun `after a power cut the paid session is finished first`() = runTest {
         store.save(Session("OLD", Product.TwinCards, 500, captured = setOf(1, 2, 3)))
         val c = controller()

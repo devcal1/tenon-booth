@@ -153,6 +153,7 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
     var newPin by remember { mutableStateOf("") }
     val controller by vm.controller.collectAsState()
     val alerts by controller.alerts.collectAsState()
+    val printer by controller.printer.collectAsState()
     val today = produceState("…", saved) {
         val midnight = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
         val dao = vm.storeDao()
@@ -217,6 +218,17 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
                 }
                 Text("Saving restarts the booth at the attract screen.", style = body(18, Th.mut))
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Section("Printer now")
+                    val p = printer
+                    Text(
+                        when {
+                            p == null -> "Checking…"
+                            p.ready && p.low -> "Paper low: ${p.describe()}. Load a new roll soon."
+                            p.ready -> p.describe().replaceFirstChar(Char::uppercase) + "."
+                            else -> p.describe().replaceFirstChar(Char::uppercase) + ". Prints are paused: the booth is selling digital only."
+                        },
+                        style = body(22, when { p == null -> Th.mut; !p.ready -> Th.bad; p.low -> Th.warn; else -> Th.ok }, FontWeight.SemiBold),
+                    )
                     Section("Alerts")
                     val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.ENGLISH) }
                     if (alerts.isEmpty()) Text("None since start-up.", style = body(20, Th.mut))

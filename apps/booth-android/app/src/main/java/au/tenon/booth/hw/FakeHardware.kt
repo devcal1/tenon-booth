@@ -45,6 +45,10 @@ class FakePrinter(
     /** Stop after this many copies (simulates running out of media), or null to always succeed. */
     var stopAfter: Int? = null,
     private val millisPerSheet: Long = 25_000,
+    /** Prints left on the roll, counted down as it prints; null if not simulated. */
+    var remaining: Int? = null,
+    private val capacity: Int = 150,
+    private val lowAt: Int = 20,
 ) : Printer {
     val printed = mutableListOf<Pair<File, String>>()
     override suspend fun print(sheet: File, printMode: String, copies: Int): Int {
@@ -53,11 +57,20 @@ class FakePrinter(
             if (health != PrinterHealth.Ready || (stopAfter != null && n >= stopAfter!!)) return n
             delay(millisPerSheet)
             printed += sheet to printMode
+            remaining = remaining?.minus(1)
             n++
         }
         return n
     }
     override suspend fun health() = health
+
+    override suspend fun report() = PrinterReport(
+        health,
+        problem = if (health == PrinterHealth.OutOfMedia) "out_of_paper" else if (health == PrinterHealth.Ready) null else health.name.lowercase(),
+        remaining = remaining,
+        capacity = remaining?.let { capacity },
+        low = remaining?.let { it <= lowAt } ?: false,
+    )
 }
 
 class FakeLights : Lights {

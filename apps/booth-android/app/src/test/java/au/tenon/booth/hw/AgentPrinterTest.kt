@@ -90,6 +90,19 @@ class AgentPrinterTest {
         assertEquals(PrinterHealth.Offline, printer("wrong").health())
     }
 
+    @Test fun reportCarriesReasonAndMediaLeft() = runBlocking {
+        val p = printer()
+        // As the agent sent it from the real QW410.
+        status = """{"state": "ready", "code": 0, "text": "Idle", "problem": null, "media_type": "4x6 (PC)", "media_width": 4.0, "remaining": 18, "capacity": 150, "lifetime": null, "low": true, "queue": 0, "printingJob": null}"""
+        val r = p.report()
+        assertEquals(PrinterReport(PrinterHealth.Ready, null, 18, 150, true), r)
+        assertEquals("ready, 18 of 150 prints left", r.describe())
+        status = """{"state":"needs_staff","problem":"cover_open","remaining":18,"capacity":150,"low":true}"""
+        assertEquals("printer door open", p.report().describe())
+        status = """{"state":"ready"}"""
+        assertEquals(PrinterReport(PrinterHealth.Ready), p.report())
+    }
+
     @Test fun unreachableAgentPrintsNothing() = runBlocking {
         server.shutdown()
         val p = AgentPrinter("http://127.0.0.1:1", "tok", pollMillis = 1)

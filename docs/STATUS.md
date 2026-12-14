@@ -53,6 +53,7 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 - **Booth app:** `AgentPrinter` (upload with retry on the same job id, poll to the end, returns sheets printed, reason in the operator alerts), printer settings in the operator menu. 85 booth tests.
 
 - **Tested with the QW410 (WSL, 2026-12-15):** status read correctly (Idle, 4x6 media, 143/150 left; real output kept in `tests/fixtures`). Twin Cards x1 printed and counted in 33 s; Postcard x2 printed and counted one by one (~30 s a sheet), counter 143 → 140. Fixed a bug found doing this: the status call set `DEVICE_URI`, which puts the backend in CUPS mode so it refused `-s` (the agent would always have said offline). A short "offline" right after CUPS finishes is now tolerated (10 s).
+- **Printer alerts on the booth (2026-12-15):** the booth polls the agent every 15 s and alerts only on a change: printer stopped and why in staff words ("out of paper", "printer door open", "not answering"), the reason changing, "ready again", and "paper low: N prints left" once per roll. A print that stops short checks the printer straight away rather than at the next poll. Not ready → "Digital only today" (as before). The operator menu shows "Printer now" (green ready with prints left, amber low, red stopped). 89 booth tests. Alerts are still local to the tablet; they reach the owner's phone in Stage 4/6A.
 - **Owner checked the three sheets (2026-12-15): good.** Edge crop, Twin Cards cut position, colours and QR scan all fine.
 
 
@@ -64,7 +65,7 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 
 - Tablet → agent over the LAN (WSL mirrored networking + firewall rule, later the Pi).
 
-- Low-media and fault alerts on the booth (status `low`), soak test (200+ prints, power cut, unplug/replug), repeat on the Pi 5.
+- Soak test (200+ prints, power cut, unplug/replug), repeat on the Pi 5.
 
 
 

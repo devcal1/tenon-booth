@@ -9,6 +9,9 @@ import au.tenon.booth.core.flow.State
 import au.tenon.booth.data.SessionStore
 import au.tenon.booth.hw.Hardware
 import au.tenon.booth.hw.PaymentResult
+import au.tenon.booth.hw.PrinterHealth
+import au.tenon.booth.hw.PrinterReport
+import au.tenon.booth.hw.staffText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -52,6 +55,10 @@ class BoothController(
     /** Latest composed sheet for the review screen. */
     private val _sheet = MutableStateFlow<File?>(null)
     val sheet: StateFlow<File?> = _sheet.asStateFlow()
+
+    /** Latest printer report, for the operator menu. Null until the first check. */
+    private val _printer = MutableStateFlow<PrinterReport?>(null)
+    val printer: StateFlow<PrinterReport?> = _printer.asStateFlow()
 
     private var payment: Job? = null
 
@@ -137,8 +144,10 @@ class BoothController(
                     alert("print error: ${t.message}", e.session.id)
                     0
                 }
-                if (printed < e.sheets) hw.printer.lastProblem?.let { alert("printer: $it ($printed of ${e.sheets} printed)", e.session.id) }
+                if (printed < e.sheets) hw.printer.lastProblem?.let { alert("printer: ${staffText(it)} ($printed of ${e.sheets} printed)", e.session.id) }
                 send(if (printed >= e.sheets) Event.PrintDone else Event.PrintFailed(printed))
+                // Don't wait for the next poll: switch to digital only (or warn of low paper) now.
+                checkPrinter()
             }
 
             is Effect.Refund -> scope.launch {
@@ -167,19 +176,40 @@ class BoothController(
     }
 
     /**
-     * Poll printer health and switch the booth between Normal and "Digital only today".
+     * Poll the printer and switch the booth between Normal and "Digital only today".
      * Card-reader/network health ("Back soon") joins this in Stage 5.
      */
     fun watchPrinter(everyMillis: Long = 15_000): Job = scope.launch {
         while (true) {
-            val healthy = runCatching { hw.printer.health() }.getOrNull() == au.tenon.booth.hw.PrinterHealth.Ready
-            val want = if (healthy) BoothMode.Normal else BoothMode.DigitalOnlyToday
-            if (machine.mode != BoothMode.BackSoon && machine.mode != want) {
-                if (!healthy) alert("printer not ready", null)
-                setMode(want)
-            }
+            checkPrinter()
             delay(everyMillis)
         }
+    }
+
+    /**
+     * Check the printer once. Alerts staff only when something changes: it stops (and why), the
+     * reason changes, it's ready again, or the roll runs low (once per roll).
+     */
+    suspend fun checkPrinter() {
+        val r = try {
+            hw.printer.report()
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            PrinterReport(PrinterHealth.Offline, t.message ?: "offline")
+        }
+        val before = _printer.value
+        _printer.value = r
+        when {
+            !r.ready && (before == null || before.ready || before.problem != r.problem) ->
+                alert("printer: ${r.describe()}. Prints paused, booth is digital only", null)
+            r.ready && before != null && !before.ready ->
+                alert("printer ${r.describe()}. Prints back on", null)
+        }
+        if (r.ready && r.low && before?.low != true) alert("paper low: ${r.remaining} prints left. Load a new roll soon", null)
+
+        val want = if (r.ready) BoothMode.Normal else BoothMode.DigitalOnlyToday
+        if (machine.mode != BoothMode.BackSoon && machine.mode != want) setMode(want)
     }
 
     private fun alert(reason: String, sessionId: String?) {

@@ -23,6 +23,7 @@ import au.tenon.booth.hw.AgentPrinter
 import au.tenon.booth.hw.Hardware
 import au.tenon.booth.hw.Printer
 import au.tenon.booth.hw.PrinterHealth
+import au.tenon.booth.hw.staffText
 import au.tenon.booth.print.AndroidComposer
 import au.tenon.booth.print.loadTemplate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -133,7 +134,7 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
         return try {
             val sheet = composer.compose(session) ?: return "Nothing to print for ${product.name}."
             val n = printer.print(sheet, printMode(session), 1)
-            if (n >= 1) "Test print done (${printMode(session)})." else "The printer stopped: ${printer.lastProblem ?: printer.health()}."
+            if (n >= 1) "Test print done (${printMode(session)})." else "The printer stopped: ${printer.lastProblem?.let { staffText(it) } ?: printer.report().describe()}."
         } finally {
             store.dir(id).deleteRecursively()
         }

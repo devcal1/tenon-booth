@@ -64,17 +64,23 @@ class AgentPrinter(
         }
     }
 
-    override suspend fun health(): PrinterHealth {
-        val s = runCatching { call("GET", "/v1/status") }.getOrNull() ?: return PrinterHealth.Offline
-        return when (s.optString("state")) {
+    override suspend fun health(): PrinterHealth = report().health
+
+    override suspend fun report(): PrinterReport {
+        val s = runCatching { call("GET", "/v1/status") }
+            .getOrElse { return PrinterReport(PrinterHealth.Offline, "print agent unreachable: ${it.message}") }
+        val problem = s.optString("problem").takeIf { it.isNotBlank() && it != "null" }
+        val health = when (s.optString("state")) {
             "ready", "busy" -> PrinterHealth.Ready
-            "needs_staff" -> when (s.optString("problem")) {
+            "needs_staff" -> when (problem) {
                 "out_of_paper", "out_of_ribbon", "wrong_media", "ribbon_error" -> PrinterHealth.OutOfMedia
                 else -> PrinterHealth.Fault
             }
             "offline" -> PrinterHealth.Offline
             else -> PrinterHealth.Fault
         }
+        fun int(k: String) = if (s.isNull(k) || !s.has(k)) null else s.optInt(k)
+        return PrinterReport(health, problem, int("remaining"), int("capacity"), s.optBoolean("low"))
     }
 
     private fun contentType(f: File) = if (f.extension.equals("png", true)) "image/png" else "image/jpeg"
