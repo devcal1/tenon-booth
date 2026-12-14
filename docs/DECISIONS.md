@@ -19,3 +19,5 @@
 | 2026-12-14 | **Stage 0 gate: cloud = our own server on owner-run hardware**, not Supabase/Firebase or a cloud host | Owner wants full control |
 | 2026-12-14 | Own-hardware requirements: public access only via a tunnel (no open ports; e.g. Cloudflare Tunnel), admin over Tailscale, encrypted off-site backups of Postgres + photos, UPS, uptime monitoring. Booths stay offline-first so server outages only delay sync | Single machine holds the sales ledger and guest photos |
 | 2026-12-14 | Server stack: TypeScript end to end. Fastify API + Next.js (portal + guest gallery) + PostgreSQL, photos on local disk or MinIO (S3-compatible), all in Docker Compose. Shared types in `packages/shared`; booth app uses a documented REST API | One language for API and web; portable to a hosted VPS later if needed |
+| 2026-12-14 | **Stage 0 gate: payment provider deferred** until before Stage 5. Research stands (Stripe Terminal + Connect with the UX700 unattended reader, Nayax fallback; Tap to Pay ruled out) | Owner choice; Stages 1–4 don't depend on it |
+| 2026-12-14 | **Stage 0 gate passed** (printer, camera, server stack decided; payments deferred) | Owner review 2026-12-14 |

@@ -1,20 +1,25 @@
 # Status
 
-**Current stage:** Stage 0 in progress (started 2026-12-14).
+**Current stage:** Stage 0 complete (gate passed 2026-12-14). Next: Stage 1, product and experience design.
 
-## Done
-- Development plan approved; plan §6 open questions answered (see `docs/DECISIONS.md`).
-- Monorepo scaffold: `apps/booth-android`, `apps/print-agent`, `apps/web`, `packages/shared`, `infra/`, `docs/spikes/`.
-- **Printer spike setup (dev PC stand-in for the Pi):** usbipd-win 5.3.0 installed; WSL Ubuntu 24.04 has CUPS 2.4.7 + Gutenprint 5.3.4 with a native `dnp-qw410` driver. Test-chart generator and `qw410.sh` (setup/status/print with timing) in `apps/print-agent/spike/`. Runbook and findings in `docs/spikes/printer.md`.
-- **Finding:** the QW410 cutter only cuts across the 4.5" roll, so a 2×6 strip pair can't be printed and cut. The v1 product needs rethinking (owner decision pending; confirm on a physical print first).
-- **Camera + kiosk spike app** (`apps/booth-android/spike`, builds with `./gradlew assembleDebug`): device report, CameraX max-res capture per camera (including USB/external), Device Owner + Lock Task + boot-to-app with a 5-tap corner escape. Runbooks in `docs/spikes/camera.md` and `docs/spikes/kiosk.md`.
-- **Payments research** (`docs/spikes/payments-research.md`): recommends Stripe Terminal + Connect with a separate reader (unattended-approved UX700 is in private preview in AU, so apply to Stripe now; develop on an S700). Tap to Pay on the tablet is ruled out for unattended use. Fallback: Nayax.
-- **Pi 5 shopping list** (`docs/spikes/pi5-purchase-au.md`): Core Electronics, about A$268–320 per booth.
+## Stage 0 results
+- **Printer (Option A approved):** QW410 prints end to end through CUPS + Gutenprint 5.3.4 (run in WSL with usbipd as a Pi stand-in). ~25 s per 4x6, cuts land on the lines, colour good, edges crop (templates need bleed), full status/media/error readout. Loaded media is 4"-wide 4x6. See `docs/spikes/printer.md`.
+- **Cutter constraint:** cuts only across the roll, so no 2x6 strip pair. Base print format to be decided at the start of Stage 1.
+- **Option B (direct USB from tablet):** assessed, parked. Needs a charge-while-hosting test with an OTG + PD adapter. See `docs/spikes/printer-direct-usb.md`.
+- **Tablet:** PRITOM M10_R04, Rockchip RK3562, 3.1 GB RAM, 1280x800, no NFC, Play services present.
+- **Camera (decided):** tablet front camera, 1600x1200. Poor in room light; plan is cabinet lighting + locked AE/AWB + tone curve, multi-frame layouts. See `docs/spikes/camera.md`.
+- **Kiosk:** passes. Boot-to-kiosk in ~52 s with screen lock = None; exit path fixed. See `docs/spikes/kiosk.md`.
+- **Server (decided):** own hardware, TypeScript (Fastify + Next.js) + PostgreSQL + MinIO/local photos in Docker Compose, tunnel, off-site backups, UPS.
+- **Payments:** deferred to before Stage 5. Research in `docs/spikes/payments-research.md`.
+- Code: `apps/print-agent/spike/` (test charts, `qw410.sh`), `apps/booth-android/spike/` (camera + kiosk spike app).
 
-## Next (Stage 0)
-- Camera: v1 uses the tablet front camera (decided). Remaining: a lit test (cabinet-style LED, locked AE/AWB) printed as a 3-frame 4x6.
-- Pi 5: buy (list in `docs/spikes/pi5-purchase-au.md`), then repeat the printer spike on it (same `qw410.sh`).
-- Payments: decide whether to contact Stripe sales about the UX700 (unattended reader, private preview in AU).
-- Spike app is still Device Owner on the tablet (remove from its admin panel when done).
-- Stage 0 gate: approve printer path, camera choice, cloud stack (Supabase), payment provider.
-- Base print format: deferred to Stage 1 (see DECISIONS).
+## Carried forward
+- Buy a Pi 5 (`docs/spikes/pi5-purchase-au.md`) and repeat the printer spike on it before Stage 3.
+- Lit camera test (cabinet-style LED, locked AE/AWB, printed 3-frame 4x6) early in Stage 2.
+- Spike app is still Device Owner on the tablet: remove it (admin panel → Remove Device Owner) before the real booth app is provisioned.
+- Payments decision before Stage 5 (Stripe UX700 preview application if going Stripe).
+- Dev PC printer setup: keep WSL running (`wsl -d Ubuntu-24.04 -- sleep infinity`) and `usbipd attach --wsl --busid 1-1` after printer resets.
+
+## Next (Stage 1)
+Start with: "Read CLAUDE.md, docs/DEVELOPMENT_PLAN.md and docs/STATUS.md, then start Stage 1."
+First item: base print format (4" media, across-only cuts) via Fable directions and real-size mockups.

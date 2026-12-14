@@ -49,7 +49,7 @@ The fixed A$0.10 makes Stripe the most expensive option at A$5. Ask Stripe for c
 
 **Fallback: Nayax (VPOS Touch / Onyx + EMV Core SDK).** Use this if Stripe won't admit us to the AU UX700 preview, or the timeline slips. Nayax is purpose-built for unattended machines, has AU billing and support, and its readers mount on fascias. The downsides:
 - Settlement goes to us, not split per venue.
-- We'd reconcile Nayax reports into Supabase and pay venues ourselves (manual or by bank transfer).
+- We'd reconcile Nayax reports into our database and pay venues ourselves (manual or by bank transfer).
 - Pricing is quote-only.
 
 Adyen's S1U2 is technically strong but enterprise-oriented. Revisit it at fleet scale.
