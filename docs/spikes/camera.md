@@ -1,8 +1,13 @@
 # Spike: camera (tablet front camera vs USB webcam)
 
-**Status:** spike app built (`apps/booth-android/spike`); waiting for the tablet to be connected.
+**Status:** first captures done 2026-12-14 (room lighting only; booth-lighting test still to do).
 
 **Tablet:** generic "Android 15 – Tab10" from Temu. The exact make, SoC and camera sensor are unknown until we read them off the device. The spike app writes `device-report.txt` with manufacturer, SoC, Android version and patch level, RAM, NFC, Google Play services, USB host, and every camera (facing, max JPEG resolution, Camera2 hardware level).
+
+## Device report (read from the tablet)
+- **PRITOM M10_R04** (maker "incar"), Rockchip **RK3562**, Android 15 (SDK 35), user build, release keys, verified boot green, bootloader locked.
+- RAM **3.1 GB**, screen **1280×800** @ 160 dpi, **no NFC**, Google Play services present, USB host yes.
+- Cameras: **front 1600×1200 (1.9 MP)**, back 3264×2448 (8 MP), both Camera2 **LIMITED**.
 
 ## Steps
 1. Install the spike app (see `kiosk.md` steps 1 and 3; Device Owner isn't needed for the camera test).
@@ -15,11 +20,14 @@
 ## Results
 | Camera | Max resolution | Capture latency | Quality at print size | Notes |
 |---|---|---|---|---|
-| Front | _pending_ | | | |
-| Back | _pending_ | | | |
+| Front (cam 1) | 1600×1200 | ~450 ms | Poor: washed out, low contrast, colour cast at one edge, soft. Below a 4.5×6 slot (1350×1800 portrait); only enough for small strip frames | Room light, untuned |
+| Back (cam 0) | 3264×2448 | ~750 ms | Not judged (faces into the wall when mounted) | |
 | USB webcam (if any) | _pending_ | | | |
 
 ## Watch-outs for a generic tablet
 - Advertised specs (Android version, RAM, camera MP) on budget tablets are often inflated. The report reads the real values.
 - If there's no Google Play services or no NFC, **Tap to Pay is ruled out** (it already is for unattended use; see `payments-research.md`).
 - A Camera2 level of LEGACY limits manual control (exposure/white-balance locking). Booth lighting would then have to do more of the work, or we'd move to a UVC webcam.
+
+## Early read
+The front camera is the weak link. Expect to need a **USB UVC webcam** (the tablet has USB host; still to test whether Camera2 exposes one as EXTERNAL) or a better tablet. No NFC also rules out Tap to Pay on this tablet, which the payments research had already ruled out for unattended use.

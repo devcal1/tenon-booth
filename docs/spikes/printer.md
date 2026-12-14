@@ -17,6 +17,12 @@
 - Options worth using: `StpLaminate` (Glossy/Matte/PartialMatte overcoat), `StpPrintSpeed` (Normal/LowSpeed), `StpNoCutWaste`, `StpDeCurl`.
 - ⚠️ **The cutter only cuts across the roll.** Every output is 4.5" (or 4") wide, so a classic **2×6 strip pair can't be produced and cut** on this printer. The closest options are a 4.5"-wide "wide strip" (4.5×6 or 4.5×8) or 4.5×2 / 4.5×3 / 4.5×4 cut pieces. **This needs an owner decision** (it affects the v1 product in `DECISIONS.md`). To be confirmed on the physical print.
 
+## Printer readout (2026-12-14, via WSL)
+- Serial QW4C65033102, firmware **QW410 01.10**, lifetime counter 33. Status comes from the `dnpds40` backend: `BACKEND=dnpds40 gutenprint53+usb -s` (status), `-i` (info), `-n` (counters).
+- Error codes come through clearly: "Ribbon End (1200)" with no media loaded, then "Paper End (1100)" with the ribbon in but paper not fed.
+- Media reported: **"4x6 (PC)", 150 prints**. Check the box label: the driver also has a 4"-wide paper path, and the media width decides our layouts.
+- WSL quirk: the printer drops off the usbipd attachment whenever it resets (e.g. the door is opened). Re-run `usbipd attach --wsl --busid 1-1` (or use `--auto-attach`). The Pi won't have this.
+
 ## To record from the physical prints
 | Test | Result |
 |---|---|
