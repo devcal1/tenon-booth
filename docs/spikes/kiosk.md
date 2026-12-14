@@ -1,6 +1,6 @@
 # Spike: kiosk lockdown (Device Owner + Lock Task)
 
-**Status:** mostly passing on the PRITOM M10_R04 (2026-12-14). Issues below.
+**Status:** ✅ passing on the PRITOM M10_R04 (2026-12-14), after removing the screen-lock PIN and fixing two exit bugs.
 
 ## Goal
 Show that our app can own the tablet: it is set as Device Owner, pinned with Lock Task (no home, recents, status bar or notifications), boots straight into the app after a power cut, and keeps the screen on while powered.
@@ -22,15 +22,21 @@ Show that our app can own the tablet: it is set as Device Owner, pinned with Loc
 |---|---|
 | `dpm set-device-owner` succeeds | ✅ (0 accounts, single user) |
 | Lock Task blocks home / recents / status bar / notifications | ✅ `mLockTaskModeState=LOCKED`, all escapes stayed in app |
-| Boot to app after reboot, no keyguard | ⚠️ Boot took ~85 s and stopped at the lock screen, because the tablet has a **screen-lock PIN/pattern**: the user stays `RUNNING_LOCKED` and app storage stays encrypted. After unlocking, the app came back as home and re-entered Lock Task by itself. |
+| Boot to app after reboot, no keyguard | ✅ With screen lock = None: system up at ~47 s, app in front and LOCKED by ~52 s after power-on, no lock screen. (With a PIN set it stopped at the lock screen: the user stays `RUNNING_LOCKED` and app storage stays encrypted.) |
 | Screen stays on while powered | ✅ `stay_on_while_plugged_in=7` |
 | Escape via corner admin gesture works | ✅ |
 
-## Issues
-1. **Screen lock must be None** on booth tablets (provisioning checklist). `setKeyguardDisabled` can't bypass a credential.
-2. **Spike bug: "Exit kiosk" left a black screen.** It cleared our persistent HOME preference, but the app stayed the chosen home and a Device Owner app can't be force-stopped. Recovered with `adb shell cmd package set-home-activity com.android.launcher3/com.android.searchlauncher.SearchLauncher`. The real app's exit path must hand HOME back to the stock launcher explicitly.
-3. The spike app is **still Device Owner** on the tablet (kiosk off). Remove it from the admin panel (**Remove Device Owner**) before another app becomes owner.
+## Issues found and fixed
+1. **Screen lock must be None** on booth tablets (provisioning checklist). `setKeyguardDisabled` can't bypass a credential. Owner removed the PIN; boot-to-kiosk then passed.
+2. **Exit left a black screen.** The app's always-on HOME filter kept it as home after exit, and a Device Owner app can't be force-stopped. Fix: HOME now lives on an `activity-alias` (`.KioskHome`) that is enabled only while in kiosk. (Recovery if ever needed: `adb shell cmd package set-home-activity com.android.launcher3/com.android.searchlauncher.SearchLauncher`.)
+3. **App re-pinned itself after exit.** `lockTaskMode="if_whitelisted"` auto-pins the app while it's on the Lock Task allow-list. Fix: exit clears the allow-list (`setLockTaskPackages(admin, [])`).
 
-## Notes
-- Production will provision with QR/`adb` once per tablet, and use Lock Task plus a PIN-protected operator menu (Stage 2). Remote updates come in Stage 8.
-- Generic tablets sometimes ship OEM launchers or "optimisers" that kill background apps. Note anything like that here.
+Verified after the fixes: enter → reboot → boots into kiosk; exit → stock launcher is home; relaunching the app no longer locks.
+
+## State left on the tablet
+The spike app is **still Device Owner** (kiosk off, tablet usable normally). Remove it from the admin panel (**Remove Device Owner**) before another app becomes owner.
+
+## Lessons for the real booth app (Stage 2)
+- Provisioning checklist: no accounts, screen lock None, then `dpm set-device-owner`.
+- Keep HOME on a toggleable alias; the exit path must clear the allow-list and hand HOME back.
+- The 5-tap corner is a toggle and is fiddly; the real operator menu needs a PIN.

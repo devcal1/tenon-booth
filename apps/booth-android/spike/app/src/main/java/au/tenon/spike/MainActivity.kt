@@ -91,7 +91,8 @@ class MainActivity : ComponentActivity() {
         val home = IntentFilter(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME); addCategory(Intent.CATEGORY_DEFAULT)
         }
-        dpm.addPersistentPreferredActivity(admin, home, ComponentName(this, MainActivity::class.java))
+        setHomeAlias(true)
+        dpm.addPersistentPreferredActivity(admin, home, kioskHome)
         dpm.setKeyguardDisabled(admin, true)
         dpm.setStatusBarDisabled(admin, true)
         // Screen stays on while powered (AC | USB | wireless).
@@ -107,11 +108,25 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putBoolean("kiosk", false).apply()
         if (isOwner) {
             dpm.clearPackagePersistentPreferredActivities(admin, packageName)
+            setHomeAlias(false)
+            // Otherwise lockTaskMode="if_whitelisted" re-pins the app on its next launch.
+            dpm.setLockTaskPackages(admin, emptyArray())
             dpm.setKeyguardDisabled(admin, false)
             dpm.setStatusBarDisabled(admin, false)
         }
         if (inLockTask) stopLockTask()
         status = "Kiosk off."
+    }
+
+    private val kioskHome by lazy { ComponentName(this, "$packageName.KioskHome") }
+
+    /** Our HOME alias exists only in kiosk; disabling it makes the stock launcher home again. */
+    private fun setHomeAlias(on: Boolean) {
+        packageManager.setComponentEnabledSetting(
+            kioskHome,
+            if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP,
+        )
     }
 
     private fun removeOwner() {

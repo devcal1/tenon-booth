@@ -13,7 +13,7 @@
 
 ## Next (Stage 0)
 - Printer: driver, queue and status readout work; test prints blocked on "Paper End" (paper not fed). Confirm media box size.
-- Tablet: PRITOM M10_R04 (RK3562, 3 GB, no NFC, 1.9 MP front cam). Kiosk passes except boot needs screen lock = None; spike app still Device Owner. Front camera looks poor: plan a UVC webcam test.
+- Tablet: PRITOM M10_R04 (RK3562, 3 GB, no NFC, 1.9 MP front cam). Kiosk passes (boot-to-kiosk ~52 s, screen lock must be None); spike app still Device Owner. Front camera looks poor: plan a UVC webcam test.
 - Owner: decide on the strip format once the cutter behaviour is confirmed on paper.
 - Owner: buy a Pi 5 (list ready) and decide whether to contact Stripe sales about the UX700.
 - Stage 0 gate: approve printer path, camera choice, cloud stack (Supabase), payment provider.
