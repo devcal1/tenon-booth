@@ -21,3 +21,6 @@ local.properties
 
 # Spike output (generated test images)
 apps/print-agent/spike/out/
+
+# Mockup photos (AI-generated, local only)
+review/**/photos/

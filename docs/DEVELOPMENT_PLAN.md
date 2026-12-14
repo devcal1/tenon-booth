@@ -58,7 +58,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 
 ⟲ **/clear**
 
-### Stage 1: Product and experience design 🎨
+### Stage 1: Product and experience design 🎨 ✅ (gate passed 2026-12-14)
 **Goal:** decide what the booth *is* and how it feels.
 - 🎨 Fable subagent: brand/name directions for the booth and its UI, inspired by the renders (white, soft curves, arch motif, warm lighting, venue-themable wraps).
 - Feature scope workshop: what the booth can and can't do in v1, e.g. photo strips, GIF/boomerang, filters, props overlays, multiple layouts, digital-only mode, AI backgrounds (later?), guestbook messages.
@@ -74,7 +74,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 **Goal:** a working booth on the real tablet that captures and composes photos.
 - Compose app shell with the guest flow state machine, idle timeouts and attract loop.
 - CameraX capture pipeline: live preview, countdown, burst/multi-shot, flash/light trigger hook.
-- Template engine: render layouts at 300 dpi (4.5×8 ≈ 1350×2400 px) from a JSON template format shared with the cloud.
+- Template engine: render the Doorway and Gallery templates at 300 dpi (4x6 = 1200×1800 px) from a JSON template format shared with the cloud (seeded by the zone specs in `review/stage1/templates.html`).
 - Local storage + session records (Room). Hidden operator menu (PIN-protected) for settings and test prints.
 - Unit tests for the state machine and template rendering. Screenshot tests for key screens.
 - **Gate:** demo on the tablet. Full flow ends with a composed image saved on the device.
@@ -85,7 +85,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 **Goal:** reliable unattended printing.
 - Print agent (on the Pi, or in-app if Option B): job queue, retries, status polling, media remaining, error codes (out of paper, ribbon, door open, jam).
 - Booth app ↔ print agent protocol: submit job, progress, completion, and failure surfaced to the guest and operator.
-- Strip cutting / multi-up imposition (e.g. two 2×6 strips on one 4.5×6 print).
+- div2 cutting for Twin Cards. Test print the templates: edge crop, cut position, colours, QR scan.
 - Low-media and fault alerts held locally until the cloud exists.
 - Soak test: 200+ prints, power-cut recovery, printer unplug/replug.
 - **Gate:** soak test report + sample prints approved.

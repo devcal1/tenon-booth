@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Stage 1 · Print templates · Scooch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --page:#f4efe8; --card:#fffdf9; --ink:#2a2622; --muted:#6f665d; --line:#e2d8cb;
+    --warm:#c8743c; --good:#2f7d57; --bad:#b0433a; --z:1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif}
+  header.top{background:var(--card);border-bottom:1px solid var(--line);padding:28px 40px 22px}
+  header.top h1{margin:0 0 4px;font-size:28px;letter-spacing:-.01em}
+  header.top p{margin:0;color:var(--muted);max-width:1040px}
+  .arch{display:inline-block;width:22px;height:26px;border:3px solid var(--warm);border-bottom:0;border-radius:12px 12px 0 0;vertical-align:-3px;margin-right:10px}
+  .bar{position:sticky;top:0;z-index:50;background:rgba(255,253,249,.97);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:9px 40px;display:flex;flex-wrap:wrap;gap:7px 20px;align-items:center;font-size:13.5px}
+  .bar label{display:flex;gap:7px;align-items:center;cursor:pointer;white-space:nowrap}
+  .bar .grp{display:flex;gap:7px;align-items:center;white-space:nowrap}
+  .bar nav{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+  .bar a{color:var(--warm);text-decoration:none;font-weight:600}
+  .bar a:hover{text-decoration:underline}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .seg button{border:0;background:none;font:inherit;padding:5px 12px;cursor:pointer;color:var(--ink)}
+  .seg button + button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--ink);color:#fff}
+  .seg button:disabled{opacity:.4;cursor:default}
+  main{padding:26px 40px 80px;max-width:1560px;margin:0 auto}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 26px;margin-bottom:26px;scroll-margin-top:110px}
+  .panel h2{margin:0 0 8px;font-size:18px}
+  .panel h3{margin:18px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 34px}
+  .cols ul{margin:0;padding-left:18px}
+  .cols li{margin:3px 0}
+  .ruler{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap;color:var(--muted);font-size:13.5px}
+  .inch{zoom:var(--z);width:1in;height:.22in;border:2px solid var(--ink);border-top:0;position:relative;flex:none}
+  .inch:after{content:"1 inch";position:absolute;left:0;right:0;top:-2px;text-align:center;font-size:10px;color:var(--ink)}
+  section.dir{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:26px 30px 30px;margin-bottom:30px;scroll-margin-top:110px}
+  .dirhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:4px}
+  .dirhead .n{font-size:13px;font-weight:700;color:#fff;background:var(--warm);border-radius:14px 14px 4px 4px;padding:5px 11px 3px}
+  .dirhead h2{margin:0;font-size:25px;letter-spacing:-.01em}
+  .rec{font-size:12px;font-weight:700;color:#fff;background:var(--good);border-radius:999px;padding:5px 11px}
+  .alt{font-size:12px;font-weight:700;color:var(--good);border:1.5px solid var(--good);border-radius:999px;padding:3px 10px}
+  .pitch{font-size:17px;color:var(--muted);margin:2px 0 20px}
+  .stage{background:repeating-conic-gradient(#ebe3d6 0 25%,#e6ddcf 0 50%) 0 0/24px 24px;border-radius:18px;padding:26px;display:flex;flex-wrap:wrap;gap:30px 44px;justify-content:center;align-items:flex-start;overflow:auto}
+  .tpl{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .tpl h4{margin:0;font-size:14px}
+  .tpl small{color:var(--muted);font-size:12.5px;text-align:center;max-width:4.4in}
+  .zoomwrap{zoom:var(--z)}
+  button.exp{border:0;background:var(--ink);color:#fff;font:600 13.5px/1 "Segoe UI",system-ui,sans-serif;padding:10px 16px;border-radius:999px;cursor:pointer}
+  button.exp:hover{background:#000}
+  .status{font-size:12.5px;color:var(--good);min-height:1.4em;text-align:center;max-width:4.4in}
+  .status.warn{color:var(--bad)}
+
+  /* ---------- the print itself (true scale: 1in = 1 real inch at 100% zoom) ---------- */
+  .sheet{width:4in;display:flex;flex-direction:column;gap:0;transition:gap .25s}
+  .piece{position:relative;width:4in;overflow:hidden;flex:none;box-shadow:0 2px 10px rgba(60,40,20,.25);background:#fff}
+  .piece canvas{display:block;width:4in;height:100%}
+  body.apart .sheet{gap:.3in}
+  body.apart .sheet .piece{border-radius:1px}
+  body.cuts .piece + .piece:before{content:"";position:absolute;left:0;right:0;top:-1px;border-top:2px dashed #fff;z-index:9;mix-blend-mode:difference}
+  body.cuts .piece + .piece:after{content:"CUT";position:absolute;left:.04in;top:.02in;font:700 5.5pt/1 Consolas,monospace;color:#fff;background:#111;padding:1.5pt 3pt;border-radius:2pt;z-index:10}
+  body.apart .piece + .piece:before, body.apart .piece + .piece:after{display:none}
+  .guides{position:absolute;inset:0;z-index:8;display:none;pointer-events:none;box-shadow:inset 0 0 0 .1in rgba(225,40,40,.38)}
+  .guides:after{content:"";position:absolute;inset:.15in;border:1px dashed #00d68f}
+  body.guideson .guides{display:block}
+  .zones{position:absolute;inset:0;z-index:7;display:none;pointer-events:none}
+  body.zoneson .zones{display:block}
+  .zones i{position:absolute;border:1px solid;font:700 4.6pt/1 Consolas,monospace;font-style:normal;overflow:hidden;white-space:nowrap}
+  .zones i b{position:absolute;left:0;top:0;padding:1pt 2pt;color:#fff;font-weight:700}
+  .zones .r-photo{border-color:#1769e0;background:rgba(23,105,224,.22)} .zones .r-photo b{background:#1769e0}
+  .zones .r-venue{border-color:#d9541e;background:rgba(217,84,30,.25)} .zones .r-venue b{background:#d9541e}
+  .zones .r-system{border-color:#0a8f5b;background:rgba(10,143,91,.28)} .zones .r-system b{background:#0a8f5b}
+  .zones .r-panel{border-color:#7a6f66;border-style:dashed;background:none} .zones .r-panel b{background:#7a6f66}
+  .legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);justify-content:center;margin-top:12px}
+  .legend i{display:inline-block;width:18px;height:10px;vertical-align:-1px;margin-right:5px}
+  .k-bleed{background:rgba(225,40,40,.38)} .k-safe{border:1px dashed #00a36c} .k-cut{border-top:2px dashed #111;height:0 !important;vertical-align:3px !important}
+  .k-photo{background:rgba(23,105,224,.4)} .k-venue{background:rgba(217,84,30,.45)} .k-system{background:rgba(10,143,91,.45)}
+
+  .two{display:grid;grid-template-columns:minmax(300px,1.1fr) minmax(300px,1fr);gap:26px 34px;margin-top:22px}
+  @media (max-width:1000px){.two{grid-template-columns:1fr}}
+  dl.spec{display:grid;grid-template-columns:140px 1fr;gap:0;margin:0;border-top:1px solid var(--line)}
+  dl.spec dt,dl.spec dd{margin:0;padding:7px 0;border-bottom:1px solid var(--line)}
+  dl.spec dt{font-weight:600;color:var(--muted);font-size:13.5px;padding-right:12px}
+  .px{font:13px Consolas,ui-monospace,monospace;background:#efe6d9;border-radius:5px;padding:1px 6px;white-space:nowrap}
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:640px){.pc{grid-template-columns:1fr}}
+  .pc h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.07em}
+  .pc .pro h3{color:var(--good)} .pc .con h3{color:var(--bad)}
+  .pc ul{margin:0;padding-left:18px} .pc li{margin:4px 0}
+  h3.sub{margin:26px 0 4px;font-size:15px}
+  p.subnote{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+  .minis{display:flex;flex-wrap:wrap;gap:18px 22px}
+  .mini{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:none;border:2px solid transparent;border-radius:14px;padding:8px;font:inherit;color:inherit;text-align:left}
+  button.mini{cursor:pointer}
+  button.mini:hover{border-color:var(--line)}
+  .mini.on{border-color:var(--warm);background:#fbf3e8}
+  .mini canvas{display:block;box-shadow:0 1px 6px rgba(60,40,20,.25)}
+  .mini span{font-size:13px;font-weight:600}
+  .mini span em{font-style:normal;font-weight:400;color:var(--muted)}
+  .mrow{display:flex;gap:10px;align-items:flex-start}
+  details{margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:10px 16px;background:#fbf7f0}
+  details summary{cursor:pointer;font-weight:600}
+  details pre{font:12px/1.5 Consolas,ui-monospace,monospace;overflow:auto;margin:10px 0 4px;white-space:pre}
+  table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+  table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  table.cmp thead th{font-size:13px;color:var(--muted);border-bottom:2px solid var(--line)}
+  table.cmp tbody th{font-weight:600;color:var(--muted);width:170px}
+  table.cmp .pick{background:#eef6f0}
+  .recbox{border:2px solid var(--good);background:#f3faf5}
+  .recbox h2{font-size:22px}
+  .note{color:var(--muted);font-size:13.5px}
+  .tag-s{display:inline-block;font:700 11px/1 Consolas,monospace;border-radius:4px;padding:3px 6px;color:#fff;vertical-align:1px}
+  .tag-s.v{background:#d9541e} .tag-s.s{background:#0a8f5b} .tag-s.p{background:#1769e0}
+  code{font:13px Consolas,ui-monospace,monospace;background:#efe6d9;border-radius:5px;padding:1px 5px}
+  @media print{.bar{display:none}}
+</style>
+</head>
+<body class="cuts">
+
+<header class="top">
+  <h1><span class="arch"></span>Stage 1 · Print templates</h1>
+  <p>Three template directions for the two approved formats, Twin Cards and The Postcard. Each direction is a matching pair, shown in Scooch house style and for two made-up venues. Everything below is drawn at true size by the same code that makes the export, so what you see is what the 1200 × 1800 px test print contains.</p>
+</header>
+
+<div class="bar">
+  <span class="grp">Venue <span class="seg" id="s-venue"></span></span>
+  <span class="grp">Venue supplies <span class="seg" id="s-level"></span></span>
+  <label><input type="checkbox" id="t-white"> White-label</label>
+  <span class="grp">Look <span class="seg" id="s-look"></span></span>
+  <label><input type="checkbox" id="t-cuts" checked> Cut line</label>
+  <label><input type="checkbox" id="t-guides"> Bleed / safe</label>
+  <label><input type="checkbox" id="t-zones"> Zones</label>
+  <label><input type="checkbox" id="t-apart"> Show as cut cards</label>
+  <label>Scale <input type="range" id="t-zoom" min="60" max="160" value="100" step="1" style="width:110px"> <span id="zoomval">100%</span></label>
+  <nav><a href="#system">Branding system</a><a href="#door">1 Doorway</a><a href="#gallery">2 Gallery</a><a href="#line">3 Bottom Line</a><a href="#compare">Compare</a><a href="#rec">Recommendation</a></nav>
+</div>
+
+<main>
+
+<div class="panel">
+  <h2>What every template has to live with</h2>
+  <div class="cols">
+    <ul>
+      <li><b>One sheet, 1200 × 1800 px</b> (4" × 6" at 300 dpi), fed portrait. Twin Cards cuts it across the middle into two 1200 × 900 px cards with the same content. The Postcard is left whole.</li>
+      <li><b>Edges crop.</b> Artwork runs to the edge, but the outer 0.1" (30 px) may be trimmed and nothing that matters sits within 0.15" (45 px) of an edge or of the cut. Both figures are assumptions until measured on a print.</li>
+    </ul>
+    <ul>
+      <li><b>The cut can drift.</b> So on a Twin Card the strip either side of the cut is always the same flat colour or a repeating pattern that lines up across it. A cut that lands a little high or low then shows nothing odd.</li>
+      <li><b>QR code:</b> 0.7" (210 px) on Twin Cards, 0.8" (240 px) on the Postcard, always on white or a light plaque with at least 0.1" of clear space around it. The codes drawn here are dummies and will not scan.</li>
+    </ul>
+    <ul>
+      <li><b>Photos are 1600 × 1200 (4:3)</b> and always shrink. Pose 1 is the hero. Where a frame is not 4:3 the crop is taken from the bottom first, to keep heads.</li>
+      <li><b>The Postcard stays portrait.</b> The hero is 1110 px wide that way (about 1000 px at best in landscape), it matches the booth's arched doorway, and both formats share one sheet layout for the printer.</li>
+    </ul>
+  </div>
+  <div class="ruler"><div class="inch"></div><span>True-scale check: hold a ruler to this bar. If it is not exactly one inch, set browser zoom to 100% and nudge the Scale slider until it is.</span></div>
+  <div class="ruler" style="margin-top:10px"><label style="cursor:pointer"><b>Use real photos:</b>&nbsp; <input type="file" id="pick" multiple accept="image/*"></label><span id="pickmsg">Optional. Pick <code>a1.jpg</code>…<code>c4.jpg</code> from <code>review/stage1/photos/</code>. Photos found in that folder load by themselves, but a page opened from disk may not be allowed to put them in an export; photos picked here always export.</span></div>
+</div>
+
+<!-- ===================== branding system ===================== -->
+<div class="panel" id="system">
+  <h2>Venue branding system</h2>
+  <p style="margin-top:0">Every template is a set of named zones. A venue fills the orange ones, the booth fills the blue ones, and Scooch owns the green ones. Tick <b>Zones</b> in the bar to see them on the prints.</p>
+  <div style="overflow:auto">
+  <table class="cmp">
+    <thead><tr><th>Zone</th><th>Who fills it</th><th>If the venue gives nothing</th><th>Rules</th></tr></thead>
+    <tbody>
+      <tr><th><span class="tag-s v">venue.logo</span></th><td>Venue: one logo file (SVG or PNG with a clear background)</td><td>Required. It is the one thing every venue must supply</td><td>Scaled to fit its box, never stretched. With only one logo version it always sits on a light surface. A second, reversed version unlocks dark surfaces</td></tr>
+      <tr><th><span class="tag-s v">venue.name</span></th><td>Venue name as text, set in the venue's heading style</td><td>Taken from the portal account</td><td>Shrinks to fit on one line. Can be switched off when the logo already spells the name</td></tr>
+      <tr><th><span class="tag-s v">venue.tagline</span></th><td>Short line, up to about 34 characters</td><td>Left out; the name takes the space</td><td>Small capitals, one line</td></tr>
+      <tr><th><span class="tag-s v">venue.event</span></th><td>Date by default; an event name for hires ("Tash's 30th")</td><td>Today's date</td><td>One line. On Twin Cards it also carries "scan for your photos"</td></tr>
+      <tr><th><span class="tag-s v">venue.message</span></th><td>Postcard only: a sign-off line</td><td>"Thanks for squeezing in."</td><td>One line, heading style</td></tr>
+      <tr><th><span class="tag-s v">accent colour</span></th><td>Up to five colours: paper, ink, band, accent, flood</td><td>One accent picked from the logo; white paper, near-black ink</td><td>Text colours are checked for contrast when the venue is set up</td></tr>
+      <tr><th><span class="tag-s v">background / art.overlay</span></th><td>Optional: a repeating pattern behind, and a see-through frame layer over the photos</td><td>Flat colour</td><td>Art may run into the bleed. Twin Card patterns repeat every 900 px down the sheet so they line up across the cut. The overlay never covers the QR or the plaque</td></tr>
+      <tr><th><span class="tag-s p">photo</span></th><td>The booth: 3 poses (Twin Cards) or 4 (Postcard)</td><td>n/a</td><td>The chosen look changes the photos only. Venue colours stay in colour</td></tr>
+      <tr><th><span class="tag-s s">qr</span></th><td>The booth, from the session ID</td><td>n/a</td><td>Fixed size and place per template. Venues cannot move or restyle it</td></tr>
+      <tr><th><span class="tag-s s">system.byline</span></th><td>Scooch: the small "by Scooch" mark</td><td>n/a</td><td>One colour, taken from the text colour around it. <b>White-label removes it</b> and leaves the space empty. Nothing else moves, so a venue can change plan without a new template</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>Little, some or lots</h3>
+  <div class="cols">
+    <ul><li><b>Logo only.</b> White paper, plain type, today's date and one accent colour picked from the logo. Good enough to go live on day one. Try it with the <b>Venue supplies</b> switch.</li></ul>
+    <ul><li><b>Colours + type.</b> The venue's palette, one of four heading styles, a tagline, an event line and a reversed logo for dark surfaces.</li></ul>
+    <ul><li><b>Full art.</b> All of that plus a background pattern, a frame overlay and a Postcard message. Scooch house style is simply the "full art" pack we ship as the default.</li></ul>
+  </div>
+  <p class="note" style="margin-bottom:0">The two venues, <b>Neon Numbat</b> (karaoke bar) and <b>The Quiet Quoll</b> (wine bar), are fictional. Type uses fonts already on this PC (Arial Black, Trebuchet, Georgia, Segoe UI) as stand-ins. Real templates will need bundled fonts with print licences.</p>
+</div>
+
+<div id="dirs"></div>
+
+<!-- ===================== compare ===================== -->
+<div class="panel" id="compare">
+  <h2>Comparison</h2>
+  <div style="overflow:auto">
+  <table class="cmp">
+    <thead><tr><th></th><th class="pick">1 · Doorway</th><th>2 · Gallery</th><th>3 · Bottom Line</th></tr></thead>
+    <tbody>
+      <tr><th>Idea</th><td class="pick">Arched windows on a flood of venue colour, words on a light plaque</td><td>White mat, flush photo block, thin venue rule and a caption</td><td>Photos on venue paper, one solid brand band underneath</td></tr>
+      <tr><th>Twin Card hero</th><td class="pick">720 × 540 px (2.4" × 1.8")</td><td>716 × 537 px</td><td>704 × 528 px</td></tr>
+      <tr><th>Twin Card small frames</th><td class="pick">354 × 258 px, light crop</td><td>352 × 264 px, no crop</td><td>394 × 258 px, cropped to 3:2</td></tr>
+      <tr><th>Postcard hero</th><td class="pick">1110 × 833 px</td><td>1050 × 788 px</td><td>1110 × 833 px</td></tr>
+      <tr><th>Where the venue lives</th><td class="pick">Flood colour, frame overlay and plaque</td><td>Caption and one rule</td><td>Band, plus paper colour</td></tr>
+      <tr><th>Venue presence</th><td class="pick">Strongest</td><td>Quietest</td><td>Middle</td></tr>
+      <tr><th>Logo-only venue</th><td class="pick">Good: accent floods the card, logo on white plaque</td><td>Best: looks finished with nothing but a logo</td><td>Plain: grey band, reads a little unfinished</td></tr>
+      <tr><th>Full-art venue</th><td class="pick">Best: overlay and flood both show</td><td>Art is not used</td><td>Pattern only shows in the 0.15" margins</td></tr>
+      <tr><th>Loud venue (Neon Numbat)</th><td class="pick">At home</td><td>Tame, but tidy</td><td>Good</td></tr>
+      <tr><th>Refined venue (Quiet Quoll)</th><td class="pick">Good if the flood colour is calm: reads like a wine label</td><td>Best</td><td>Good</td></tr>
+      <tr><th>B&amp;W (Noir) photos</th><td class="pick">Strong: colour frame, mono photos</td><td>Most elegant</td><td>Fine</td></tr>
+      <tr><th>QR on a light ground</th><td class="pick">Free: the plaque is always light</td><td>Free: the mat is always light</td><td>Needs a white tile set into the band</td></tr>
+      <tr><th>If the cut drifts</th><td class="pick">Hidden when the flood is flat or a repeating pattern</td><td>Invisible (white both sides), but uneven white borders show most here</td><td>Hidden: paper colour both sides</td></tr>
+      <tr><th>Photo cropping risk</th><td class="pick">Arch trims the top corners of the hero</td><td>None on Twin Cards</td><td>Small frames lose 13% of their height</td></tr>
+      <tr><th>Reads as Scooch when white-labelled</th><td class="pick">Yes, through the arch shape</td><td>No</td><td>No</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="panel recbox" id="rec">
+  <h2><span class="arch" style="border-color:var(--good)"></span>Recommendation: Doorway as the default, Gallery as the quiet option</h2>
+  <p><b>Doorway</b> should be the template every booth ships with. The arch is the cabinet's doorway and the Scooch mark, so the print belongs to the booth even when a venue goes white-label. Because every word and the QR sit on a light plaque, a venue can pick any colour at all and its logo and the code still work, which is what makes "logo only" safe to set up in a couple of minutes.</p>
+  <p><b>Gallery</b> answers the worry that Scooch is too loud for a wine bar or a wedding. Offer it as the second choice in the portal. It needs the least from a venue and is the kindest to black-and-white photos.</p>
+  <p><b>Bottom Line</b> is the mockup already approved, tidied up. It works, but the other two each do its job better, so I would not build it for v1. The zone format is the same for all three, so it can come back later at little cost.</p>
+  <p class="note" style="margin-bottom:0"><b>Test before locking:</b> print the Doorway Twin Card and Postcard exports for Neon Numbat (dark flood, full art) and the Gallery Twin Card for The Quiet Quoll (white mat). Between them they show edge crop, cut position, how even a white border comes out, and how the lime, cyan and pink survive dye-sub.</p>
+</div>
+
+<div class="panel" id="notes">
+  <h2>Test prints and open questions</h2>
+  <div class="cols">
+    <ul>
+      <li>Each <b>Export PNG</b> button saves the sheet exactly as shown, with the venue, supply level, look and white-label setting in the bar. Guides and zone boxes are never exported.</li>
+      <li>Print Twin Cards with <code>qw410.sh print &lt;file&gt; 4x6-div2</code> and the Postcard with <code>4x6</code>. The PNG carries no dpi tag; the spike script already scales it to fill the page.</li>
+    </ul>
+    <ul>
+      <li><b>Not measured yet:</b> real crop per edge, where the cut lands and how much it moves, and whether 0.7" codes scan from a glossy print. The margins here change in one place once measured.</li>
+      <li><b>QR codes are dummies.</b> A real code for a short gallery link is about the same density (29 × 29), so the size is fair, but scanning needs a real code in Stage 2.</li>
+    </ul>
+    <ul>
+      <li><b>Looks</b> use the same browser filters as the screen prototype. The booth app will need its own tuned versions.</li>
+      <li><b>Colour</b> is not managed. Lime, cyan and hot pink are likely to print duller than on screen.</li>
+    </ul>
+  </div>
+</div>
+
+</main>
+
+<script>
+/* =====================================================================
+   One renderer draws everything on canvas at 300 dpi (1200 x 1800 px).
+   The on-page prints and the PNG exports come from the same code.
+   ===================================================================== */
+const SHEET={w:1200,h:1800}, BLEED=30, SAFE=45;
+const SANS="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif";
+const AB="'Arial Black','Arial Bold',Impact,sans-serif";
+const FONTS={
+  poster:{f:AB,w:900,up:true,track:-.03},
+  friendly:{f:"'Trebuchet MS','Segoe UI',Tahoma,sans-serif",w:700,track:-.02},
+  classic:{f:"Georgia,'Times New Roman',serif",w:700,st:'italic'},
+  plain:{f:SANS,w:800,track:-.01}
+};
+const LOOKS=[['Straight up','none'],['Pop','contrast(1.18) saturate(1.55)'],['Noir','grayscale(1) contrast(1.22)'],['Golden','sepia(.5) saturate(1.45) brightness(1.04)'],['Disco','hue-rotate(-40deg) saturate(1.8) contrast(1.05)']];
+const LEVELS=['Logo only','Colours + type','Full art'];
+const DATE='Sat 14 Dec 2026';
+
+/* ---------- small drawing helpers ---------- */
+function rng(seed){let s=seed*9301+49297;return function(){s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+function rr(ctx,x,y,w,h,r){
+  let a=Array.isArray(r)?r.slice():[r||0,r||0,r||0,r||0];
+  const m=Math.min(w,h)/2; a=a.map(v=>Math.max(0,Math.min(v,m)));
+  ctx.beginPath();ctx.moveTo(x+a[0],y);
+  ctx.lineTo(x+w-a[1],y);ctx.arcTo(x+w,y,x+w,y+a[1],a[1]);
+  ctx.lineTo(x+w,y+h-a[2]);ctx.arcTo(x+w,y+h,x+w-a[2],y+h,a[2]);
+  ctx.lineTo(x+a[3],y+h);ctx.arcTo(x,y+h,x,y+h-a[3],a[3]);
+  ctx.lineTo(x,y+a[0]);ctx.arcTo(x,y,x+a[0],y,a[0]);ctx.closePath();
+}
+function zr(ctx,z,d){d=d||0;const r=Array.isArray(z.r)?z.r.map(v=>Math.max(0,v-d)):Math.max(0,(z.r||0)-d);rr(ctx,z.x+d,z.y+d,z.w-2*d,z.h-2*d,r)}
+function fillZ(ctx,z,col){zr(ctx,z);ctx.fillStyle=col;ctx.fill()}
+function circ(ctx,x,y,r,col){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()}
+function isDark(hex){const n=parseInt(hex.slice(1),16);return (.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))<140}
+function union(a,b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}}
+
+/* text: one line, shrinks to fit the box, optional tracking in em */
+function label(ctx,str,b,o){
+  if(!str)return; if(o.up)str=str.toUpperCase();
+  const fo=(o.st||'normal')+' '+(o.w||400)+' ';
+  const wOf=s=>{ctx.font=fo+s+'px '+o.f;const tr=(o.track||0)*s;if(!tr)return ctx.measureText(str).width;let w=0;for(const ch of str)w+=ctx.measureText(ch).width+tr;return w-tr};
+  let size=o.size||Math.floor(b.h*.8), w=wOf(size);
+  if(w>b.w){size=Math.max(8,Math.floor(size*b.w/w));w=wOf(size)}
+  const al=o.align||'left';let x=al==='left'?b.x:al==='right'?b.x+b.w-w:b.x+(b.w-w)/2;const y=b.y+b.h/2+size*.35;
+  ctx.fillStyle=o.color;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  const tr=(o.track||0)*size;
+  if(!tr)ctx.fillText(str,x,y);else for(const ch of str){ctx.fillText(ch,x,y);x+=ctx.measureText(ch).width+tr}
+}
+/* two lines when one would have to shrink: breaks at the " · " nearest the middle */
+function label2(ctx,str,b,o){
+  if(!str)return;const t=o.up?str.toUpperCase():str;ctx.font=(o.st||'normal')+' '+(o.w||400)+' '+o.size+'px '+o.f;
+  const parts=str.split(' · ');let w=0;for(const ch of t)w+=ctx.measureText(ch).width+(o.track||0)*o.size;
+  if(w<=b.w||parts.length<2){label(ctx,str,b,o);return}
+  let best=1,bd=1e9;for(let i=1;i<parts.length;i++){const d=Math.abs(parts.slice(0,i).join(' · ').length-parts.slice(i).join(' · ').length);if(d<bd){bd=d;best=i}}
+  label(ctx,parts.slice(0,best).join(' · '),{x:b.x,y:b.y,w:b.w,h:b.h/2},o);label(ctx,parts.slice(best).join(' · '),{x:b.x,y:b.y+b.h/2,w:b.w,h:b.h/2},o);
+}
+const small=(color,align)=>({f:SANS,w:400,color,align});
+const caps=(color,align)=>({f:SANS,w:700,up:true,track:.14,color,align});
+
+/* ---------- Scooch brand pieces (from brand.html, direction 4) ---------- */
+const ARCHP=new Path2D('M6 70V32a26 26 0 0 1 52 0v38z');
+function mark(ctx,x,y,h,m,a,k){const s=h/72;ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle=m;ctx.fill(ARCHP);circ(ctx,20,54,11,k);circ(ctx,44,54,11,k);circ(ctx,32,41,11,a);ctx.lineWidth=3.5;ctx.strokeStyle=m;ctx.beginPath();ctx.arc(32,41,11,0,Math.PI*2);ctx.stroke();ctx.restore()}
+function mono(ctx,x,y,h,c,k){const s=h/72;ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle=c;ctx.fill(ARCHP);circ(ctx,20,55,9.5,k);circ(ctx,44,55,9.5,k);circ(ctx,32,38,9.5,k);ctx.restore()}
+const WM='SCOOCH'.split('');
+const wmAdv=(ctx,c,i,s)=>ctx.measureText(c).width-(i<5?.05*s:0)-(i===2?.2*s:0);
+function wmWidth(ctx,s){ctx.font='900 '+s+'px '+AB;let w=0;WM.forEach((c,i)=>w+=wmAdv(ctx,c,i,s));return w}
+function wmDraw(ctx,x,y,s,col){ctx.font='900 '+s+'px '+AB;ctx.fillStyle=col;ctx.textAlign='left';ctx.textBaseline='alphabetic';WM.forEach((c,i)=>{ctx.fillText(c,x,y);x+=wmAdv(ctx,c,i,s)})}
+function wordmark(ctx,b,col,align,max){let s=Math.min(max||999,b.h*.9),w=wmWidth(ctx,s);if(w>b.w){s*=b.w/w;w=wmWidth(ctx,s)}
+  const x=align==='center'?b.x+(b.w-w)/2:align==='right'?b.x+b.w-w:b.x;wmDraw(ctx,x,b.y+b.h/2+s*.36,s,col)}
+function byline(ctx,b,col,knock,align){
+  const h=b.h,s=h*.8,ws=h*.84,mh=h*1.25,mw=mh*64/72,gap=h*.3;
+  ctx.font='500 '+s+'px '+SANS;const wBy=ctx.measureText('by').width;const ww=wmWidth(ctx,ws);
+  const total=wBy+gap+mw+gap*.7+ww;let x=align==='center'?b.x+(b.w-total)/2:align==='right'?b.x+b.w-total:b.x;
+  ctx.save();ctx.globalAlpha=.82;ctx.font='500 '+s+'px '+SANS;ctx.fillStyle=col;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.fillText('by',x,b.y+h/2+s*.33);x+=wBy+gap;mono(ctx,x,b.y+h/2-mh/2,mh,col,knock);x+=mw+gap*.7;wmDraw(ctx,x,b.y+h/2+ws*.36,ws,col);ctx.restore();
+}
+function fit(w,h,vw,vh){const s=Math.min(w/vw,h/vh);return {s,dx:(w-vw*s)/2,dy:(h-vh*s)/2}}
+
+/* ---------- venues (two are fictional) ---------- */
+const VENUES={
+  house:{label:'Scooch house',short:'Scooch house style',house:true,group:'b',name:'Scooch',font:'poster',pick:'#ff3d7f',
+    tag:'Photo booth · Room for one more',event:DATE,msg:'Room for one more.',
+    pal:{paper:'#ffffff',ink:'#15121f',paperAcc:'#e0246a',band:'#15121f',bandInk:'#ffffff',bandAcc:'#c8f542',flood:'#15121f',plaque:'#ffffff',plaqueInk:'#15121f',plaqueAcc:'#e0246a'},
+    logo(ctx,x,y,w,h,bg){const f=fit(w,h,64,72);mark(ctx,x+f.dx,y+f.dy,72*f.s,'#ff3d7f','#c8f542',bg)},
+    bgArt(R,W,H,surf){const c=R.ctx;const col=surf==='paper'?'rgba(255,61,127,.28)':'rgba(200,245,66,.6)';for(let y=30;y<H;y+=60)for(let x=30;x<W;x+=60)circ(c,x,y,5,col)},
+    under(R,zs){const c=R.ctx;zs.forEach(z=>{c.save();c.translate(12,12);zr(c,z);c.fillStyle='#ff3d7f';c.fill();c.restore()})},
+    over(R,zs){const c=R.ctx,z=zs[0],w=z.w*.36,h=w*.27,cx=z.x+z.w-w*.56,cy=z.y+h*.75;
+      c.save();c.translate(cx,cy);c.rotate(6*Math.PI/180);
+      rr(c,-w/2+7,-h/2+7,w,h,h/2);c.fillStyle='#15121f';c.fill();
+      rr(c,-w/2,-h/2,w,h,h/2);c.fillStyle='#c8f542';c.fill();c.lineWidth=4;c.strokeStyle='#15121f';c.stroke();
+      label(c,'Scooch in!',{x:-w/2+h*.4,y:-h/2,w:w-h*.8,h:h},{f:AB,w:900,up:true,track:-.02,color:'#15121f',align:'center',size:h*.52});c.restore()}},
+  neon:{label:'Neon Numbat',short:'Neon Numbat',kind:'karaoke bar, fictional',group:'a',name:'Neon Numbat',font:'friendly',pick:'#ff4fa3',
+    tag:'Karaoke · Cocktails · Till late',event:'Tash’s 30th · 14 Dec 2026',msg:'Sing it like you mean it.',
+    pal:{paper:'#120a2a',ink:'#ffffff',paperAcc:'#2de2e6',band:'#22124a',bandInk:'#ffffff',bandAcc:'#2de2e6',flood:'#120a2a',plaque:'#ffffff',plaqueInk:'#120a2a',plaqueAcc:'#c81f78'},
+    logo(ctx,x,y,w,h,bg,native){const d=isDark(bg)&&!native,fg=d?'#ffffff':'#120a2a',a=d?'#2de2e6':'#ff4fa3',f=fit(w,h,52,70);
+      ctx.save();ctx.translate(x+f.dx,y+f.dy);ctx.scale(f.s,f.s);rr(ctx,21,30,10,36,5);ctx.fillStyle=fg;ctx.fill();circ(ctx,26,20,15,a);
+      ctx.strokeStyle=fg;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(13,14);ctx.lineTo(39,14);ctx.moveTo(11,21);ctx.lineTo(41,21);ctx.moveTo(14,28);ctx.lineTo(38,28);ctx.stroke();ctx.restore()},
+    bgArt(R,W,H,surf){const c=R.ctx;c.save();c.lineWidth=3;c.globalAlpha=surf==='paper'?.4:.55;let k=0;
+      for(let i=-H;i<W;i+=150){c.strokeStyle=(k++%2)?'#ff4fa3':'#2de2e6';c.beginPath();c.moveTo(i,0);c.lineTo(i+H,H);c.stroke()}c.restore()},
+    under(){},
+    over(R,zs){const c=R.ctx;zs.forEach((z,i)=>{const col=i?'#2de2e6':'#ff4fa3';c.save();c.shadowColor=col;c.shadowBlur=22;c.strokeStyle=col;c.lineWidth=6;zr(c,z,3);c.stroke();
+      c.shadowBlur=0;c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2;zr(c,z,3);c.stroke();c.restore()})}},
+  quoll:{label:'The Quiet Quoll',short:'The Quiet Quoll',kind:'wine bar, fictional',group:'c',name:'The Quiet Quoll',font:'classic',pick:'#7b2436',
+    tag:'Wine bar · Cellar door',event:'Saturday 14 December 2026',msg:'Until the next glass.',
+    pal:{paper:'#f5efe3',ink:'#2a211c',paperAcc:'#7b2436',band:'#7b2436',bandInk:'#f5efe3',bandAcc:'#dcc291',flood:'#5e1a2a',plaque:'#f7f2e8',plaqueInk:'#2a211c',plaqueAcc:'#7b2436'},
+    logo(ctx,x,y,w,h,bg,native){const d=isDark(bg)&&!native,fg=d?'#f5efe3':'#7b2436',k=d?bg:'#f7f2e8',f=fit(w,h,70,70);
+      ctx.save();ctx.translate(x+f.dx,y+f.dy);ctx.scale(f.s,f.s);circ(ctx,35,35,33,fg);ctx.strokeStyle=k;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(35,35,28.5,0,Math.PI*2);ctx.stroke();
+      ctx.font='italic 700 42px Georgia,serif';ctx.fillStyle=k;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText('Q',34,49);
+      circ(ctx,50,17,2.6,'#dcc291');circ(ctx,55.5,24,1.9,'#dcc291');circ(ctx,45,12.5,1.7,'#dcc291');ctx.restore()},
+    bgArt(R,W,H,surf){const c=R.ctx;c.fillStyle=surf==='paper'?'rgba(168,135,79,.3)':'rgba(220,194,145,.3)';for(let x=14;x<W;x+=30)c.fillRect(x,0,2,H)},
+    under(){},
+    over(R,zs){const c=R.ctx;c.save();c.strokeStyle='#dcc291';c.lineWidth=2.5;zs.forEach(z=>{zr(c,z,12);c.stroke()});c.restore()}}
+};
+function resolve(v,level){
+  if(!v.house&&level===0)return {art:false,native:true,font:FONTS.plain,tag:'',event:DATE,msg:'Thanks for squeezing in.',stripe:v.pick,
+    paper:'#ffffff',ink:'#1c1b20',paperAcc:'#1c1b20',band:'#eeece7',bandInk:'#1c1b20',bandAcc:'#5b5963',flood:v.pick,plaque:'#ffffff',plaqueInk:'#1c1b20',plaqueAcc:'#5b5963'};
+  return Object.assign({art:v.house||level===2,native:false,font:FONTS[v.font],tag:v.tag,event:v.event,msg:v.msg,stripe:v.pal.bandAcc},v.pal);
+}
+
+/* ---------- photos: real files if present, drawn people if not ---------- */
+const IMGS={};
+const SKIN=['#f1c9a5','#d9a074','#a96f47','#f6d7bd','#8a5a3a','#e5b48b'];
+const HAIR=['#2b1d16','#5a3a22','#c59a4f','#161216','#7b3f2a','#3a2a4a'];
+const TOPS=['#c8563c','#2f6b7d','#e0a83a','#5d7a4a','#7d4a8a','#e8e2d6','#2a3350','#d9788a'];
+const SEED={a:300,b:11,c:52};
+function placeholder(c,seed,n){
+  const r=rng(seed);let g=c.createLinearGradient(0,0,0,120);g.addColorStop(0,'#f0d2ad');g.addColorStop(1,'#cf9a6b');c.fillStyle=g;c.fillRect(0,0,160,120);
+  c.fillStyle='rgba(138,74,37,.09)';for(let x=4;x<160;x+=14)c.fillRect(x,0,6,120);
+  const off=Math.floor(r()*8);
+  for(let i=0;i<n;i++){
+    const cx=160*(i+1)/(n+1)+(r()-.5)*12, cy=54+(r()-.5)*16+(n>2&&i%2?-7:0), sc=n>3?.82:(n>2?.92:1.08);
+    const sk=SKIN[(i*2+off)%SKIN.length], hr=HAIR[(i+off*3)%HAIR.length], tp=TOPS[(i*3+off)%TOPS.length];
+    const tilt=(r()-.5)*16, arm=r()>.55, grin=r()>.4;
+    c.save();c.translate(cx,cy);c.scale(sc,sc);
+    if(arm){const d=r()>.5?1:-1;c.strokeStyle=tp;c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(d*20,34);c.lineTo(d*30,-8);c.stroke();circ(c,d*31,-14,5.5,sk)}
+    c.beginPath();c.ellipse(0,66,27,44,0,0,Math.PI*2);c.fillStyle=tp;c.fill();
+    rr(c,-5,10,10,14,4);c.fillStyle=sk;c.fill();
+    c.rotate(tilt*Math.PI/180);circ(c,0,-3,15.5,hr);circ(c,0,1,12.5,sk);circ(c,-4.5,-1,1.3,'#2a1a12');circ(c,4.5,-1,1.3,'#2a1a12');
+    c.beginPath();c.moveTo(-5,4.5);
+    if(grin){c.quadraticCurveTo(0,11,5,4.5);c.closePath();c.fillStyle='#fff';c.fill();c.lineWidth=.8;c.strokeStyle='#7a2e22';c.stroke()}
+    else{c.moveTo(-4.5,5);c.quadraticCurveTo(0,9,4.5,5);c.lineWidth=1.3;c.lineCap='round';c.strokeStyle='#7a2e22';c.stroke()}
+    c.restore();
+  }
+  g=c.createRadialGradient(80,50,0,80,50,112);g.addColorStop(.55,'rgba(58,29,12,0)');g.addColorStop(1,'rgba(58,29,12,.38)');c.fillStyle=g;c.fillRect(0,0,160,120);
+}
+function photo(R,z){
+  const ctx=R.ctx,pose=z.pose-1,w=Math.max(2,Math.round(z.w*R.s)),h=Math.max(2,Math.round(z.h*R.s));
+  const off=document.createElement('canvas');off.width=w;off.height=h;const c=off.getContext('2d');
+  const fx=z.focus?z.focus[0]:.5, fy=z.focus?z.focus[1]:.5;
+  const im=R.noImg?null:IMGS[R.v.group+(pose+1)];
+  if(im){const sc=Math.max(w/im.naturalWidth,h/im.naturalHeight);c.imageSmoothingQuality='high';c.drawImage(im,(w-im.naturalWidth*sc)*fx,(h-im.naturalHeight*sc)*fy,im.naturalWidth*sc,im.naturalHeight*sc);R.usedImg=true}
+  else{const sc=Math.max(w/160,h/120);c.translate((w-160*sc)*fx,(h-120*sc)*fy);c.scale(sc,sc);placeholder(c,SEED[R.v.group]+pose*17,3)}
+  ctx.save();zr(ctx,z);ctx.clip();if('filter' in ctx)ctx.filter=LOOKS[R.look][1];ctx.imageSmoothingQuality='high';ctx.drawImage(off,z.x,z.y,z.w,z.h);ctx.restore();
+}
+/* dummy QR: right size and density (29 x 29), not scannable */
+function qr(ctx,z,seed){
+  const N=29,r=rng(seed),p=i=>Math.round(z.x+i*z.w/N),q=i=>Math.round(z.y+i*z.h/N);
+  const cell=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(p(x),q(y),p(x+w)-p(x),q(y+h)-q(y))};
+  cell(0,0,N,N,'#fff');
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const inF=(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);if(!inF&&r()>.52)cell(x,y,1,1,'#111')}
+  [[0,0],[N-7,0],[0,N-7]].forEach(f=>{cell(f[0],f[1],7,7,'#111');cell(f[0]+1,f[1]+1,5,5,'#fff');cell(f[0]+2,f[1]+2,3,3,'#111')});
+}
+
+/* ---------- zone tables: px at 300 dpi, origin at the top-left of the piece ---------- */
+function z(id,role,x,y,w,h,ex){return Object.assign({id,role,x,y,w,h},ex||{})}
+const HEAD=[.5,.3];   // crop anchor: keep the top of the frame (heads)
+const T={
+door:{n:1,name:'Doorway',tag:'rec',
+  pitch:'The booth’s arch on every window, the venue’s colour flooding the card, and every word on one light plaque.',
+  twin:[
+    z('background','background',0,0,1200,900,{fill:'flood',art:'pattern, repeats every 900 px'}),
+    z('photo1','photo',45,45,720,540,{pose:1,r:[180,180,18,18]}),
+    z('photo2','photo',45,597,354,258,{pose:2,r:[90,90,18,18],focus:HEAD}),
+    z('photo3','photo',411,597,354,258,{pose:3,r:[90,90,18,18],focus:HEAD}),
+    z('overlay','art.overlay',0,0,1200,900,{optional:true,above:'photos',below:'plaque'}),
+    z('plaque','panel',789,45,366,810,{fill:'plaque',r:[183,183,18,18],light:true}),
+    z('logo','venue.logo',867,108,210,156,{fit:'contain'}),
+    z('name','venue.name',819,282,306,66,{align:'center'}),
+    z('tagline','venue.tagline',819,354,306,56,{align:'center',optional:true,lines:2}),
+    z('event','venue.event',819,440,306,34,{align:'center'}),
+    z('qrcaption','system.caption',819,512,306,28,{align:'center',text:'Scan for your photos'}),
+    z('qr','qr',867,552,210,210,{quiet:30}),
+    z('byline','system.byline',819,794,306,28,{align:'center',whiteLabel:'hidden'})
+  ],
+  post:[
+    z('background','background',0,0,1200,1800,{fill:'flood',art:'pattern'}),
+    z('photo1','photo',45,45,1110,833,{pose:1,r:[300,300,18,18]}),
+    z('photo2','photo',45,902,354,266,{pose:2,r:[90,90,18,18]}),
+    z('photo3','photo',423,902,354,266,{pose:3,r:[90,90,18,18]}),
+    z('photo4','photo',801,902,354,266,{pose:4,r:[90,90,18,18]}),
+    z('overlay','art.overlay',0,0,1200,1800,{optional:true,above:'photos',below:'plaque'}),
+    z('plaque','panel',45,1198,1110,557,{fill:'plaque',r:48,light:true}),
+    z('logo','venue.logo',93,1240,228,228,{fit:'contain'}),
+    z('name','venue.name',351,1258,756,102),
+    z('tagline','venue.tagline',351,1372,756,34,{optional:true}),
+    z('message','venue.message',93,1512,720,84,{optional:true}),
+    z('event','venue.event',93,1608,720,38),
+    z('byline','system.byline',93,1690,330,32,{whiteLabel:'hidden'}),
+    z('qrcaption','system.caption',837,1436,270,28,{align:'center',text:'Scan for your photos'}),
+    z('qr','qr',852,1476,240,240,{quiet:30})
+  ],
+  facts:[['Photos','Arched windows. Twin hero <span class="px">720 × 540</span>, small <span class="px">354 × 258</span>. Postcard hero <span class="px">1110 × 833</span>, outtakes <span class="px">354 × 266</span>.'],
+    ['Venue colour','Floods the whole card and runs off every edge.'],
+    ['Venue art','A repeating pattern in the flood, plus a see-through overlay drawn over the photos (neon tubes, a brass keyline, a sticker).'],
+    ['Words and QR','All on one light plaque: 1.22" × 2.7" down the side of a Twin Card, 3.7" × 1.86" across the foot of the Postcard.'],
+    ['Logo only','The accent colour picked from the logo becomes the flood. The logo sits on the white plaque, so one logo file is enough.'],
+    ['White-label','"by Scooch" leaves the bottom of the plaque. The arch stays.']],
+  pros:['The arch is the cabinet’s doorway and the Scooch mark. The print reads as "from the booth" without a logo, which matters most when a venue is white-labelled.','The plaque is always light, so any logo and the QR work on any venue colour. No white QR tile stuck onto a dark design.','Gives a venue with real artwork the most to play with, and still looks deliberate with nothing but a logo.','Black-and-white photos inside a colour frame look intended, not washed out.'],
+  cons:['The arch trims the top corners of the hero: a raised hand or a tall guest at the edge can lose a little.','A full flood is the loudest treatment. A refined venue has to choose a calm colour, and big dark floods show dust and scratches on glossy prints.','The Twin Card plaque is narrow (1.22"). Long venue names shrink; about 16 characters is comfortable.','Overlay art has to be made to fit the windows, so venues or their designers need a guide file.']},
+
+gallery:{n:2,name:'Gallery',tag:'alt',
+  pitch:'A white mat, a flush block of photos, one thin rule in the venue’s colour and a caption. The quiet one.',
+  twin:[
+    z('background','background',0,0,1200,900,{fill:'mat',light:true}),
+    z('photo1','photo',62,60,716,537,{pose:1}),
+    z('photo2','photo',787,60,352,264,{pose:2}),
+    z('photo3','photo',787,333,352,264,{pose:3}),
+    z('rule','accent.rule',62,618,843,4,{fill:'accent'}),
+    z('logo','venue.logo',62,648,150,150,{fit:'contain'}),
+    z('name','venue.name',236,644,669,66),
+    z('tagline','venue.tagline',236,716,669,28,{optional:true}),
+    z('event','venue.event',236,754,669,32),
+    z('byline','system.byline',236,808,300,26,{whiteLabel:'hidden'}),
+    z('qr','qr',929,633,210,210,{quiet:30})
+  ],
+  post:[
+    z('background','background',0,0,1200,1800,{fill:'mat',light:true}),
+    z('logo','venue.logo',555,60,90,90,{fit:'contain'}),
+    z('name','venue.name',150,162,900,60,{align:'center'}),
+    z('photo1','photo',75,246,1050,788,{pose:1,r:[240,240,0,0]}),
+    z('photo2','photo',75,1043,344,258,{pose:2}),
+    z('photo3','photo',428,1043,344,258,{pose:3}),
+    z('photo4','photo',781,1043,344,258,{pose:4}),
+    z('rule','accent.rule',75,1334,1050,4,{fill:'accent'}),
+    z('message','venue.message',75,1368,760,78,{optional:true}),
+    z('tagline','venue.tagline',75,1462,760,30,{optional:true}),
+    z('event','venue.event',75,1504,760,34),
+    z('byline','system.byline',75,1694,330,30,{whiteLabel:'hidden'}),
+    z('qr','qr',885,1368,240,240,{quiet:30})
+  ],
+  facts:[['Photos','One flush block, square corners, hairline gaps. Twin hero <span class="px">716 × 537</span>, small <span class="px">352 × 264</span> (true 4:3, no crop). Postcard hero <span class="px">1050 × 788</span> with a gentle arch.'],
+    ['Venue colour','One 4 px rule, the tagline and the logo. The mat is always white or the venue’s light paper.'],
+    ['Venue art','Not used. This template is the "no art needed" option.'],
+    ['Words and QR','A caption under the photos, like a gallery label. The QR sits straight on the mat, no tile.'],
+    ['Logo only','Looks nearly the same as a full pack, which is the point.'],
+    ['White-label','"by Scooch" leaves the caption. Nothing else changes.']],
+  pros:['The photos do the talking. The best fit for wine bars, weddings and anyone nervous about a loud print.','Needs the least from a venue: a logo and it is finished.','Black-and-white looks most at home here.','White on both sides of the cut, so cut drift cannot show a sliver of the wrong colour.'],
+  cons:['Ignores background art. A venue that paid for artwork will not see it.','The smallest venue presence, so the weakest advertising for a revenue-share venue.','An even white border is unforgiving: if the printer crops one side more than the other, this is where it shows. Needs the edge measurements before it is safe.','Nothing about it says Scooch once the byline is gone.']},
+
+line:{n:3,name:'Bottom Line',tag:'',
+  pitch:'Photos on the venue’s paper colour with one solid brand band along the bottom. The mockup you approved, tidied up.',
+  twin:[
+    z('background','background',0,0,1200,900,{fill:'paper',art:'pattern, repeats every 900 px'}),
+    z('photo1','photo',45,45,704,528,{pose:1,r:21}),
+    z('photo2','photo',761,45,394,258,{pose:2,r:21,focus:HEAD}),
+    z('photo3','photo',761,315,394,258,{pose:3,r:21,focus:HEAD}),
+    z('band','panel',45,585,1110,270,{fill:'band',r:21}),
+    z('logo','venue.logo',81,627,186,186,{fit:'contain'}),
+    z('name','venue.name',297,621,552,84),
+    z('tagline','venue.tagline',297,711,552,30,{optional:true}),
+    z('event','venue.event',297,753,552,34),
+    z('byline','system.byline',297,803,300,28,{whiteLabel:'hidden'}),
+    z('qrtile','panel',885,585,270,270,{fill:'#ffffff',light:true}),
+    z('qr','qr',915,615,210,210,{quiet:30})
+  ],
+  post:[
+    z('background','background',0,0,1200,1800,{fill:'paper',art:'pattern'}),
+    z('header','panel',45,45,1110,165,{fill:'band',r:[82,82,15,15]}),
+    z('logo','venue.logo',87,66,123,123,{fit:'contain'}),
+    z('name','venue.name',234,72,560,111),
+    z('event','venue.event',814,72,299,111,{align:'right'}),
+    z('photo1','photo',45,234,1110,833,{pose:1,r:[270,270,18,18]}),
+    z('photo2','photo',45,1091,354,266,{pose:2,r:15}),
+    z('photo3','photo',423,1091,354,266,{pose:3,r:15}),
+    z('photo4','photo',801,1091,354,266,{pose:4,r:15}),
+    z('message','venue.message',45,1404,770,110,{optional:true}),
+    z('tagline','venue.tagline',45,1536,770,32,{optional:true}),
+    z('qrcaption','system.caption',45,1588,770,36,{text:'Scan for your photos and a GIF to share'}),
+    z('byline','system.byline',45,1708,330,32,{whiteLabel:'hidden'}),
+    z('qrtile','panel',855,1425,300,300,{fill:'#ffffff',r:12,light:true}),
+    z('qr','qr',885,1455,240,240,{quiet:30})
+  ],
+  facts:[['Photos','Rounded frames. Twin hero <span class="px">704 × 528</span>, small <span class="px">394 × 258</span> (cropped to 3:2). Postcard hero <span class="px">1110 × 833</span> under an arch.'],
+    ['Venue colour','The paper behind the photos and the band. A thin accent stripe tops the band.'],
+    ['Venue art','A pattern on the paper. Only the 0.15" margins and gaps show it.'],
+    ['Words and QR','Twin Card: one band, 3.7" × 0.9", with the QR on a white tile at its right end. Postcard: a header band for the name and an open footer.'],
+    ['Logo only','A pale grey band with the accent stripe. Tidy but plain.'],
+    ['White-label','"by Scooch" leaves the band. Nothing else changes.']],
+  pros:['The closest to the mockup already approved, so no surprises.','The band is the biggest, simplest stage for a logo and a name side by side.','Reads like a ticket or a label, which suits most venues.','Paper colour on both sides of the cut hides cut drift.'],
+  cons:['The QR needs a white tile dropped into a coloured band, which looks stuck on.','To make room for that tile the small frames are cropped to 3:2 and the hero is the smallest of the three.','Almost no room for venue art.','The least distinctive: it could be any event booth’s print.']}
+};
+const ORDER=['door','gallery','line'];
+const zmap=list=>{const m={};list.forEach(q=>m[q.id]=q);return m};
+const photosOf=list=>list.filter(q=>q.role==='photo');
+
+/* ---------- the three templates ---------- */
+function nameIn(R,b,col,align,max){if(R.v.house)wordmark(R.ctx,b,col,align,max);else label(R.ctx,R.v.name,b,Object.assign({},R.P.font,{color:col,align,size:max}))}
+function msgIn(R,b,col,align,max){label(R.ctx,R.P.msg,b,Object.assign({},R.P.font,{color:col,align,size:max}))}
+function by(R,b,col,knock,align){if(!R.white&&!R.v.house)byline(R.ctx,b,col,knock,align)}
+const DRAW={
+door:{
+  twin(R,Z,list){const c=R.ctx,P=R.P,v=R.v,ph=photosOf(list);
+    c.fillStyle=P.flood;c.fillRect(0,0,1200,900);if(P.art)v.bgArt(R,1200,900,'flood');
+    if(P.art)v.under(R,ph.concat([Z.plaque]));
+    ph.forEach(q=>photo(R,q));if(P.art)v.over(R,ph);
+    fillZ(c,Z.plaque,P.plaque);
+    v.logo(c,Z.logo.x,Z.logo.y,Z.logo.w,Z.logo.h,P.plaque,P.native);
+    nameIn(R,P.tag?Z.name:union(Z.name,Z.tagline),P.plaqueInk,'center',54);
+    label2(c,P.tag,Z.tagline,Object.assign(caps(P.plaqueAcc,'center'),{size:20,track:.1}));
+    c.fillStyle=P.plaqueAcc;c.fillRect(Z.event.x+93,Z.event.y-12,120,3);
+    label(c,P.event,Z.event,Object.assign(small(P.plaqueInk,'center'),{size:25}));
+    label(c,Z.qrcaption.text,Z.qrcaption,Object.assign(caps(P.plaqueInk,'center'),{size:19,track:.1}));
+    qr(c,Z.qr,5);by(R,Z.byline,P.plaqueInk,P.plaque,'center')},
+  post(R,Z,list){const c=R.ctx,P=R.P,v=R.v,ph=photosOf(list);
+    c.fillStyle=P.flood;c.fillRect(0,0,1200,1800);if(P.art)v.bgArt(R,1200,1800,'flood');
+    if(P.art)v.under(R,ph.concat([Z.plaque]));
+    ph.forEach(q=>photo(R,q));if(P.art)v.over(R,ph);
+    fillZ(c,Z.plaque,P.plaque);
+    v.logo(c,Z.logo.x,Z.logo.y,Z.logo.w,Z.logo.h,P.plaque,P.native);
+    nameIn(R,P.tag?Z.name:union(Z.name,Z.tagline),P.plaqueInk,'left',92);
+    label(c,P.tag,Z.tagline,Object.assign(caps(P.plaqueAcc),{size:25}));
+    msgIn(R,Z.message,P.plaqueAcc,'left',62);
+    label(c,P.event,Z.event,Object.assign(small(P.plaqueInk),{size:30}));
+    label(c,Z.qrcaption.text,Z.qrcaption,Object.assign(caps(P.plaqueInk,'center'),{size:19,track:.1}));
+    qr(c,Z.qr,3);by(R,Z.byline,P.plaqueInk,P.plaque,'left')}
+},
+gallery:{
+  twin(R,Z,list){const c=R.ctx,P=R.P,v=R.v;
+    c.fillStyle=P.plaque;c.fillRect(0,0,1200,900);
+    photosOf(list).forEach(q=>photo(R,q));
+    c.fillStyle=v.pick;c.fillRect(Z.rule.x,Z.rule.y,Z.rule.w,Z.rule.h);
+    v.logo(c,Z.logo.x,Z.logo.y,Z.logo.w,Z.logo.h,P.plaque,P.native);
+    nameIn(R,P.tag?Z.name:union(Z.name,Z.tagline),P.plaqueInk,'left',56);
+    label(c,P.tag,Z.tagline,Object.assign(caps(P.plaqueAcc),{size:21}));
+    label(c,P.event+' · scan for your photos',Z.event,Object.assign(small(P.plaqueInk),{size:26}));
+    qr(c,Z.qr,5);by(R,Z.byline,P.plaqueInk,P.plaque,'left')},
+  post(R,Z,list){const c=R.ctx,P=R.P,v=R.v;
+    c.fillStyle=P.plaque;c.fillRect(0,0,1200,1800);
+    v.logo(c,Z.logo.x,Z.logo.y,Z.logo.w,Z.logo.h,P.plaque,P.native);
+    nameIn(R,Z.name,P.plaqueInk,'center',50);
+    photosOf(list).forEach(q=>photo(R,q));
+    c.fillStyle=v.pick;c.fillRect(Z.rule.x,Z.rule.y,Z.rule.w,Z.rule.h);
+    msgIn(R,Z.message,P.plaqueInk,'left',58);
+    label(c,P.tag,Z.tagline,Object.assign(caps(P.plaqueAcc),{size:23}));
+    label(c,P.event+' · scan for your photos',Z.event,Object.assign(small(P.plaqueInk),{size:28}));
+    qr(c,Z.qr,3);by(R,Z.byline,P.plaqueInk,P.plaque,'left')}
+},
+line:{
+  twin(R,Z,list){const c=R.ctx,P=R.P,v=R.v;
+    c.fillStyle=P.paper;c.fillRect(0,0,1200,900);if(P.art)v.bgArt(R,1200,900,'paper');
+    photosOf(list).forEach(q=>photo(R,q));
+    c.save();zr(c,Z.band);c.clip();c.fillStyle=P.band;c.fillRect(Z.band.x,Z.band.y,Z.band.w,Z.band.h);
+    c.fillStyle=P.stripe;c.fillRect(Z.band.x,Z.band.y,Z.band.w,10);
+    c.fillStyle='#fff';c.fillRect(Z.qrtile.x,Z.qrtile.y,Z.qrtile.w,Z.qrtile.h);c.restore();
+    v.logo(c,Z.logo.x,Z.logo.y,Z.logo.w,Z.logo.h,P.band,P.native);
+    nameIn(R,P.tag?Z.name:union(Z.name,Z.tagline),P.bandInk,'left',66);
+    label(c,P.tag,Z.tagline,Object.assign(caps(P.bandAcc),{size:21}));
+    label(c,P.event+' · scan for your photos',Z.event,Object.assign(small(P.bandInk),{size:26}));
+    qr(c,Z.qr,5);by(R,Z.byline,P.bandInk,P.band,'left')},
+  post(R,Z,list){const c=R.ctx,P=R.P,v=R.v;
+    c.fillStyle=P.paper;c.fillRect(0,0,1200,1800);if(P.art)v.bgArt(R,1200,1800,'paper');
+    c.save();zr(c,Z.header);c.clip();c.fillStyle=P.band;c.fillRect(Z.header.x,Z.header.y,Z.header.w,Z.header.h);
+    c.fillStyle=P.stripe;c.fillRect(Z.header.x,Z.header.y+Z.header.h-10,Z.header.w,10);c.restore();
+    v.logo(c,Z.logo.x,Z.logo.y,Z.logo.w,Z.logo.h,P.band,P.native);
+    nameIn(R,Z.name,P.bandInk,'left',70);
+    label(c,P.event,Z.event,Object.assign(small(P.bandInk,'right'),{size:27}));
+    photosOf(list).forEach(q=>photo(R,q));
+    msgIn(R,Z.message,P.paperAcc,'left',80);
+    label(c,P.tag,Z.tagline,Object.assign(caps(P.ink),{size:24}));
+    label(c,Z.qrcaption.text,Z.qrcaption,Object.assign(small(P.ink),{size:29}));
+    fillZ(c,Z.qrtile,'#fff');if(!isDark(P.paper)){c.strokeStyle='rgba(0,0,0,.14)';c.lineWidth=2;zr(c,Z.qrtile,1);c.stroke()}
+    qr(c,Z.qr,3);by(R,Z.byline,P.ink,P.paper,'left')}
+}};
+
+/* ---------- render a sheet (or one card for thumbnails) ---------- */
+function render(dir,fmt,o,scale,single){
+  const c=document.createElement('canvas');c.width=Math.round(1200*scale);c.height=Math.round((single?900:1800)*scale);
+  const ctx=c.getContext('2d');ctx.scale(scale,scale);
+  const v=VENUES[o.venue],R={ctx,s:scale,v,P:resolve(v,o.level),look:o.look,white:o.white,noImg:o.noImg,usedImg:false};
+  if(fmt==='twin'){const list=T[dir].twin,Z=zmap(list);
+    for(let k=0;k<(single?1:2);k++){ctx.save();ctx.translate(0,900*k);ctx.beginPath();ctx.rect(0,0,1200,900);ctx.clip();DRAW[dir].twin(R,Z,list);ctx.restore()}}
+  else{const list=T[dir].post;DRAW[dir].post(R,zmap(list),list)}
+  c.usedImg=R.usedImg;return c;
+}
+
+/* ---------- state + page ---------- */
+const S={venue:'house',level:2,white:false,look:0};
+const $=s=>document.querySelector(s);
+function roleClass(r){return r==='photo'?'r-photo':r.indexOf('venue')===0||r==='accent.rule'?'r-venue':r==='qr'||r.indexOf('system')===0?'r-system':r==='panel'?'r-panel':''}
+function zonesHTML(list){return list.filter(q=>q.role!=='background'&&q.role!=='art.overlay').map(q=>'<i class="'+roleClass(q.role)+'" style="left:'+q.x/300+'in;top:'+q.y/300+'in;width:'+q.w/300+'in;height:'+q.h/300+'in"><b>'+q.id+'</b></i>').join('')}
+function piece(hIn,list){return '<div class="piece" style="height:'+hIn+'in"><canvas width="1200" height="'+hIn*300+'"></canvas><div class="zones">'+zonesHTML(list)+'</div><div class="guides"></div></div>'}
+function specJSON(key){
+  const D=T[key];
+  const line=q=>{const o={};Object.keys(q).forEach(k=>o[k]=q[k]);return '      '+JSON.stringify(o)};
+  return '{\n  "template": "'+key+'", "name": "'+D.name+'", "version": 0, "dpi": 300,\n  "sheet": {"w": 1200, "h": 1800}, "bleed": '+BLEED+', "safe": '+SAFE+',\n  "formats": {\n'
+   +'    "twin": {"printMode": "4x6-div2", "piece": {"w": 1200, "h": 900}, "repeatAt": [{"x": 0, "y": 0}, {"x": 0, "y": 900}], "zones": [\n'+D.twin.map(line).join(',\n')+'\n    ]},\n'
+   +'    "postcard": {"printMode": "4x6", "piece": {"w": 1200, "h": 1800}, "zones": [\n'+D.post.map(line).join(',\n')+'\n    ]}\n  }\n}';
+}
+function buildDirs(){
+  $('#dirs').innerHTML=ORDER.map(key=>{const D=T[key];
+    return '<section class="dir" id="'+key+'"><div class="dirhead"><span class="n">'+D.n+'</span><h2>'+D.name+'</h2>'
+      +(D.tag==='rec'?'<span class="rec">Recommended default</span>':D.tag==='alt'?'<span class="alt">Recommended quiet option</span>':'')+'</div>'
+      +'<p class="pitch">'+D.pitch+'</p>'
+      +'<div class="stage">'
+      +'<div class="tpl"><h4>Twin Cards · 2 × (4" × 3")</h4><div class="zoomwrap"><div class="sheet" data-dir="'+key+'" data-fmt="twin">'+piece(3,D.twin)+piece(3,D.twin)+'</div></div>'
+      +'<button class="exp" data-dir="'+key+'" data-fmt="twin">Export PNG · 1200 × 1800</button><div class="status" data-st="'+key+'-twin"></div></div>'
+      +'<div class="tpl"><h4>The Postcard · 4" × 6"</h4><div class="zoomwrap"><div class="sheet" data-dir="'+key+'" data-fmt="post">'+piece(6,D.post)+'</div></div>'
+      +'<button class="exp" data-dir="'+key+'" data-fmt="post">Export PNG · 1200 × 1800</button><div class="status" data-st="'+key+'-post"></div></div>'
+      +'</div>'
+      +'<div class="legend"><span><i class="k-cut"></i>printer cut</span><span><i class="k-bleed"></i>may be cropped (0.1")</span><span><i class="k-safe"></i>safe line (0.15")</span><span><i class="k-photo"></i>photo zone</span><span><i class="k-venue"></i>venue zone</span><span><i class="k-system"></i>Scooch / booth zone</span></div>'
+      +'<div class="two"><dl class="spec">'+D.facts.map(f=>'<dt>'+f[0]+'</dt><dd>'+f[1]+'</dd>').join('')+'</dl>'
+      +'<div class="pc"><div class="pro"><h3>Pros</h3><ul>'+D.pros.map(p=>'<li>'+p+'</li>').join('')+'</ul></div><div class="con"><h3>Cons</h3><ul>'+D.cons.map(p=>'<li>'+p+'</li>').join('')+'</ul></div></div></div>'
+      +'<h3 class="sub">Same template, three brands</h3><p class="subnote">Quarter size. Click one to show it at true size above. Uses the look, supply level and white-label setting from the bar.</p><div class="minis" data-venues="'+key+'"></div>'
+      +'<h3 class="sub">Looks</h3><p class="subnote">The look changes the photos only. The frame, logo and venue colours stay as they are, so Noir still carries the venue.</p><div class="minis" data-looks="'+key+'"></div>'
+      +'<details><summary>Zone spec (px at 300 dpi) · seed for the Stage 2 template format</summary><pre>'+specJSON(key).replace(/</g,'&lt;')+'</pre></details>'
+      +'</section>'}).join('');
+  ORDER.forEach(key=>{
+    $('[data-venues="'+key+'"]').innerHTML=Object.keys(VENUES).map(vk=>'<button class="mini" data-pickvenue="'+vk+'"><div class="mrow"><canvas data-m="'+key+'|twin|'+vk+'"></canvas><canvas data-m="'+key+'|post|'+vk+'"></canvas></div><span>'+VENUES[vk].short+(VENUES[vk].kind?' <em>('+VENUES[vk].kind+')</em>':'')+'</span></button>').join('');
+    $('[data-looks="'+key+'"]').innerHTML=LOOKS.map((l,i)=>'<button class="mini" data-picklook="'+i+'"><canvas data-l="'+key+'|'+i+'"></canvas><span>'+l[0]+'</span></button>').join('');
+  });
+}
+function blit(dst,src,sy,sh){dst.width=src.width;dst.height=sh;dst.getContext('2d').drawImage(src,0,sy,src.width,sh,0,0,src.width,sh)}
+function paintMini(cv,src){cv.width=src.width;cv.height=src.height;cv.style.width=src.width+'px';cv.style.height=src.height+'px';cv.getContext('2d').drawImage(src,0,0)}
+let queued=false;
+function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;paint()})}
+function paint(){
+  document.querySelectorAll('.sheet').forEach(sh=>{
+    const src=render(sh.dataset.dir,sh.dataset.fmt,S,1),cvs=sh.querySelectorAll('canvas');
+    if(sh.dataset.fmt==='twin'){blit(cvs[0],src,0,900);blit(cvs[1],src,900,900)}else blit(cvs[0],src,0,1800);
+  });
+  const k=.25;
+  document.querySelectorAll('canvas[data-m]').forEach(cv=>{const p=cv.dataset.m.split('|');paintMini(cv,render(p[0],p[1],Object.assign({},S,{venue:p[2]}),k,p[1]==='twin'))});
+  document.querySelectorAll('canvas[data-l]').forEach(cv=>{const p=cv.dataset.l.split('|');paintMini(cv,render(p[0],'twin',Object.assign({},S,{look:+p[1]}),k,true))});
+  document.querySelectorAll('[data-pickvenue]').forEach(b=>b.classList.toggle('on',b.dataset.pickvenue===S.venue));
+  document.querySelectorAll('[data-picklook]').forEach(b=>b.classList.toggle('on',+b.dataset.picklook===S.look));
+  syncBar();
+}
+function seg(id,items,get,set){const el=$(id);el.innerHTML=items.map((t,i)=>'<button data-i="'+i+'">'+t+'</button>').join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;set(+b.dataset.i);schedule()});el._get=get}
+function syncBar(){
+  ['#s-venue','#s-level','#s-look'].forEach(id=>{const el=$(id);el.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===el._get()))});
+  const house=VENUES[S.venue].house;
+  $('#s-level').querySelectorAll('button').forEach(b=>b.disabled=house);
+  $('#t-white').disabled=house;$('#t-white').parentNode.style.opacity=house?.45:1;
+  $('#s-level').title=house?'Scooch house style is always the full pack':'';
+}
+const VK=Object.keys(VENUES);
+buildDirs();
+seg('#s-venue',VK.map(k=>VENUES[k].label),()=>VK.indexOf(S.venue),i=>S.venue=VK[i]);
+seg('#s-level',LEVELS,()=>S.level,i=>S.level=i);
+seg('#s-look',LOOKS.map(l=>l[0]),()=>S.look,i=>S.look=i);
+$('#t-white').addEventListener('change',e=>{S.white=e.target.checked;schedule()});
+document.addEventListener('click',e=>{
+  const m=e.target.closest('[data-pickvenue]');if(m){S.venue=m.dataset.pickvenue;schedule();return}
+  const l=e.target.closest('[data-picklook]');if(l){S.look=+l.dataset.picklook;schedule();return}
+  const x=e.target.closest('button.exp');if(x)exportPNG(x.dataset.dir,x.dataset.fmt);
+});
+function bind(id,cls){const c=$(id);function f(){document.body.classList.toggle(cls,c.checked)}c.addEventListener('change',f);f()}
+bind('#t-cuts','cuts');bind('#t-guides','guideson');bind('#t-zones','zoneson');bind('#t-apart','apart');
+const zm=$('#t-zoom');zm.addEventListener('input',()=>{document.documentElement.style.setProperty('--z',zm.value/100);$('#zoomval').textContent=zm.value+'%'});
+
+/* ---------- export: the full sheet at exactly 1200 x 1800 px ---------- */
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function exportPNG(dir,fmt){
+  const st=$('[data-st="'+dir+'-'+fmt+'"]');
+  const name=['scooch',dir,fmt==='twin'?'twin-cards':'postcard',slug(VENUES[S.venue].label),VENUES[S.venue].house?'':slug(LEVELS[S.level]),S.white&&!VENUES[S.venue].house?'white-label':'',slug(LOOKS[S.look][0]),'1200x1800'].filter(Boolean).join('_')+'.png';
+  const save=(cv,note)=>cv.toBlob(b=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    st.className='status'+(note?' warn':'');st.textContent='Saved '+cv.width+' × '+cv.height+' px · '+name+(note?' · '+note:'');
+    window.lastExport={name,w:cv.width,h:cv.height,bytes:b.size,note:note||''};
+  },'image/png');
+  let cv=render(dir,fmt,S,1);
+  try{cv.getContext('2d').getImageData(0,0,1,1);save(cv,'')}
+  catch(err){cv=render(dir,fmt,Object.assign({},S,{noImg:true}),1);
+    save(cv,'Drawn placeholders used: this browser will not let a page opened from disk export photos it loaded from the folder. Use "Use real photos" at the top to include them.')}
+}
+
+/* ---------- real photos ---------- */
+['a','b','c'].forEach(g=>{for(let i=1;i<=4;i++){const im=new Image();im.onload=()=>{if(!IMGS[g+i]){IMGS[g+i]=im;schedule()}};im.src='photos/'+g+i+'.jpg'}});
+$('#pick').addEventListener('change',e=>{let n=0,seen=0;const files=[].slice.call(e.target.files);
+  const done=()=>{if(++seen===files.length){$('#pickmsg').textContent=n?n+' photo'+(n>1?'s':'')+' loaded. They will be included in exports.':'No files named a1…c4 found. Names must match, for example b2.jpg.';schedule()}};
+  files.forEach(f=>{const m=/^([abc][1-4])\.(jpe?g|png|webp)$/i.exec(f.name);if(!m){done();return}
+    const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{IMGS[m[1].toLowerCase()]=im;n++;done()};im.onerror=done;im.src=rd.result};rd.onerror=done;rd.readAsDataURL(f)});
+});
+paint();
+</script>
+</body>
+</html>

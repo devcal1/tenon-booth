@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Stage 1 · Base print format · Tenon Booth</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --page:#f4efe8; --card:#fffdf9; --ink:#2a2622; --muted:#6f665d; --line:#e2d8cb;
+    --warm:#c8743c; --good:#2f7d57; --bad:#b0433a; --z:1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif}
+  header.top{background:var(--card);border-bottom:1px solid var(--line);padding:28px 40px 22px}
+  header.top h1{margin:0 0 4px;font-size:28px;letter-spacing:-.01em}
+  header.top p{margin:0;color:var(--muted);max-width:980px}
+  .arch{display:inline-block;width:22px;height:26px;border:3px solid var(--warm);border-bottom:0;border-radius:12px 12px 0 0;vertical-align:-3px;margin-right:10px}
+  .bar{position:sticky;top:0;z-index:50;background:rgba(255,253,249,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 40px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:14px}
+  .bar label{display:flex;gap:7px;align-items:center;cursor:pointer;white-space:nowrap}
+  .bar nav{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+  .bar a{color:var(--warm);text-decoration:none;font-weight:600}
+  .bar a:hover{text-decoration:underline}
+  main{padding:26px 40px 80px;max-width:1500px;margin:0 auto}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 26px;margin-bottom:26px}
+  .panel h2{margin:0 0 8px;font-size:18px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 34px}
+  .cols ul{margin:0;padding-left:18px}
+  .cols li{margin:3px 0}
+  .ruler{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap;color:var(--muted);font-size:13.5px}
+  .inch{zoom:var(--z);width:1in;height:.22in;border:2px solid var(--ink);border-top:0;position:relative;flex:none}
+  .inch:after{content:"1 inch";position:absolute;left:0;right:0;top:-2px;text-align:center;font-size:10px;color:var(--ink)}
+  section.dir{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:26px 30px 30px;margin-bottom:30px;scroll-margin-top:60px}
+  .dirhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:4px}
+  .dirhead .n{font-size:13px;font-weight:700;color:#fff;background:var(--warm);border-radius:14px 14px 4px 4px;padding:5px 11px 3px}
+  .dirhead h2{margin:0;font-size:25px;letter-spacing:-.01em}
+  .mode{font:600 13px/1 Consolas,ui-monospace,monospace;background:#efe6d9;border-radius:999px;padding:6px 12px}
+  .rec{font-size:12px;font-weight:700;color:#fff;background:var(--good);border-radius:999px;padding:5px 11px}
+  .pitch{font-size:17px;color:var(--muted);margin:2px 0 20px}
+  .body{display:grid;grid-template-columns:auto minmax(340px,1fr);gap:34px;align-items:start}
+  @media (max-width:1000px){.body{grid-template-columns:1fr}}
+  .stage{background:repeating-conic-gradient(#ebe3d6 0 25%,#e6ddcf 0 50%) 0 0/24px 24px;border-radius:18px;padding:30px;display:flex;flex-direction:column;align-items:center;gap:10px;overflow:auto}
+  .stage small{color:var(--muted);font-size:12.5px;text-align:center;max-width:4.6in}
+  .zoomwrap{zoom:var(--z)}
+
+  /* ---------- the print itself (true scale: 1in = 1 real inch at 100% zoom) ---------- */
+  .sheet{width:4in;display:flex;flex-direction:column;gap:0;transition:gap .25s}
+  .piece{position:relative;width:4in;overflow:hidden;flex:none;box-shadow:0 2px 10px rgba(60,40,20,.22);font-family:"Segoe UI",system-ui,Helvetica,Arial,sans-serif}
+  .piece > *{position:absolute}
+  body.apart .sheet{gap:.28in}
+  body.cuts .piece + .piece:before{content:"";position:absolute;left:0;right:0;top:-1px;border-top:2px dashed #111;z-index:9;mix-blend-mode:difference;filter:invert(1)}
+  body.cuts .piece + .piece:after{content:"CUT";position:absolute;left:.04in;top:.02in;font:700 5.5pt/1 Consolas,monospace;color:#fff;background:#111;padding:1.5pt 3pt;border-radius:2pt;z-index:10}
+  body.apart .piece + .piece:before, body.apart .piece + .piece:after{display:none}
+  .guides{inset:0;z-index:8;display:none;pointer-events:none;box-shadow:inset 0 0 0 .1in rgba(225,40,40,.34)}
+  .guides:after{content:"";position:absolute;inset:.15in;border:1px dashed #00a36c}
+  body.guideson .guides{display:block}
+  .ph{overflow:hidden;background:#d8b48c}
+  .ph svg{display:block;width:100%;height:100%}
+  .qr{background:#fff;padding:.035in}
+  .qr svg{display:block;width:100%;height:100%}
+  .tenon{font-size:4.6pt;letter-spacing:.09em;text-transform:uppercase;opacity:.6;white-space:nowrap}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);justify-content:center}
+  .legend i{display:inline-block;width:18px;height:10px;vertical-align:-1px;margin-right:5px}
+  .k-bleed{background:rgba(225,40,40,.34)} .k-safe{border:1px dashed #00a36c} .k-cut{border-top:2px dashed #111;height:0 !important;vertical-align:3px !important}
+
+  dl.spec{display:grid;grid-template-columns:150px 1fr;gap:0;margin:0 0 18px;border-top:1px solid var(--line)}
+  dl.spec dt,dl.spec dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line)}
+  dl.spec dt{font-weight:600;color:var(--muted);font-size:13.5px;padding-right:12px}
+  .px{font:13px Consolas,ui-monospace,monospace;background:#efe6d9;border-radius:5px;padding:1px 6px;white-space:nowrap}
+  .down{color:var(--good);font-weight:600} .up{color:var(--bad);font-weight:600}
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:640px){.pc{grid-template-columns:1fr}}
+  .pc h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.07em}
+  .pc .pro h3{color:var(--good)} .pc .con h3{color:var(--bad)}
+  .pc ul{margin:0;padding-left:18px} .pc li{margin:4px 0}
+  table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+  table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  table.cmp thead th{font-size:13px;color:var(--muted);border-bottom:2px solid var(--line)}
+  table.cmp tbody th{font-weight:600;color:var(--muted);width:170px}
+  table.cmp .pick{background:#eef6f0}
+  .recbox{border:2px solid var(--good);background:#f3faf5}
+  .recbox h2{font-size:22px}
+  .note{color:var(--muted);font-size:13.5px}
+  @media print{.bar{display:none}}
+</style>
+</head>
+<body class="cuts">
+
+<header class="top">
+  <h1><span class="arch"></span>Stage 1 · Base print format</h1>
+  <p>Four directions for the physical print a guest takes home for about $5. Every mockup below is drawn at true size and only uses printer modes already proven on the 4"-wide 4x6 media in the QW410. Pick one as the base product; the others can still appear as the upgrade.</p>
+</header>
+
+<div class="bar">
+  <label><input type="checkbox" id="t-cuts" checked> Cut lines</label>
+  <label><input type="checkbox" id="t-guides"> Bleed / safe margins</label>
+  <label><input type="checkbox" id="t-apart"> Show as cut pieces</label>
+  <label>Scale <input type="range" id="t-zoom" min="60" max="160" value="100" step="1" style="width:130px"> <span id="zoomval">100%</span></label>
+  <nav><a href="#d1">1 Twin Cards</a><a href="#d2">2 Ticket Trio</a><a href="#d3">3 Postcard</a><a href="#d4">4 Side-by-side Strips</a><a href="#compare">Compare</a><a href="#rec">Recommendation</a></nav>
+</div>
+
+<main>
+
+<div class="panel">
+  <h2>What every direction has to live with</h2>
+  <div class="cols">
+    <ul>
+      <li><b>The cutter only cuts across the roll.</b> Every piece is the full 4" wide. A classic cut pair of 2x6 strips is not possible.</li>
+      <li><b>Proven modes on the loaded media:</b> full 4x6, div2 (2 × 4x3), div3 (3 × 4x2). One sheet of media is used whichever mode is chosen, and a sheet takes about 25 seconds.</li>
+    </ul>
+    <ul>
+      <li><b>Edges crop.</b> Artwork bleeds 0.1" past every edge and nothing important sits within 0.15" of an edge or a cut.</li>
+      <li><b>Camera is 1600 × 1200 (4:3).</b> At 300 dpi that is only 5.3" × 4" of true detail, so layouts with several smaller frames look sharper than one big one.</li>
+    </ul>
+    <ul>
+      <li><b>Every piece carries</b> a QR code to the digital gallery (0.7–0.8" square), a venue zone (name, logo, date) and a tiny "by Tenon" mark.</li>
+      <li>Venue names and themes here are <b>made up</b> to show how a brand swaps in. Photos and QR codes are placeholders. Prices are examples; they stay configurable per venue.</li>
+    </ul>
+  </div>
+  <div class="ruler"><div class="inch"></div><span>True-scale check: hold a ruler to this bar. If it is not exactly one inch, set browser zoom to 100% and nudge the Scale slider above until it is.</span></div>
+</div>
+
+<!-- ===================== 1 ===================== -->
+<section class="dir" id="d1">
+  <div class="dirhead"><span class="n">1</span><h2>Twin Cards</h2><span class="mode">4x6 div2 → 2 × 4x3</span><span class="rec">Recommended</span></div>
+  <p class="pitch">Two identical wallet-friendly cards, three poses on each. One for you, one for your mate.</p>
+  <div class="body">
+    <div class="stage">
+      <div class="zoomwrap"><div class="sheet" data-mock="twin"></div></div>
+      <div class="legend"><span><i class="k-cut"></i>printer cut</span><span><i class="k-bleed"></i>may be cropped (0.1")</span><span><i class="k-safe"></i>safe line (0.15")</span></div>
+      <small>Example venue theme: "Wombat Fairways Mini Golf" (fictional). Sheet shown 4" × 6"; each card is 4" × 3".</small>
+    </div>
+    <div>
+      <dl class="spec">
+        <dt>Printer mode</dt><dd>4x6 div2. One cut, two pieces of 4" × 3". Proven in the printer spike.</dd>
+        <dt>Frames</dt><dd>3 poses per card (1 hero + 2 small), same on both cards.</dd>
+        <dt>Pixels at 300 dpi</dt><dd>Hero <span class="px">720 × 540</span> = 45% of the source, <span class="down">downscaled</span>.<br>Small <span class="px">366 × 258</span> = 23% of the source (light crop top and bottom), <span class="down">downscaled</span>.</dd>
+        <dt>QR code</dt><dd>0.7" square, bottom-right of each card, inside the footer band.</dd>
+        <dt>Venue zone</dt><dd>Footer band, 2.9" × 0.8": logo, venue name, date line. "by Tenon" sits under the date.</dd>
+        <dt>Guest story</dt><dd>"One each." Perfect for couples and pairs of friends, which is the most common booth group. Groups of three or four buy a second sheet and everyone has a card.</dd>
+        <dt>Upsell</dt><dd><b>Extra copies:</b> "Two more cards, $3" (one more sheet). <b>Upgrade:</b> "Make it a Postcard, +$3": the favourite shot large on an uncut 4x6 (Direction 3 layout).</dd>
+      </dl>
+      <div class="pc">
+        <div class="pro"><h3>Pros</h3><ul>
+          <li>The split is built in, so sharing needs no explanation.</li>
+          <li>4" × 3" is a generous photo: faces are large, and the hero frame still uses under half the camera's pixels, so it prints crisp.</li>
+          <li>Roomy footer: QR and venue branding never fight the photos.</li>
+          <li>Extra-copies upsell scales naturally with group size.</li>
+        </ul></div>
+        <div class="con"><h3>Cons</h3><ul>
+          <li>It is a card, not a strip. It loses the classic photo-booth silhouette.</li>
+          <li>Three people on one sheet means someone misses out unless they buy the extra.</li>
+          <li>Only three poses, where a strip would traditionally give four.</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 2 ===================== -->
+<section class="dir" id="d2">
+  <div class="dirhead"><span class="n">2</span><h2>Ticket Trio</h2><span class="mode">4x6 div3 → 3 × 4x2</span></div>
+  <p class="pitch">Three little admission tickets, one pose on each, with a tear-style stub for the QR. Pick your favourite face.</p>
+  <div class="body">
+    <div class="stage">
+      <div class="zoomwrap"><div class="sheet" data-mock="trio"></div></div>
+      <div class="legend"><span><i class="k-cut"></i>printer cut</span><span><i class="k-bleed"></i>may be cropped (0.1")</span><span><i class="k-safe"></i>safe line (0.15")</span></div>
+      <small>Example venue theme: "The Velvet Quokka" cocktail bar (fictional). Each ticket is 4" × 2". The stub line is printed, not perforated.</small>
+    </div>
+    <div>
+      <dl class="spec">
+        <dt>Printer mode</dt><dd>4x6 div3. Two cuts, three pieces of 4" × 2". Proven in the printer spike.</dd>
+        <dt>Frames</dt><dd>3 poses across the sheet, 1 per ticket. (Variant: the same pose on all three, chosen on the review screen.)</dd>
+        <dt>Pixels at 300 dpi</dt><dd>Each frame <span class="px">680 × 510</span> = 43% of the source, <span class="down">downscaled</span>.</dd>
+        <dt>QR code</dt><dd>0.7" square in the stub on the right of every ticket.</dd>
+        <dt>Venue zone</dt><dd>The stub, 1.25" × 1.7": venue name above the QR, date and "by Tenon" below. Small.</dd>
+        <dt>Guest story</dt><dd>"Three tickets, deal them out." Best for groups of three. Each ticket is a different moment, so friends swap and argue over the best one.</dd>
+        <dt>Upsell</dt><dd><b>Extra copies:</b> "Another three tickets, $3". <b>Upgrade:</b> "All three poses on one Postcard, +$3" (uncut 4x6).</dd>
+      </dl>
+      <div class="pc">
+        <div class="pro"><h3>Pros</h3><ul>
+          <li>Most pieces per sheet: three people each walk away with something from one $5 print.</li>
+          <li>The ticket shape suits venues (cinema stub, bar tab, scorecard) and is easy to theme.</li>
+          <li>Fits a wallet or phone case, which keeps the venue's name in someone's pocket.</li>
+        </ul></div>
+        <div class="con"><h3>Cons</h3><ul>
+          <li>Each person gets a different pose, and only one. Whoever blinked in theirs is unlucky.</li>
+          <li>4" × 2" is small and the 0.15" safe margin eats a bigger share of it. The venue zone is cramped.</li>
+          <li>Two cuts close together: any cutter drift is more visible on a 2" piece. Needs a careful check on real prints.</li>
+          <li>Small slips are easy to lose and feel less like "a photo".</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 3 ===================== -->
+<section class="dir" id="d3">
+  <div class="dirhead"><span class="n">3</span><h2>The Postcard</h2><span class="mode">4x6 full → 1 × 4x6</span></div>
+  <p class="pitch">One fridge-worthy keepsake: a big hero shot under an arch, three outtakes beneath, and room for the venue to shine.</p>
+  <div class="body">
+    <div class="stage">
+      <div class="zoomwrap"><div class="sheet" data-mock="post"></div></div>
+      <div class="legend"><span><i class="k-bleed"></i>may be cropped (0.1")</span><span><i class="k-safe"></i>safe line (0.15")</span></div>
+      <small>Example venue theme: "Lantern Lane Pictures" cinema (fictional). One uncut piece, 4" × 6".</small>
+    </div>
+    <div>
+      <dl class="spec">
+        <dt>Printer mode</dt><dd>4x6 full sheet, no dividing cut. Proven in the printer spike.</dd>
+        <dt>Frames</dt><dd>4 poses: 1 hero + 3 small.</dd>
+        <dt>Pixels at 300 dpi</dt><dd>Hero <span class="px">1110 × 833</span> = 69% of the source, <span class="down">downscaled</span>.<br>Small <span class="px">354 × 266</span> = 22% of the source, <span class="down">downscaled</span>.<br><span class="note">For comparison, a single photo filling the whole 4x6 needs 1800 × 1200, which is 113% of the source: <span class="up">upscaled</span>. This layout avoids that.</span></dd>
+        <dt>QR code</dt><dd>0.8" square, bottom-right, in the footer. The largest and easiest to scan of the four.</dd>
+        <dt>Venue zone</dt><dd>Header band (3.7" × 0.55") for the venue name, plus the footer for date and message. The most branding space of any direction.</dd>
+        <dt>Guest story</dt><dd>"One for the fridge." The group gets a single keepsake and everyone else scans the QR for the digital copy. Sharing is digital, not physical.</dd>
+        <dt>Upsell</dt><dd><b>Extra copies:</b> "One each? Extra postcards $3". <b>Upgrade:</b> weaker here, since the base is already the big format. Could offer a second sheet as Twin Cards or tickets.</dd>
+      </dl>
+      <div class="pc">
+        <div class="pro"><h3>Pros</h3><ul>
+          <li>Feels like the most for $5: a full-size photo print, not a slip.</li>
+          <li>Standard 4x6 fits every frame, album and fridge magnet.</li>
+          <li>Four poses, the biggest hero image and the best venue showcase.</li>
+          <li>No dividing cut, so nothing can land in the wrong place.</li>
+        </ul></div>
+        <div class="con"><h3>Cons</h3><ul>
+          <li>One piece per sheet. No physical "one each" story; a group of four has to buy three extras or settle for the QR.</li>
+          <li>The hero frame leans hardest on the modest camera. Lighting and tone curve matter more here than anywhere else.</li>
+          <li>Leaves no bigger format to upgrade to on the same media.</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 4 ===================== -->
+<section class="dir" id="d4">
+  <div class="dirhead"><span class="n">4</span><h2>Side-by-side Strips</h2><span class="mode">4x6 full → 1 × 4x6 (two 2x6 strips, uncut)</span></div>
+  <p class="pitch">The classic photo-booth strip look, printed as a matching pair on one sheet. Keep it whole, or snip down the middle and share.</p>
+  <div class="body">
+    <div class="stage">
+      <div class="zoomwrap"><div class="sheet" data-mock="strips"></div></div>
+      <div class="legend"><span><i class="k-bleed"></i>may be cropped (0.1")</span><span><i class="k-safe"></i>safe line (0.15")</span><span>dotted centre line is printed artwork, not a cut</span></div>
+      <small>Example venue theme: "Galah Lanes" bowling and arcade (fictional). One uncut piece, 4" × 6", holding two 2" × 6" strips.</small>
+    </div>
+    <div>
+      <dl class="spec">
+        <dt>Printer mode</dt><dd>4x6 full sheet. The printer cannot cut lengthways, so the two strips come out joined. A printed "snip here" line marks the centre.</dd>
+        <dt>Frames</dt><dd>3 poses per strip, same on both strips (6 frames printed).</dd>
+        <dt>Pixels at 300 dpi</dt><dd>Each frame <span class="px">510 × 383</span> = 32% of the source, <span class="down">downscaled</span>.</dd>
+        <dt>QR code</dt><dd>0.7" square at the foot of each strip, so both halves keep one after snipping.</dd>
+        <dt>Venue zone</dt><dd>Foot of each strip, 1.7" × 1.6": venue name, QR, date, "by Tenon". Narrow, so long venue names need two lines.</dd>
+        <dt>Guest story</dt><dd>"A real booth strip." Reads instantly as a photo-booth print. Sharing means finding scissors or folding and tearing, which most guests will not do on the night.</dd>
+        <dt>Upsell</dt><dd><b>Extra copies:</b> "Another pair of strips, $3". <b>Upgrade:</b> "Make it a Postcard, +$3".</dd>
+      </dl>
+      <div class="pc">
+        <div class="pro"><h3>Pros</h3><ul>
+          <li>Closest to the original "2x6 strip pair" decision and to what guests expect a booth to produce.</li>
+          <li>Smallest frames, so the camera looks its sharpest.</li>
+          <li>Still a tidy 4x6 if nobody cuts it.</li>
+        </ul></div>
+        <div class="con"><h3>Cons</h3><ul>
+          <li>The share story depends on scissors the booth does not have. In practice most groups leave with one joined piece.</li>
+          <li>Hand-cut edges look rough, and a tethered cutter on the cabinet is a maintenance and safety headache.</li>
+          <li>Faces are small (1.7" wide frames) for groups of three or four on the bench.</li>
+          <li>Uncut, it looks like a duplicate printed twice, which can read as a mistake.</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== compare ===================== -->
+<div class="panel" id="compare" style="scroll-margin-top:60px">
+  <h2>Comparison</h2>
+  <div style="overflow:auto">
+  <table class="cmp">
+    <thead><tr><th></th><th class="pick">1 · Twin Cards</th><th>2 · Ticket Trio</th><th>3 · The Postcard</th><th>4 · Side-by-side Strips</th></tr></thead>
+    <tbody>
+      <tr><th>Printer mode</th><td class="pick">4x6 div2</td><td>4x6 div3</td><td>4x6 full</td><td>4x6 full</td></tr>
+      <tr><th>Pieces per sheet</th><td class="pick">2 × (4" × 3")</td><td>3 × (4" × 2")</td><td>1 × (4" × 6")</td><td>1 × (4" × 6"), 2 if hand-cut</td></tr>
+      <tr><th>Poses captured</th><td class="pick">3</td><td>3</td><td>4</td><td>3</td></tr>
+      <tr><th>Poses each person holds</th><td class="pick">3</td><td>1</td><td>4 (one holder)</td><td>3</td></tr>
+      <tr><th>Largest frame</th><td class="pick">2.4" × 1.8" · 720 × 540 px</td><td>2.27" × 1.7" · 680 × 510 px</td><td>3.7" × 2.78" · 1110 × 833 px</td><td>1.7" × 1.28" · 510 × 383 px</td></tr>
+      <tr><th>Scaling from 1600 × 1200</th><td class="pick">Down to 45%</td><td>Down to 43%</td><td>Down to 69%</td><td>Down to 32%</td></tr>
+      <tr><th>QR size</th><td class="pick">0.7"</td><td>0.7"</td><td>0.8"</td><td>0.7" (one per strip)</td></tr>
+      <tr><th>Venue branding space</th><td class="pick">Good</td><td>Tight</td><td>Best</td><td>Narrow</td></tr>
+      <tr><th>Physical share story</th><td class="pick">Strong for pairs</td><td>Strong for threes</td><td>None (QR only)</td><td>Weak (needs scissors)</td></tr>
+      <tr><th>Extra-copies upsell</th><td class="pick">Strong: 3–4 people need a second sheet</td><td>Moderate: one sheet already covers three</td><td>Strong in theory, pricey for the group</td><td>Moderate</td></tr>
+      <tr><th>Upgrade upsell</th><td class="pick">Clear: Postcard</td><td>Clear: Postcard</td><td>Nothing bigger to offer</td><td>Clear: Postcard</td></tr>
+      <tr><th>Cut risk</th><td class="pick">One cut, wide margins either side</td><td>Two cuts on small pieces</td><td>None</td><td>None by printer; rough if by hand</td></tr>
+      <tr><th>Media and time</th><td class="pick" colspan="4" style="background:none">Identical for all four: one 4x6 sheet, about 25 seconds.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="panel recbox" id="rec" style="scroll-margin-top:60px">
+  <h2><span class="arch" style="border-color:var(--good)"></span>Recommendation: Twin Cards as the base, The Postcard as the upgrade</h2>
+  <p><b>Twin Cards (4x6 div2)</b> is the best all-rounder. It keeps what made the original strip-pair idea work, two identical prints so nobody has to give theirs up, while using a cut the printer actually makes. Each card is large enough to feel like a real photo, every frame is comfortably downscaled so the tablet camera looks good, and there is honest room for the QR and the venue.</p>
+  <p>It also sets up both upsells cleanly on the same media with no hardware change: <b>"two more cards"</b> for groups of three or four, and <b>"make it a Postcard"</b> for the uncut 4x6 keepsake. Ticket Trio is charming but gives each person a single small pose and leaves the venue cramped; Side-by-side Strips looks the part but hands the guest a job the booth cannot finish.</p>
+  <p class="note"><b>Alternative worth knowing about, not recommended for v1:</b> 4.5"-wide media would allow 4.5x8 div2 → two 4.5" × 4" cards (roomier Twin Cards with four poses each) or div4 → four 4.5" × 2" tickets (one each for a full bench). It means buying and stocking different media, a longer print, and it is untested on this printer. Revisit only if venues ask for bigger cards or four-up tickets.</p>
+  <p class="note"><b>To confirm on real prints before locking templates:</b> measure the actual crop on each edge and the cut position tolerance for div2, then tighten or relax the 0.1" / 0.15" margins used here.</p>
+</div>
+
+</main>
+
+<script>
+/* ---------- placeholder artwork (no external assets) ---------- */
+function rng(seed){let s=seed*9301+49297;return function(){s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+var uid=0;
+var SKIN=['#f1c9a5','#d9a074','#a96f47','#f6d7bd','#8a5a3a','#e5b48b'];
+var HAIR=['#2b1d16','#5a3a22','#c59a4f','#161216','#7b3f2a','#3a2a4a'];
+var TOPS=['#c8563c','#2f6b7d','#e0a83a','#5d7a4a','#7d4a8a','#e8e2d6','#2a3350','#d9788a'];
+function photo(n,seed){
+  var r=rng(seed), id='p'+(uid++), s='';
+  s+='<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">';
+  s+='<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d2ad"/><stop offset="1" stop-color="#cf9a6b"/></linearGradient>';
+  s+='<radialGradient id="'+id+'v" cx=".5" cy=".42" r=".75"><stop offset=".55" stop-color="#3a1d0c" stop-opacity="0"/><stop offset="1" stop-color="#3a1d0c" stop-opacity=".38"/></radialGradient></defs>';
+  s+='<rect width="160" height="120" fill="url(#'+id+')"/>';
+  for(var x=4;x<160;x+=14){s+='<rect x="'+x+'" y="0" width="6" height="120" fill="#8a4a25" opacity=".09"/>'}
+  var off=Math.floor(r()*8);
+  for(var i=0;i<n;i++){
+    var cx=160*(i+1)/(n+1)+(r()-.5)*12, cy=54+(r()-.5)*16+(n>2&&i%2?-7:0), sc=n>3?.82:(n>2?.92:1.08);
+    var sk=SKIN[(i*2+off)%SKIN.length], hr=HAIR[(i+off*3)%HAIR.length], tp=TOPS[(i*3+off)%TOPS.length];
+    var tilt=((r()-.5)*16).toFixed(1), arm=r()>.55, grin=r()>.4;
+    s+='<g transform="translate('+cx.toFixed(1)+' '+cy.toFixed(1)+') scale('+sc+')">';
+    if(arm){var d=r()>.5?1:-1;s+='<path d="M'+(d*20)+' 34 L'+(d*30)+' -8" stroke="'+tp+'" stroke-width="9" stroke-linecap="round"/><circle cx="'+(d*31)+'" cy="-14" r="5.5" fill="'+sk+'"/>'}
+    s+='<ellipse cx="0" cy="66" rx="27" ry="44" fill="'+tp+'"/>';
+    s+='<rect x="-5" y="10" width="10" height="14" rx="4" fill="'+sk+'"/>';
+    s+='<g transform="rotate('+tilt+')"><circle cx="0" cy="-3" r="15.5" fill="'+hr+'"/><circle cx="0" cy="1" r="12.5" fill="'+sk+'"/>';
+    s+='<circle cx="-4.5" cy="-1" r="1.3" fill="#2a1a12"/><circle cx="4.5" cy="-1" r="1.3" fill="#2a1a12"/>';
+    s+= grin ? '<path d="M-5 4.5 Q0 11 5 4.5 Z" fill="#fff" stroke="#7a2e22" stroke-width=".8"/>' : '<path d="M-4.5 5 Q0 9 4.5 5" fill="none" stroke="#7a2e22" stroke-width="1.3" stroke-linecap="round"/>';
+    s+='</g></g>';
+  }
+  s+='<rect width="160" height="120" fill="url(#'+id+'v)"/></svg>';
+  return s;
+}
+function qr(seed){
+  var r=rng(seed), N=25, s='<svg viewBox="0 0 '+N+' '+N+'" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="'+N+'" height="'+N+'" fill="#fff"/>';
+  function finder(x,y){return '<rect x="'+x+'" y="'+y+'" width="7" height="7" fill="#111"/><rect x="'+(x+1)+'" y="'+(y+1)+'" width="5" height="5" fill="#fff"/><rect x="'+(x+2)+'" y="'+(y+2)+'" width="3" height="3" fill="#111"/>'}
+  for(var y=0;y<N;y++)for(var x=0;x<N;x++){
+    var inF=(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);
+    if(!inF&&r()>.52)s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#111"/>';
+  }
+  return s+finder(0,0)+finder(N-7,0)+finder(0,N-7)+'</svg>';
+}
+function box(l,t,w,h,extra){return 'left:'+l+'in;top:'+t+'in;width:'+w+'in;height:'+h+'in;'+(extra||'')}
+function ph(l,t,w,h,n,seed,extra){return '<div class="ph" style="'+box(l,t,w,h,extra)+'">'+photo(n,seed)+'</div>'}
+function QR(l,t,size,seed){return '<div class="qr" style="'+box(l,t,size,size)+'">'+qr(seed)+'</div>'}
+var G='<div class="guides"></div>';
+
+/* ---------- 1. Twin Cards: 4x3, mini-golf theme ---------- */
+function twinCard(){
+  var bg='#f5eedd', ink='#234a3a', acc='#e2674a';
+  var h='<div class="piece" style="height:3in;background:'+bg+';color:'+ink+'">';
+  h+='<div style="inset:0;background:radial-gradient(circle at .3in 2.7in,#dfe9cf 0 .9in,transparent .91in),radial-gradient(circle at 3.9in .1in,#f9d9c6 0 .7in,transparent .71in)"></div>';
+  h+=ph(.15,.15,2.4,1.8,2,11,'border-radius:.07in');
+  h+=ph(2.63,.15,1.22,.86,2,23,'border-radius:.07in');
+  h+=ph(2.63,1.09,1.22,.86,2,37,'border-radius:.07in');
+  // footer: logo arch + name + date
+  h+='<div style="'+box(.15,2.1,.52,.7)+'"><svg viewBox="0 0 52 70" width="100%" height="100%"><path d="M3 70 V26 A23 23 0 0 1 49 26 V70 Z" fill="'+ink+'"/><circle cx="26" cy="50" r="8" fill="#fff"/><path d="M26 42 V16 l12 5 -12 5" fill="'+acc+'" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>';
+  h+='<div style="'+box(.77,2.1,2.3,.7)+'display:flex;flex-direction:column;justify-content:center">'
+    +'<div style="font:800 13.5pt/1 Georgia,serif;letter-spacing:-.01em">Wombat Fairways</div>'
+    +'<div style="font-weight:700;font-size:5.6pt;line-height:1.2;letter-spacing:.16em;white-space:nowrap;text-transform:uppercase;color:'+acc+';margin-top:3pt">Mini Golf · Hole in fun</div>'
+    +'<div style="font-size:6.2pt;margin-top:4pt">Sat 14 Dec 2026 · scan for your photos</div>'
+    +'<div class="tenon" style="margin-top:2.5pt">by Tenon</div></div>';
+  h+=QR(3.15,2.1,.7,5);
+  return h+G+'</div>';
+}
+
+/* ---------- 2. Ticket Trio: 4x2, cocktail bar theme ---------- */
+function ticket(i){
+  var bg='#2a1830', gold='#e3bd7a', cream='#f7ead6';
+  var h='<div class="piece" style="height:2in;background:'+bg+';color:'+cream+'">';
+  h+='<div style="inset:0;background:radial-gradient(circle at 3.3in 1in,rgba(227,189,122,.16),transparent 1.4in)"></div>';
+  h+=ph(.15,.15,2.27,1.7,3,50+i*17,'border-radius:.5in .5in .06in .06in;outline:1.5pt solid '+gold+';outline-offset:-1.5pt');
+  h+='<div style="'+box(.2,1.58,.4,.2)+'font:700 6pt/.2in Consolas,monospace;color:'+bg+';background:'+gold+';text-align:center;border-radius:2pt">'+(i+1)+' / 3</div>';
+  h+='<div style="'+box(2.535,.15,0,1.7)+'border-left:1.2pt dotted '+gold+';opacity:.8"></div>';
+  h+='<div style="'+box(2.6,.15,1.25,.42)+'text-align:center">'
+    +'<div style="font:italic 700 9pt/1 Georgia,serif;white-space:nowrap;color:'+gold+'">The Velvet Quokka</div>'
+    +'<div style="font-size:4.8pt;letter-spacing:.24em;text-transform:uppercase;margin-top:3pt">Cocktails · Late</div></div>';
+  h+=QR(2.875,.6,.7,80+i);
+  h+='<div style="'+box(2.6,1.36,1.25,.49)+'text-align:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:center">'
+    +'<div style="font-size:5.6pt;line-height:1.25">Scan for the full set<br>14 · 12 · 2026</div>'
+    +'<div class="tenon" style="margin-top:2pt">by Tenon</div></div>';
+  return h+G+'</div>';
+}
+
+/* ---------- 3. Postcard: 4x6, cinema theme ---------- */
+function postcard(){
+  var bg='#fbf5ea', red='#b3352b', navy='#1f2a44';
+  var h='<div class="piece" style="height:6in;background:'+bg+';color:'+navy+'">';
+  h+='<div style="inset:0;background:repeating-linear-gradient(90deg,transparent 0 .19in,rgba(179,53,43,.05) .19in .2in)"></div>';
+  h+='<div style="'+box(.15,.15,3.7,.55)+'display:flex;align-items:center;justify-content:center;gap:.1in;background:'+red+';color:#fff;border-radius:.28in .28in .05in .05in">'
+    +'<span style="font-size:7pt;letter-spacing:.1em">●</span>'
+    +'<span style="font:800 13pt/1 Georgia,serif;letter-spacing:.08em;text-transform:uppercase">Lantern Lane Pictures</span>'
+    +'<span style="font-size:7pt;letter-spacing:.1em">●</span></div>';
+  h+=ph(.15,.78,3.7,2.775,4,7,'border-radius:.9in .9in .06in .06in');
+  h+=ph(.15,3.635,1.18,.885,4,19,'border-radius:.05in');
+  h+=ph(1.41,3.635,1.18,.885,4,29,'border-radius:.05in');
+  h+=ph(2.67,3.635,1.18,.885,4,43,'border-radius:.05in');
+  h+='<div style="'+box(.15,4.66,2.75,1.19)+'display:flex;flex-direction:column;justify-content:center">'
+    +'<div style="font:italic 700 17pt/1.05 Georgia,serif;color:'+red+'">Now showing:<br>you lot.</div>'
+    +'<div style="font-size:7.2pt;margin-top:6pt;line-height:1.35">Saturday 14 December 2026<br>Scan for your photos and a GIF to share</div>'
+    +'<div class="tenon" style="margin-top:5pt">by Tenon</div></div>';
+  h+=QR(3.05,4.86,.8,3);
+  return h+G+'</div>';
+}
+
+/* ---------- 4. Side-by-side strips: 4x6, bowling theme ---------- */
+function strips(){
+  var bg='#fffaf2', teal='#17797a', pink='#e8577e', ink='#20303a';
+  var h='<div class="piece" style="height:6in;background:'+bg+';color:'+ink+'">';
+  h+='<div style="inset:0;background:linear-gradient(180deg,'+teal+' 0 .08in,transparent .08in),linear-gradient(0deg,'+pink+' 0 .08in,transparent .08in)"></div>';
+  [0.15,2.15].forEach(function(x,k){
+    [0.15,1.485,2.82].forEach(function(y,j){h+=ph(x,y,1.7,1.275,2,61+j*13,'border-radius:.05in')});
+    h+='<div style="'+box(x,4.2,1.7,.5)+'text-align:center">'
+      +'<div style="font:900 13pt/1 Georgia,serif;color:'+teal+'">Galah Lanes</div>'
+      +'<div style="font-size:5pt;letter-spacing:.22em;text-transform:uppercase;color:'+pink+';font-weight:700;margin-top:3pt">Bowling · Arcade · Bar</div></div>';
+    h+=QR(x+.5,4.72,.7,9+k);
+    h+='<div style="'+box(x,5.47,1.7,.38)+'text-align:center"><div style="font-size:5.6pt;line-height:1.25">14 Dec 2026 · scan for your photos</div><div class="tenon" style="margin-top:2pt">by Tenon</div></div>';
+  });
+  h+='<div style="'+box(2,0,0,6)+'border-left:1pt dotted #9a8f84"></div>';
+  h+='<div style="left:2in;top:3in;transform:translate(-50%,-50%) rotate(-90deg);font-size:4.4pt;letter-spacing:.2em;text-transform:uppercase;color:#7d7268;background:'+bg+';padding:0 4pt;white-space:nowrap">snip here to share</div>';
+  h+=G+'<div class="guides" style="left:1.9in;right:1.9in;box-shadow:none;background:rgba(225,40,40,.34)"></div></div>';
+  return h;
+}
+
+var mocks={twin:function(){return twinCard()+twinCard()},trio:function(){return ticket(0)+ticket(1)+ticket(2)},post:postcard,strips:strips};
+document.querySelectorAll('[data-mock]').forEach(function(el){el.innerHTML=mocks[el.dataset.mock]()});
+
+/* ---------- toggles ---------- */
+function bind(id,cls){var c=document.getElementById(id);function f(){document.body.classList.toggle(cls,c.checked)}c.addEventListener('change',f);f()}
+bind('t-cuts','cuts');bind('t-guides','guideson');bind('t-apart','apart');
+var z=document.getElementById('t-zoom');
+z.addEventListener('input',function(){document.documentElement.style.setProperty('--z',z.value/100);document.getElementById('zoomval').textContent=z.value+'%'});
+</script>
+</body>
+</html>

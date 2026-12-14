@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Stage 1 · Guest flow</title>
+<style>
+  :root { --ink:#2b2622; --muted:#7a7068; --warm:#f6efe6; --line:#d9cfc3; --accent:#c9824a; --bad:#b5523b; --ok:#4f7a5a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:#fbf8f4; }
+  header { padding:28px 40px 8px; }
+  h1 { margin:0; font-size:26px; } h1 small { color:var(--muted); font-weight:400; }
+  p.lead { color:var(--muted); max-width:900px; }
+  main { padding:0 40px 60px; }
+  h2 { margin:36px 0 12px; font-size:19px; }
+  .flow { display:flex; flex-wrap:wrap; gap:14px; align-items:stretch; }
+  .step { position:relative; width:190px; background:#fff; border:1px solid var(--line); border-radius:22px 22px 10px 10px; padding:14px 14px 12px; }
+  .step::before { content:""; position:absolute; top:-1px; left:50%; transform:translateX(-50%); width:54px; height:10px; border-radius:0 0 30px 30px; background:var(--warm); border:1px solid var(--line); border-top:0; }
+  .step .n { font-size:12px; color:var(--accent); font-weight:700; letter-spacing:.05em; }
+  .step h3 { margin:2px 0 6px; font-size:16px; }
+  .step p { margin:0 0 8px; font-size:13px; color:var(--muted); }
+  .step .t { font-size:12px; background:var(--warm); border-radius:8px; padding:3px 8px; display:inline-block; }
+  .step.pay { border-color:var(--accent); }
+  .arrow { align-self:center; color:var(--accent); font-size:22px; }
+  .loop { font-size:12px; color:var(--ok); margin-top:4px; }
+  table { border-collapse:collapse; width:100%; max-width:1200px; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px; }
+  th { background:var(--warm); font-size:13px; }
+  td:first-child { font-weight:600; width:24%; }
+  .tag { font-size:11px; font-weight:700; padding:1px 7px; border-radius:6px; color:#fff; background:var(--bad); }
+  .tag.ok { background:var(--ok); }
+  .note { max-width:900px; background:var(--warm); border-radius:12px; padding:12px 16px; font-size:14px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stage 1 · Guest flow <small>v1 draft for review</small></h1>
+  <p class="lead">Payment comes before posing. After payment the only tap the booth asks for is <b>Ready!</b>, and even that times out: every screen moves on by itself, so a guest who walks off still gets their cards in the tray. Timeouts are starting values that operators can change. Source of truth: <code>docs/PRODUCT_SPEC.md</code>. Print formats: <a href="index.html">index.html</a>.</p>
+</header>
+<main>
+  <h2>Happy path</h2>
+  <div class="flow">
+    <div class="step"><div class="n">0</div><h3>Attract</h3><p>Venue artwork loop, sample cards, "Tap to start". Shows the booth's state.</p><span class="t">no timeout</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">1</div><h3>Choose</h3><p>Twin Cards · Postcard · Digital only, with prices. Promo code link.</p><span class="t">30 s → Attract</span></div>
+    <div class="arrow">→</div>
+    <div class="step pay"><div class="n">2 · PAY</div><h3>Pay</h3><p>Tap card on the reader. Skipped in free event mode or with a 100% promo.</p><span class="t">60 s → cancel → Attract</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">3</div><h3>Get ready</h3><p>"Payment confirmed. Look at the camera above the screen." Lights come up. Tap <b>Ready!</b> to start a 4 s countdown.</p><span class="t">30 s → countdown starts anyway</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">4</div><h3>Pose × 3 or 4</h3><p>5 s countdown → capture → 4 s preview with <b>Retake</b> (once per pose).</p><span class="t">auto-continues</span><div class="loop">↻ repeats per pose</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">5</div><h3>Review</h3><p>Card preview, 3–5 filters, "+ extra copies" (separate tap), Print.</p><span class="t">45 s → auto print</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">6</div><h3>Printing</h3><p>~25 s per sheet. Gallery QR already showing.</p><span class="t">until done</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">7</div><h3>Thank you</h3><p>"Collect your cards below", QR, venue message.</p><span class="t">20 s → Attract</span></div>
+  </div>
+  <p class="note">Digital only skips Printing: Review's button reads "Finish" and goes straight to Thank you.</p>
+
+  <h2>When things go wrong</h2>
+  <table>
+    <tr><th>Situation</th><th>Guest sees</th><th>Booth does</th></tr>
+    <tr><td>Walks away after paying</td><td>Nothing; session finishes itself</td><td>Starts after the Ready! timeout, captures, auto-prints at review timeout, cards wait in the tray</td></tr>
+    <tr><td>Payment declined / reader error</td><td>"Payment didn't go through": try again or go back</td><td>Logs it; no session created</td></tr>
+    <tr><td>Booth offline</td><td>Attract shows "Back soon" (card payment needs network), unless free event mode</td><td>Keeps queued uploads, recovers by itself</td></tr>
+    <tr><td>Printer down <span class="tag ok">before choosing</span></td><td>Print options greyed, "Digital only today"</td><td>Operator alert</td></tr>
+    <tr><td>Printer fails <span class="tag">after paying</span></td><td>"Your print didn't come out. Photos are in the gallery and you've been refunded / credited" + QR</td><td>Automatic refund or credit, operator alert, session flagged</td></tr>
+    <tr><td>Media runs out during extra copies</td><td>Same, for the unprinted copies</td><td>Partial refund</td></tr>
+    <tr><td>Camera fails</td><td>"Sorry, this booth needs a hand"</td><td>Refund if paid, switch to "Back soon", alert</td></tr>
+    <tr><td>Power cut / crash mid-session</td><td>On reboot the booth finishes the paid session first</td><td>Paid sessions are saved locally before capture starts</td></tr>
+    <tr><td>Gallery not uploaded yet</td><td>QR still works: "Your photos are on their way"</td><td>QR made on the booth from the session ID; upload queued</td></tr>
+    <tr><td>Wants to go back mid-capture</td><td>No back button after payment</td><td>—</td></tr>
+  </table>
+</main>
+</body>
+</html>

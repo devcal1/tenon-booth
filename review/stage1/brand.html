@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Stage 1 · Brand and name directions · Tenon Booth</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --page:#f4efe8; --card:#fffdf9; --ink:#2a2622; --muted:#6f665d; --line:#e2d8cb;
+    --warm:#c8743c; --good:#2f7d57; --bad:#b0433a; --z:1;
+    --sans:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 var(--sans)}
+  header.top{background:var(--card);border-bottom:1px solid var(--line);padding:28px 40px 22px}
+  header.top h1{margin:0 0 4px;font-size:28px;letter-spacing:-.01em}
+  header.top p{margin:0;color:var(--muted);max-width:1000px}
+  .arch{display:inline-block;width:22px;height:26px;border:3px solid var(--warm);border-bottom:0;border-radius:12px 12px 0 0;vertical-align:-3px;margin-right:10px}
+  .bar{position:sticky;top:0;z-index:50;background:rgba(255,253,249,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 40px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:14px}
+  .bar label{display:flex;gap:7px;align-items:center;white-space:nowrap}
+  .bar nav{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+  .bar a{color:var(--warm);text-decoration:none;font-weight:600}
+  .bar a:hover{text-decoration:underline}
+  main{padding:26px 40px 80px;max-width:1500px;margin:0 auto}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 26px;margin-bottom:26px;scroll-margin-top:60px}
+  .panel h2{margin:0 0 8px;font-size:18px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 34px}
+  .cols ul{margin:0;padding-left:18px} .cols li{margin:3px 0}
+  .warn{border:2px solid var(--bad);background:#fbf0ee;border-radius:16px;padding:12px 16px;margin:16px 0 0;font-size:14.5px}
+  .warn b{color:var(--bad)}
+  .ruler{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap;color:var(--muted);font-size:13.5px}
+  .inch{zoom:var(--z);width:1in;height:.22in;border:2px solid var(--ink);border-top:0;position:relative;flex:none}
+  .inch:after{content:"1 inch";position:absolute;left:0;right:0;top:-2px;text-align:center;font-size:10px;color:var(--ink)}
+  .pairs{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .pair{border:1px solid var(--line);border-radius:12px;padding:8px 14px;background:#fff;min-width:170px}
+  .pair b{display:block;font-size:22px;line-height:1.15}
+  .pair small{color:var(--muted);font-size:12px}
+
+  section.dir{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:26px 30px 30px;margin-bottom:30px;scroll-margin-top:60px}
+  .dirhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:4px}
+  .dirhead .n{font-size:13px;font-weight:700;color:#fff;background:var(--warm);border-radius:14px 14px 4px 4px;padding:5px 11px 3px}
+  .dirhead h2{margin:0;font-size:25px;letter-spacing:-.01em}
+  .tag{font-size:12px;font-weight:700;border-radius:999px;padding:5px 11px;background:#efe6d9}
+  .rec{color:#fff;background:var(--good)}
+  .chk{color:var(--bad);background:#fbe9e6}
+  .pitch{font-size:17px;color:var(--muted);margin:2px 0 20px}
+  h3.sub{margin:28px 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .ident{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .tile{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:#fff}
+  .tile h4{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .lock{display:flex;align-items:center;gap:16px;border-radius:14px;padding:18px 20px;font-size:50px;line-height:1}
+  .lock svg{height:66px;width:auto;flex:none}
+  .lock + .lock{margin-top:10px}
+  .sizes{display:flex;align-items:flex-end;gap:18px;margin-top:12px;color:var(--muted);font-size:11.5px}
+  .sizes div{text-align:center} .sizes svg{display:block;margin:0 auto 4px;width:auto}
+  .sw{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .sw div{border-radius:12px 12px 6px 6px;height:96px;padding:8px;display:flex;flex-direction:column;justify-content:flex-end;font-size:11px;line-height:1.25;border:1px solid rgba(0,0,0,.08)}
+  .sw b{font-size:11.5px} .sw code{font:11px Consolas,ui-monospace,monospace}
+  .type b{display:block;font-size:38px;line-height:1.1;margin-bottom:4px}
+  .type p{margin:6px 0 0;font-size:16px}
+  .type code,.px{font:12px Consolas,ui-monospace,monospace;background:#efe6d9;border-radius:5px;padding:1px 6px}
+  .type small{display:block;color:var(--muted);margin-top:8px;font-size:12.5px;line-height:1.7}
+
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:22px}
+  figure{margin:0}
+  figcaption{font-size:13px;color:var(--muted);margin-top:10px;text-align:center}
+  figcaption b{color:var(--ink)}
+  .scrwrap{position:relative;aspect-ratio:1280/800;border-radius:12px;overflow:hidden;margin:8px;box-shadow:0 0 0 8px #1b1917,0 12px 30px rgba(60,40,20,.28)}
+  .stage{background:repeating-conic-gradient(#ebe3d6 0 25%,#e6ddcf 0 50%) 0 0/24px 24px;border-radius:18px;padding:26px;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:auto;height:100%}
+  .stage small{color:var(--muted);font-size:12.5px;text-align:center;max-width:4.6in}
+  .zoomwrap{zoom:var(--z)}
+  .mag{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 20px;font-size:26pt;display:flex;gap:26px;align-items:center}
+  .mag .dk{padding:8px 14px;border-radius:8px}
+
+  /* ---------- tablet screen, drawn at 1280x800 then scaled to fit ---------- */
+  .scr{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;transform:scale(var(--s,.35));overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--fb);line-height:1.2}
+  .scr .art{position:absolute;inset:0}
+  .scr .art svg{position:absolute;inset:0;width:100%;height:100%}
+  .scr .bar2{position:absolute;left:56px;right:56px;top:36px;height:64px;display:flex;justify-content:space-between;align-items:center}
+  .scr .brand{display:flex;align-items:center;gap:14px;font-size:40px;line-height:1}
+  .scr .brand svg{height:58px;width:auto}
+  .scr .vname{font-family:var(--fh);font-weight:var(--hw);font-style:var(--fs);text-transform:var(--tt);font-size:30px;letter-spacing:var(--ls)}
+  .scr .chip{font:600 20px/1 var(--fb);padding:13px 20px;border-radius:999px;background:var(--surf);display:inline-flex;gap:10px;align-items:center;align-self:flex-start}
+  .scr .dot{width:12px;height:12px;border-radius:50%;background:#49c98a}
+  .scr h1{font-family:var(--fh);font-weight:var(--hw);font-style:var(--fs);font-size:var(--hs);line-height:1;margin:0;letter-spacing:var(--ls);text-transform:var(--tt);text-wrap:balance}
+  .scr .kick{font:700 21px/1 var(--fb);letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)}
+  .scr .lead{font-size:29px;line-height:1.3;margin:0;color:var(--mut)}
+  .scr .cta{display:inline-flex;align-items:center;justify-content:center;gap:16px;height:112px;padding:0 54px;border-radius:var(--br);background:var(--acc);color:var(--onacc);font-family:var(--fh);font-weight:var(--hw);font-style:var(--fs);font-size:44px;letter-spacing:var(--ls);text-transform:var(--tt);box-shadow:0 8px 0 var(--accsh);white-space:nowrap}
+  .scr .left{position:absolute;left:56px;top:140px;width:600px;display:flex;flex-direction:column;gap:26px;align-items:flex-start}
+  .scr .row{display:flex;align-items:center;gap:26px}
+  .scr .fine{font-size:20px;line-height:1.35;color:var(--mut);white-space:nowrap}
+  .scr .foot{position:absolute;right:56px;bottom:30px;font-size:24px;color:var(--fg)}
+  .mini{position:absolute;width:360px;height:270px;border-radius:6px;box-shadow:0 18px 40px rgba(0,0,0,.35);overflow:hidden}
+  .mini > *{position:absolute}
+  .ph{overflow:hidden;background:#d8b48c} .ph svg{display:block;width:100%;height:100%}
+  .scr .cam{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;font:700 22px/1 var(--fb);color:var(--fg)}
+  .scr .cam i{width:0;height:0;border:16px solid transparent;border-bottom:22px solid var(--acc);border-top:0}
+  .scr .live{position:absolute;left:70px;top:120px;width:500px;height:620px;border-radius:250px 250px 26px 26px;overflow:hidden;border:8px solid var(--surf2);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .scr .live .ph{position:absolute;inset:0}
+  .scr .live span{position:absolute;left:0;right:0;bottom:18px;text-align:center;font:600 18px/1 var(--fb);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .scr .right{position:absolute;left:640px;top:126px;width:580px;display:flex;flex-direction:column;gap:22px}
+  .scr .poses{display:flex;gap:12px;align-items:center;font-size:22px;color:var(--mut)}
+  .scr .poses i{width:44px;height:44px;border-radius:50%;border:3px solid var(--acc);display:grid;place-items:center;font:700 20px/1 var(--fb);font-style:normal;color:var(--fg)}
+  .scr .cta.big{height:150px;font-size:76px;width:100%}
+
+  /* ---------- true-size Twin Card (1in = 1 real inch at 100%) ---------- */
+  .piece{position:relative;width:4in;height:3in;overflow:hidden;box-shadow:0 2px 10px rgba(60,40,20,.22);font-family:var(--sans)}
+  .piece > *{position:absolute}
+  .qr{background:#fff;padding:.035in} .qr svg{display:block;width:100%;height:100%}
+  .bym{display:inline-flex;align-items:center;gap:.32em;white-space:nowrap;line-height:1}
+  .bym svg{height:1.35em;width:auto;flex:none}
+  .bym .by{font:500 .82em var(--sans);letter-spacing:.04em}
+
+  table.voice{width:100%;border-collapse:collapse;font-size:14.5px}
+  table.voice th,table.voice td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  table.voice th{width:120px;color:var(--muted);font-weight:600;font-size:13.5px}
+  table.voice td:nth-child(2){font-weight:700;font-size:16px;width:38%}
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:700px){.pc{grid-template-columns:1fr}}
+  .pc h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.07em}
+  .pc .pro h3{color:var(--good)} .pc .con h3{color:var(--bad)}
+  .pc ul{margin:0;padding-left:18px} .pc li{margin:4px 0}
+  table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+  table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  table.cmp thead th{font-size:13px;color:var(--muted);border-bottom:2px solid var(--line)}
+  table.cmp tbody th{font-weight:600;color:var(--muted);width:190px}
+  table.cmp .pick{background:#eef6f0}
+  .recbox{border:2px solid var(--good);background:#f3faf5}
+  .recbox h2{font-size:22px}
+  .note{color:var(--muted);font-size:13.5px}
+  @media print{.bar{display:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1><span class="arch"></span>Stage 1 · Brand and name directions</h1>
+  <p>Four directions for our own brand: the name, wordmark, arch mark, colours, type and tone of voice, each shown on the tablet screens and on the approved Twin Card footer. Branding stays venue-led, so every direction is also shown re-themed for a made-up venue. Pick one direction (or a name from one and a look from another: they are separable).</p>
+</header>
+
+<div class="bar">
+  <label>True-size scale <input type="range" id="t-zoom" min="60" max="200" value="100" step="1" style="width:130px"> <span id="zoomval">100%</span></label>
+  <nav id="nav"></nav>
+</div>
+
+<main>
+
+<div class="panel">
+  <h2>How the two brand layers work</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Layer 1: our master brand.</b> Name, wordmark, arch mark, core palette, tone of voice. Seen on the small "by ___" mark, the attract screen when a venue has no theme yet, the guest gallery and the operator portal.</li>
+      <li><b>Layer 2: venue theme.</b> What a venue sets in the portal. White-label (paid) simply hides the "by ___" mark.</li>
+    </ul>
+    <ul>
+      <li><b>A venue can swap:</b> accent colour, surface colour (light or dark), logo, background artwork, and one font pairing from the fixed set below.</li>
+      <li><b>A venue cannot change:</b> layout, button size and shape, countdown numerals, the words on pay / refund / error screens, or the fixed colours for "paid" and "problem" states.</li>
+    </ul>
+    <ul>
+      <li><b>Legibility rules built in:</b> text on the accent flips dark or light automatically from the accent's luminance (this page does the same sum); body copy is never set in the accent colour; background art is confined behind the sample cards, away from text.</li>
+      <li>Screens are drawn at the tablet's <b>1280 × 800 landscape</b> and scaled to fit. Photos, QR codes, prices and venues are placeholders.</li>
+    </ul>
+  </div>
+  <div class="pairs" id="pairs"></div>
+  <p class="note" style="margin:8px 0 0">Font pairings a venue can choose from. System and web-safe stacks only, so nothing is downloaded and the booth works offline. The exact faces depend on what the tablet ships with; licensed fonts bundled in the app are a later decision.</p>
+  <div class="warn"><b>Name check needed.</b> None of these names has been checked. Before adopting any of them, run an IP Australia trade mark search (classes 9, 41 and 42 at least), an ASIC business-name search, and .com.au / .au domain and social-handle checks. I have not knowingly used an existing photo-booth brand, but I cannot verify that from here; the collisions listed under each direction are from memory only.</div>
+  <div class="ruler"><div class="inch"></div><span>True-scale check for the Twin Card footers: hold a ruler to this bar. If it is not exactly one inch, set browser zoom to 100% and nudge the scale slider above until it is.</span></div>
+</div>
+
+<div id="dirs"></div>
+
+<div class="panel" id="compare">
+  <h2>Comparison</h2>
+  <div style="overflow:auto">
+  <table class="cmp">
+    <thead><tr><th></th><th>1 · Tenon</th><th>2 · Archie</th><th class="pick">3 · Snug</th><th>4 · Scooch</th></tr></thead>
+    <tbody>
+      <tr><th>The idea</th><td>The joint that makes things fit</td><td>The booth is a cheeky mate (and an arch)</td><td class="pick">A small warm room for getting close</td><td>What you say on the bench: squeeze in</td></tr>
+      <tr><th>Said in a loud bar</th><td>Weak: heard as "tenant" or "ten on"</td><td>Good: two clear syllables, familiar name</td><td class="pick">Good: one syllable, hard consonants</td><td>Fair: clear sound, unclear word</td></tr>
+      <tr><th>Spelt after hearing it</th><td>Fair ("tennon", "tenan")</td><td>Good ("Archy" now and then)</td><td class="pick">Best</td><td>Weak (scooch / scootch / skooch)</td></tr>
+      <tr><th>Sits quietly under a venue brand</th><td>Very well</td><td>Needs its character voice turned down</td><td class="pick">Very well</td><td>Fights refined venues</td></tr>
+      <tr><th>Warmth on its own (attract fallback, gallery)</th><td>Low to medium</td><td>Highest</td><td class="pick">High</td><td>High, loud</td></tr>
+      <tr><th>Credible to venue owners (portal, quotes, contracts)</th><td>Strong</td><td>Fair</td><td class="pick">Strong</td><td>Fair</td></tr>
+      <tr><th>Arch mark at true footer size</th><td>Tongue detail fills in; reads as an arch</td><td>Face fills in; reads as an arch</td><td class="pick">Holds: arch within an arch</td><td>Dots hold, just</td></tr>
+      <tr><th>Tone on apology and refund screens</th><td>Natural</td><td>Risky: jokes while refunding</td><td class="pick">Natural</td><td>Awkward in capitals</td></tr>
+      <tr><th>Best-fit venues</th><td>Any; strongest for sales to venues</td><td>Family venues, arcades, mini golf</td><td class="pick">Bars, cinemas, weddings; fine elsewhere once themed</td><td>Arcades, bowling, karaoke, late bars</td></tr>
+      <tr><th>Name risk (unchecked)</th><td>Uncommon in this trade; used in timber, medical and software elsewhere</td><td>Crowded: common first name, well-known comics character</td><td class="pick">Crowded: everyday word, furniture and homeware brands use it</td><td>Some: accessory brands with the same or similar-sounding name</td></tr>
+      <tr><th>Cost to switch from today</th><td>None</td><td colspan="3">Rename in docs, card footer and repo; the "by ___" slot is already a per-venue setting, so the code impact is small</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="panel recbox" id="rec">
+  <h2><span class="arch" style="border-color:var(--good)"></span>Recommendation: Snug</h2>
+  <p><b>Snug</b> is the one that does both jobs. Because branding is venue-led, our name spends most of its life as a tiny "by ___" under somebody else's logo and as the brand venue owners deal with in the portal; it needs to be quiet, quick to say, easy to spell and trustworthy. Snug is all four, and on the occasions it stands alone (an unthemed attract screen, the gallery) it is still warm, because the name describes the best thing about the cabinet: a curtain, a bench and a reason to get close. Its nested-arch mark is also the only one of the four that keeps its idea at true footer size.</p>
+  <p><b>The catch is the name check.</b> "Snug" is an everyday word and is likely to be contested; expect to register it with a qualifier ("Snug Booth", "Snug Photo") and to compromise on the domain. If it fails, my fallback is to <b>keep the name Tenon and give it Snug's look and voice</b> (curtain green, lamp-glow amber, the calm copy), since the working name costs nothing to keep and the visual system does not depend on the word.</p>
+  <p class="note"><b>Why not the others:</b> Archie is the most charming on its own, but a first-person character talks over the venue it is meant to sit beneath and is uncomfortable on refund screens. Scooch has the best attract screen for arcades and the worst spelling problem. Tenon as drawn is solid and safe but gives guests nothing to feel.</p>
+  <p class="note"><b>Worth knowing:</b> the cabinet renders show signage reading "Snaps!". Whatever name is chosen, the sign on the cabinet can stay a plain invitation ("Photos", "Snaps") in the venue's style, with our name only in the "by ___" position.</p>
+</div>
+
+</main>
+
+<script>
+/* ---------- helpers ---------- */
+function rng(seed){let s=seed*9301+49297;return function(){s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+var uid=0;
+var SKIN=['#f1c9a5','#d9a074','#a96f47','#f6d7bd','#8a5a3a','#e5b48b'];
+var HAIR=['#2b1d16','#5a3a22','#c59a4f','#161216','#7b3f2a','#3a2a4a'];
+var TOPS=['#c8563c','#2f6b7d','#e0a83a','#5d7a4a','#7d4a8a','#e8e2d6','#2a3350','#d9788a'];
+function photo(n,seed){ /* same placeholder people as index.html */
+  var r=rng(seed), id='p'+(uid++), s='';
+  s+='<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">';
+  s+='<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d2ad"/><stop offset="1" stop-color="#cf9a6b"/></linearGradient>';
+  s+='<radialGradient id="'+id+'v" cx=".5" cy=".42" r=".75"><stop offset=".55" stop-color="#3a1d0c" stop-opacity="0"/><stop offset="1" stop-color="#3a1d0c" stop-opacity=".38"/></radialGradient></defs>';
+  s+='<rect width="160" height="120" fill="url(#'+id+')"/>';
+  for(var x=4;x<160;x+=14){s+='<rect x="'+x+'" y="0" width="6" height="120" fill="#8a4a25" opacity=".09"/>'}
+  var off=Math.floor(r()*8);
+  for(var i=0;i<n;i++){
+    var cx=160*(i+1)/(n+1)+(r()-.5)*12, cy=54+(r()-.5)*16+(n>2&&i%2?-7:0), sc=n>3?.82:(n>2?.92:1.08);
+    var sk=SKIN[(i*2+off)%SKIN.length], hr=HAIR[(i+off*3)%HAIR.length], tp=TOPS[(i*3+off)%TOPS.length];
+    var tilt=((r()-.5)*16).toFixed(1), arm=r()>.55, grin=r()>.4;
+    s+='<g transform="translate('+cx.toFixed(1)+' '+cy.toFixed(1)+') scale('+sc+')">';
+    if(arm){var d=r()>.5?1:-1;s+='<path d="M'+(d*20)+' 34 L'+(d*30)+' -8" stroke="'+tp+'" stroke-width="9" stroke-linecap="round"/><circle cx="'+(d*31)+'" cy="-14" r="5.5" fill="'+sk+'"/>'}
+    s+='<ellipse cx="0" cy="66" rx="27" ry="44" fill="'+tp+'"/><rect x="-5" y="10" width="10" height="14" rx="4" fill="'+sk+'"/>';
+    s+='<g transform="rotate('+tilt+')"><circle cx="0" cy="-3" r="15.5" fill="'+hr+'"/><circle cx="0" cy="1" r="12.5" fill="'+sk+'"/>';
+    s+='<circle cx="-4.5" cy="-1" r="1.3" fill="#2a1a12"/><circle cx="4.5" cy="-1" r="1.3" fill="#2a1a12"/>';
+    s+= grin ? '<path d="M-5 4.5 Q0 11 5 4.5 Z" fill="#fff" stroke="#7a2e22" stroke-width=".8"/>' : '<path d="M-4.5 5 Q0 9 4.5 5" fill="none" stroke="#7a2e22" stroke-width="1.3" stroke-linecap="round"/>';
+    s+='</g></g>';
+  }
+  return s+'<rect width="160" height="120" fill="url(#'+id+'v)"/></svg>';
+}
+function qr(seed){
+  var r=rng(seed), N=25, s='<svg viewBox="0 0 '+N+' '+N+'" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="'+N+'" height="'+N+'" fill="#fff"/>';
+  function finder(x,y){return '<rect x="'+x+'" y="'+y+'" width="7" height="7" fill="#111"/><rect x="'+(x+1)+'" y="'+(y+1)+'" width="5" height="5" fill="#fff"/><rect x="'+(x+2)+'" y="'+(y+2)+'" width="3" height="3" fill="#111"/>'}
+  for(var y=0;y<N;y++)for(var x=0;x<N;x++){var inF=(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);if(!inF&&r()>.52)s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#111"/>'}
+  return s+finder(0,0)+finder(N-7,0)+finder(0,N-7)+'</svg>';
+}
+/* dark or light text on a colour, from WCAG relative luminance */
+function lum(hex){var c=[1,3,5].map(function(i){var v=parseInt(hex.substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function on(hex){return lum(hex)>.179?'#17130f':'#ffffff'}
+function svg(inner,style){return '<svg viewBox="0 0 64 72" xmlns="http://www.w3.org/2000/svg"'+(style?' style="'+style+'"':'')+'>'+inner+'</svg>'}
+function bg(inner){return '<svg viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg>'}
+var ARCH='V32a26 26 0 0 1 52 0v38';
+
+/* ---------- font pairings a venue may pick ---------- */
+var SANS='"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif';
+var F={
+  classic:{label:'Classic',h:'Georgia,"Times New Roman",serif',b:SANS,hw:700,fs:'normal',ls:'-.02em',tt:'none'},
+  evening:{label:'Evening',h:'"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif',b:SANS,hw:700,fs:'italic',ls:'-.01em',tt:'none'},
+  friendly:{label:'Friendly',h:'"Trebuchet MS","Segoe UI",Tahoma,sans-serif',b:'"Trebuchet MS","Segoe UI",Tahoma,sans-serif',hw:700,fs:'normal',ls:'-.03em',tt:'none'},
+  modern:{label:'Modern',h:SANS,b:SANS,hw:800,fs:'normal',ls:'-.03em',tt:'none'},
+  poster:{label:'Poster',h:'"Arial Black","Arial Bold",Impact,"Segoe UI",sans-serif',b:SANS,hw:900,fs:'normal',ls:'-.03em',tt:'uppercase'}
+};
+document.getElementById('pairs').innerHTML=Object.keys(F).map(function(k){var f=F[k];
+  return '<div class="pair"><b style="font-family:'+f.h.replace(/"/g,"'")+';font-weight:'+f.hw+';font-style:'+f.fs+';text-transform:'+f.tt+';letter-spacing:'+f.ls+'">Ready!</b><small>'+f.label+' · '+f.h.split(',')[0].replace(/"/g,'')+' + '+f.b.split(',')[0].replace(/"/g,'')+'</small></div>'}).join('');
+
+/* ---------- the four directions ---------- */
+var D=[
+{ id:'d1', name:'Tenon', keep:true,
+  idea:'The joint that makes two things fit: our booth, your venue. Crafted, plain-spoken, built to last.',
+  wm:'tenon', wmStyle:"font:700 1em Georgia,'Times New Roman',serif;letter-spacing:-.02em",
+  mark:function(m,a,k){return '<path d="M6 70'+ARCH+'H43V40H21v30z" fill="'+m+'"/><rect x="26" y="47" width="12" height="23" fill="'+a+'"/>'},
+  mono:function(c,k){return this.mark(c,c,k)},
+  markNote:'An arched doorway cut as a mortise, with the tenon sliding home.',
+  pal:[['Ironbark','#2b2420','ink'],['Kiln','#b4532a','accent, buttons'],['Blackbutt','#c98b4f','timber line work'],['Gum leaf','#6f7f5e','support'],['Paper','#f6efe4','surface']],
+  font:'classic', typeNote:'Georgia for headlines, Segoe UI / system sans for everything else.',
+  m:{bg:'#f6efe4',fg:'#2b2420',mut:'#6b5d51',surf:'#ffffff',surf2:'#ffffff',acc:'#b4532a',acc2:'#8a5a2b',br:'18px',hs:'84px',lock:['#f6efe4','#2b2420','#b4532a'],lockD:['#2b2420','#f6efe4','#c98b4f'],
+    art:function(q){return bg('<rect width="1280" height="800" fill="#f6efe4"/><g opacity="'+(q?.3:1)+'"><path d="M730 800V420a240 240 0 0 1 480 0v380z" fill="#ecdcc3"/><path d="M730 800V420a240 240 0 0 1 480 0v380" fill="none" stroke="#c98b4f" stroke-width="4"/><path d="M690 800V420a280 280 0 0 1 560 0v380" fill="none" stroke="#c98b4f" stroke-width="2" opacity=".5"/><g fill="none" stroke="#c98b4f" opacity=".22"><path d="M0 742C300 722 520 760 1280 736"/><path d="M0 762C340 748 560 780 1280 758"/><path d="M0 780C300 770 600 794 1280 778"/></g></g>')},
+    card:{bg:'#fffaf1',ink:'#2b2420',acc:'#b4532a'}},
+  venue:{name:'The Brass Bilby',kind:'brewpub and taproom',tag:'Brewed out the back',font:'poster',
+    bg:'#12332b',fg:'#f4ecd8',mut:'#b9c9bd',surf:'rgba(255,255,255,.12)',acc:'#d9a441',acc2:'#d9a441',hs:'58px',
+    logo:function(c,a){return '<svg viewBox="0 0 52 70"><ellipse cx="17" cy="20" rx="6" ry="17" transform="rotate(-12 17 20)" fill="'+c+'"/><ellipse cx="35" cy="20" rx="6" ry="17" transform="rotate(12 35 20)" fill="'+c+'"/><circle cx="26" cy="47" r="17" fill="'+c+'"/><circle cx="26" cy="52" r="4" fill="'+a+'"/></svg>'},
+    art:function(){return bg('<rect width="1280" height="800" fill="#12332b"/><circle cx="1000" cy="450" r="310" fill="#17423a"/><circle cx="1000" cy="450" r="310" fill="none" stroke="#d9a441" stroke-width="3"/><circle cx="1000" cy="450" r="340" fill="none" stroke="#d9a441" stroke-width="1.5" opacity=".5"/><g fill="#d9a441" opacity=".5"><circle cx="700" cy="120" r="5"/><circle cx="745" cy="705" r="7"/><circle cx="1235" cy="120" r="6"/><circle cx="1215" cy="745" r="4"/></g>')},
+    card:{bg:'#f4ecd8',ink:'#12332b',acc:'#a0660f'}},
+  voice:[
+   ['Attract','Step in. Sit down. Make a good one.','Tap to start'],
+   ['Choose','What are we making?','Twin Cards, a Postcard, or just the digital copies.'],
+   ['Pay','Tap your card on the reader.','$5.00. You pose straight after.'],
+   ['Get ready','Paid, thanks. Get settled.','The camera is just above the screen. Three poses, one retake each. Button: Ready!'],
+   ['Countdown','Hold it there… 3 · 2 · 1',''],
+   ['Review','Nicely done. Pick a look.','Printing in 45 seconds unless you tap first.'],
+   ['Printing','Making your cards.','About 25 seconds. Scan the code while you wait.'],
+   ['Thank you','All yours.','Your cards are in the tray below. The rest is in your gallery.'],
+   ['Error','Printer’s having a moment.','Your photos are safe in the gallery and the print has been refunded. Sorry about that.']],
+  gr:{h:'Paid, thanks. Get settled.',sub:'The camera is just above the screen.'},
+  pros:['Already in use everywhere (repo, docs, the approved "by Tenon" card footer), so adopting it costs nothing.','Uncommon in this trade as far as I know, which helps a trade mark and a domain.','The joinery idea is a real sales line for venues: "the piece that fits your space".','Quiet serif wordmark sits politely under any venue logo.'],
+  cons:['Most guests do not know the word, and it says nothing about photos or fun.','In a loud bar it is heard as "tenant" or "ten on".','Workshop tone makes the plainest stand-alone attract screen of the four.','The tongue detail in the mark fills in at footer size; it reads as a plain arch.','From memory: the name is used by timber, medical-device and software businesses overseas. Unverified.']
+},
+{ id:'d2', name:'Archie',
+  idea:'The booth is a character: a cheeky mate shaped like an arch who takes your photo. "Photo by Archie."',
+  wm:'archie<span style="color:#ffc93c">.</span>', wmStyle:"font:700 1em 'Trebuchet MS','Segoe UI',Tahoma,sans-serif;letter-spacing:-.04em",
+  mark:function(m,a,k){return '<path d="M6 70'+ARCH+'z" fill="'+m+'"/><circle cx="22" cy="35" r="4.5" fill="'+k+'"/><path d="M36 36q6-7 12 0" fill="none" stroke="'+k+'" stroke-width="4" stroke-linecap="round"/><path d="M19 49q13 13 26 0" fill="none" stroke="'+k+'" stroke-width="4.5" stroke-linecap="round"/>'},
+  mono:function(c,k){return this.mark(c,c,k)},
+  markNote:'The arch with a wink. The face can blink on screen and during the countdown.',
+  pal:[['Midnight','#1d2545','ink'],['Coral','#ff5a4e','accent, buttons'],['Sunshine','#ffc93c','highlight'],['Sea mint','#7fd6c2','support'],['Cream','#fff6e9','surface']],
+  font:'friendly', typeNote:'Trebuchet MS throughout: rounded, friendly, on every device.',
+  m:{bg:'#fff6e9',fg:'#1d2545',mut:'#4d5475',surf:'#ffffff',surf2:'#ffffff',acc:'#ff5a4e',acc2:'#cf3a2c',br:'999px',hs:'84px',lock:['#fff6e9','#1d2545','#ff5a4e'],lockD:['#1d2545','#fff6e9','#ff5a4e'],
+    art:function(q){return bg('<rect width="1280" height="800" fill="#fff6e9"/><g opacity="'+(q?.3:1)+'"><circle cx="985" cy="480" r="330" fill="#ffc93c"/><path d="M1090 800V610a95 95 0 0 1 190 0v190z" fill="#ff5a4e"/><circle cx="730" cy="150" r="26" fill="#7fd6c2"/><rect x="1180" y="120" width="44" height="44" rx="8" transform="rotate(20 1202 142)" fill="#ff5a4e"/><circle cx="700" cy="745" r="12" fill="#1d2545"/><circle cx="1238" cy="330" r="9" fill="#1d2545"/><path d="M640 800q40-70 100 0z" fill="#7fd6c2"/></g>')},
+    card:{bg:'#ffffff',ink:'#1d2545',acc:'#ff5a4e'}},
+  venue:{name:'Pelican Pier Arcade',kind:'seaside arcade',tag:'Games · Prizes · Hot chips',font:'modern',
+    bg:'#e6f6f7',fg:'#0e4f5c',mut:'#3d7480',surf:'#ffffff',acc:'#ff7a2f',acc2:'#b9480f',hs:'80px',
+    logo:function(c,a){return '<svg viewBox="0 0 52 70"><ellipse cx="22" cy="52" rx="19" ry="14" fill="'+c+'"/><rect x="14" y="24" width="9" height="24" fill="'+c+'"/><circle cx="19" cy="20" r="12" fill="'+c+'"/><path d="M27 15L51 26 28 32z" fill="'+a+'"/></svg>'},
+    art:function(){return bg('<rect width="1280" height="800" fill="#e6f6f7"/><circle cx="1010" cy="430" r="290" fill="#ffd9bf"/><g fill="none" stroke-linecap="round"><path d="M680 716q50-40 100 0t100 0 100 0 100 0 100 0 100 0" stroke="#0e4f5c" stroke-width="6" opacity=".35"/><path d="M730 756q50-40 100 0t100 0 100 0 100 0 100 0 100 0" stroke="#0e4f5c" stroke-width="6" opacity=".2"/></g>')},
+    card:{bg:'#ffffff',ink:'#0e4f5c',acc:'#d9560f'}},
+  voice:[
+   ['Attract','G’day, I’m Archie. Hop in!','Tap to start'],
+   ['Choose','What’ll it be?','Twin Cards so you get one each, a Postcard for the fridge, or digital only.'],
+   ['Pay','Tap your card and we’re on.','$5.00. Then I’ll get the lights.'],
+   ['Get ready','You’re in! Everyone comfy?','Eyes on the little camera up top. I’ll take three. Button: Ready!'],
+   ['Countdown','Big smiles in 3 · 2 · 1',''],
+   ['Review','Look at you lot! Pick a look.','I’ll print in 45 seconds if you’re too busy laughing.'],
+   ['Printing','Hang tight, I’m printing.','25 seconds, tops. Scan the code for your gallery.'],
+   ['Thank you','Ta for stopping by.','Your cards are in the tray below. Come back and see me.'],
+   ['Error','Printer’s having a moment.','It’s me, not you. Your photos are safe in the gallery and I’ve refunded the print.']],
+  gr:{h:'You’re in! Everyone comfy?',sub:'Eyes on the little camera up top.'},
+  pros:['The name is the cabinet: an arch you walk into. Easy to remember and to point at.','A character gives the unthemed attract screen, the gallery and the errors a voice for free.','"Photo by Archie" reads like a photographer’s credit, so the footer mark feels natural.','Easy for Australians to say and spell; kids and families warm to it.'],
+  cons:['A first-person character talks over the venue it is meant to sit beneath; themed booths would need the voice toned down, which means writing the copy twice.','Jokes are uncomfortable on refund and "needs a hand" screens.','Less serious in a quote or contract to a venue owner.','First-name brands are crowded (and there is a very well-known comics character), so trade mark and domain will be hard. Unverified.','At footer size the face fills in and it is just an arch.']
+},
+{ id:'d3', name:'Snug', rec:true,
+  idea:'A small warm room for getting close: pull the curtain, squeeze onto the bench. Named after the snug in a pub.',
+  wm:'Snug', wmStyle:"font:italic 700 1em 'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;letter-spacing:-.01em",
+  mark:function(m,a,k){return '<path d="M6 70'+ARCH+'" fill="none" stroke="'+m+'" stroke-width="5.5"/><path d="M17 70V35a15 15 0 0 1 30 0v35z" fill="'+a+'"/><path d="M17 70V35a15 15 0 0 1 16-15c0 19-5 37-16 50z" fill="'+m+'"/>'},
+  mono:function(c,k){return '<path d="M6 70'+ARCH+'" fill="none" stroke="'+c+'" stroke-width="6.5"/><path d="M18 70V35a14 14 0 0 1 28 0v35z" fill="'+c+'"/>'},
+  markNote:'An arch inside an arch: the lit room behind the doorway, curtain drawn to one side. The tiny version drops the curtain.',
+  pal:[['Curtain','#1f3d36','primary, dark surface'],['Lamp glow','#f2b866','accent, buttons'],['Clay','#c9705a','support'],['Plaster','#f3ece1','light surface'],['Soot','#1c1a18','ink']],
+  font:'evening', typeNote:'Palatino italic for headlines, Segoe UI / system sans for everything else.',
+  m:{bg:'#1f3d36',fg:'#f7efe2',mut:'#c5d0c6',surf:'rgba(255,255,255,.13)',surf2:'#f3ece1',acc:'#f2b866',acc2:'#f2b866',br:'56px 56px 16px 16px',hs:'80px',lock:['#f3ece1','#1f3d36','#f2b866'],lockD:['#1f3d36','#f3ece1','#f2b866'],
+    art:function(q){var id='g'+(uid++);return bg('<defs><radialGradient id="'+id+'" cx="1000" cy="430" r="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f2b866" stop-opacity=".5"/><stop offset="1" stop-color="#f2b866" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="800" fill="#1f3d36"/><g opacity="'+(q?.35:1)+'"><rect width="1280" height="800" fill="url(#'+id+')"/><path d="M750 800V430a240 240 0 0 1 480 0v370z" fill="#f2b866" opacity=".16"/><path d="M750 800V430a240 240 0 0 1 480 0v370" fill="none" stroke="#f2b866" stroke-width="3" opacity=".7"/><g fill="#0c1c18" opacity=".28"><rect x="1196" width="14" height="800"/><rect x="1224" width="14" height="800"/><rect x="1252" width="14" height="800"/></g></g>')},
+    card:{bg:'#f3ece1',ink:'#1f3d36',acc:'#b5562f'}},
+  venue:{name:'Moonlight Wattle',kind:'wine bar',tag:'Wine · Small plates · Late',font:'classic',
+    bg:'#2d1b33',fg:'#f8eedc',mut:'#cdbfd2',surf:'rgba(255,255,255,.12)',acc:'#f2c94c',acc2:'#f2c94c',hs:'84px',
+    logo:function(c,a){return '<svg viewBox="0 0 52 70"><path d="M34 8a24 24 0 1 0 12 40A20 20 0 0 1 34 8z" fill="'+c+'"/><g fill="'+a+'"><circle cx="14" cy="56" r="5"/><circle cx="26" cy="62" r="5"/><circle cx="38" cy="57" r="5"/><circle cx="46" cy="64" r="3.5"/></g></svg>'},
+    art:function(){return bg('<rect width="1280" height="800" fill="#2d1b33"/><circle cx="1010" cy="420" r="300" fill="#3d2646"/><g fill="#f2c94c"><circle cx="700" cy="130" r="7" opacity=".8"/><circle cx="724" cy="152" r="5" opacity=".6"/><circle cx="1222" cy="160" r="8" opacity=".8"/><circle cx="1240" cy="190" r="5" opacity=".6"/><circle cx="716" cy="728" r="6" opacity=".7"/><circle cx="1230" cy="720" r="7" opacity=".7"/><circle cx="1206" cy="742" r="4" opacity=".5"/></g>')},
+    card:{bg:'#f8eedc',ink:'#2d1b33',acc:'#8a5d00'}},
+  voice:[
+   ['Attract','Pull the curtain. Get close.','Tap to start'],
+   ['Choose','Pick your keepsake.','Twin Cards to share, a Postcard to keep, or digital only.'],
+   ['Pay','Tap your card when you’re ready.','$5.00. Photos come straight after.'],
+   ['Get ready','All paid. Get comfy.','Look at the camera above the screen. Three poses, one retake each. Button: Ready!'],
+   ['Countdown','Closer… 3 · 2 · 1',''],
+   ['Review','Lovely. Choose a look.','We’ll print in 45 seconds if you’d rather not decide.'],
+   ['Printing','Printing your cards.','About 25 seconds. Scan the code for your gallery while you wait.'],
+   ['Thank you','Thanks for squeezing in.','Your cards are in the tray below.'],
+   ['Error','Printer’s having a moment.','Your photos are safe in the gallery and the print has been refunded. Sorry about that.']],
+  gr:{h:'All paid. Get comfy.',sub:'Look at the camera above the screen.'},
+  pros:['Says what the booth is. Hospitality already uses the word: the snug is the small private room in a pub.','One syllable, hard consonants: survives a loud bar and is almost impossible to misspell.','Calm and warm, so it sits under any venue brand and still reads as trustworthy in the portal and on a quote.','The simplest mark of the four, and the only one that keeps its idea at true footer size.','Colours come straight from the cabinet: the green curtain and the warm light inside.'],
+  cons:['An everyday word, so trade mark and domain are likely to be contested; expect a qualifier such as "Snug Booth". Furniture and homeware brands use it (from memory, unverified).','Polite on its own. In an arcade or bowling alley it relies on the venue theme to bring the energy.','To some ears "snug" means "cramped".','Harder to own in search than an invented word.']
+},
+{ id:'d4', name:'Scooch',
+  idea:'What everyone says on the bench: scooch in, there’s room for one more. Loud, bold, built for a night out.',
+  wm:'SC<span style="margin-right:-.2em">O</span>OCH', wmStyle:"font:900 1em 'Arial Black','Arial Bold',Impact,sans-serif;letter-spacing:-.05em",
+  mark:function(m,a,k){return '<path d="M6 70'+ARCH+'z" fill="'+m+'"/><circle cx="20" cy="54" r="11" fill="'+k+'"/><circle cx="44" cy="54" r="11" fill="'+k+'"/><circle cx="32" cy="41" r="11" fill="'+a+'" stroke="'+m+'" stroke-width="3.5"/>'},
+  mono:function(c,k){return '<path d="M6 70'+ARCH+'z" fill="'+c+'"/><circle cx="20" cy="55" r="9.5" fill="'+k+'"/><circle cx="44" cy="55" r="9.5" fill="'+k+'"/><circle cx="32" cy="38" r="9.5" fill="'+k+'"/>'},
+  markNote:'Three heads squeezed into one arch. The two Os in the wordmark squish together the same way.',
+  pal:[['Night','#15121f','surface'],['Lime','#c8f542','accent, buttons'],['Hot pink','#ff3d7f','brand colour'],['Lilac','#b9a4ff','support'],['White','#ffffff','ink on dark']],
+  font:'poster', typeNote:'Arial Black capitals for headlines, Segoe UI / system sans for the small print.',
+  m:{bg:'#15121f',fg:'#ffffff',mut:'#cfc8e6',surf:'rgba(255,255,255,.13)',surf2:'#ff3d7f',acc:'#c8f542',acc2:'#ff6f9f',br:'14px',hs:'118px',lock:['#ffffff','#15121f','#ff3d7f'],lockD:['#15121f','#ffffff','#ff3d7f'],
+    art:function(q){var dots='';for(var y=0;y<5;y++)for(var x=0;x<4;x++)dots+='<circle cx="'+(690+x*28)+'" cy="'+(130+y*28)+'" r="4"/>';return bg('<rect width="1280" height="800" fill="#15121f"/><g opacity="'+(q?.25:1)+'"><path d="M760 800V430a230 230 0 0 1 460 0v370z" fill="#ff3d7f"/><circle cx="1195" cy="165" r="80" fill="#b9a4ff"/><g fill="#c8f542">'+dots+'</g><path d="M700 800l90-90h40l-90 90z" fill="#c8f542"/></g>')},
+    card:{bg:'#ffffff',ink:'#15121f',acc:'#e0246a'}},
+  venue:{name:'Neon Numbat',kind:'karaoke bar',tag:'Karaoke · Cocktails · Till late',font:'friendly',
+    bg:'#120a2a',fg:'#ffffff',mut:'#c9c2ea',surf:'rgba(255,255,255,.12)',acc:'#2de2e6',acc2:'#ff6fb5',hs:'104px',
+    logo:function(c,a){return '<svg viewBox="0 0 52 70"><rect x="21" y="30" width="10" height="36" rx="5" fill="'+c+'"/><circle cx="26" cy="20" r="15" fill="'+a+'"/><g stroke="'+c+'" stroke-width="3"><path d="M13 14h26M11 21h30M14 28h24"/></g></svg>'},
+    art:function(){return bg('<rect width="1280" height="800" fill="#120a2a"/><g fill="none"><path d="M770 800V440a225 225 0 0 1 450 0v360" stroke="#2de2e6" stroke-width="14" opacity=".2"/><path d="M770 800V440a225 225 0 0 1 450 0v360" stroke="#2de2e6" stroke-width="4"/><path d="M730 800V440a265 265 0 0 1 530 0v360" stroke="#ff4fa3" stroke-width="14" opacity=".2"/><path d="M730 800V440a265 265 0 0 1 530 0v360" stroke="#ff4fa3" stroke-width="4"/></g>')},
+    card:{bg:'#120a2a',ink:'#ffffff',acc:'#2de2e6'}},
+  voice:[
+   ['Attract','Scooch in.','Room for one more. Tap to start'],
+   ['Choose','Pick your print.','Twin Cards. Postcard. Or digital only.'],
+   ['Pay','Tap card. Then pose.','$5.00 on the reader.'],
+   ['Get ready','Paid! Everyone in?','Eyes on the camera up top. Three poses. Go big. Button: Ready!'],
+   ['Countdown','Squish up! 3 · 2 · 1',''],
+   ['Review','Oh, that’s a keeper.','Pick a look. Printing in 45 seconds.'],
+   ['Printing','Printing. Don’t wander off.','25 seconds. Scan the code for your gallery.'],
+   ['Thank you','Go on, show everyone.','Your cards are in the tray below.'],
+   ['Error','Printer’s having a moment.','Your photos are safe in the gallery. The print has been refunded. Sorry!']],
+  gr:{h:'Paid! Everyone in?',sub:'Eyes on the camera up top.'},
+  pros:['The name is an instruction guests already give each other, so the attract screen writes itself.','The loudest, most visible stand-alone screen: right for arcades, bowling, karaoke and late bars.','Squished-O wordmark and three-heads mark are distinctive and tie to the bench.','Short, punchy copy is easy to read at a glance.'],
+  cons:['People hear it and cannot spell it (scooch, scootch, skooch), which hurts search and word of mouth.','A loud master brand fights refined venues such as wine bars, cinemas and weddings.','Capitals and slang are awkward on apology and refund screens, and tiring across eight screens.','Neon on dark is the hardest palette to sit a venue’s own colours beside.','From memory: accessory brands overseas use the same or a similar-sounding name. Unverified.']
+}];
+
+/* ---------- builders ---------- */
+function vars(t,f,br){var h=f.h.replace(/"/g,"'"),b=f.b.replace(/"/g,"'");
+  return '--bg:'+t.bg+';--fg:'+t.fg+';--mut:'+t.mut+';--surf:'+t.surf+';--surf2:'+(t.surf2||'#fff')+';--acc:'+t.acc+';--acc2:'+t.acc2+';--onacc:'+on(t.acc)+';--accsh:color-mix(in srgb,'+t.acc+' 62%,#000);--br:'+br+';--hs:'+t.hs+';--fh:'+h+';--fb:'+b+';--hw:'+f.hw+';--fs:'+f.fs+';--ls:'+f.ls+';--tt:'+f.tt}
+function bym(d,col,knock){return '<span class="bym" style="color:'+col+'"><span class="by">by</span>'+svg(d.mono(col,knock))+'<span style="'+d.wmStyle+'">'+d.wm.replace(/color:#[0-9a-f]+/,'color:inherit')+'</span></span>'}
+function mini(c,seed,style){
+  return '<div class="mini" style="background:'+c.bg+';'+style+'">'
+   +'<div class="ph" style="left:14px;top:14px;width:216px;height:162px;border-radius:6px">'+photo(2,seed)+'</div>'
+   +'<div class="ph" style="left:236px;top:14px;width:110px;height:78px;border-radius:6px">'+photo(2,seed+12)+'</div>'
+   +'<div class="ph" style="left:236px;top:98px;width:110px;height:78px;border-radius:6px">'+photo(2,seed+26)+'</div>'
+   +'<div style="left:14px;top:192px;width:40px;height:60px;border-radius:20px 20px 3px 3px;background:'+c.ink+'"></div>'
+   +'<div style="left:66px;top:198px;width:150px;height:16px;border-radius:3px;background:'+c.ink+'"></div>'
+   +'<div style="left:66px;top:222px;width:110px;height:8px;border-radius:3px;background:'+c.acc+'"></div>'
+   +'<div style="left:66px;top:238px;width:130px;height:6px;border-radius:3px;background:'+c.ink+';opacity:.35"></div>'
+   +'<div class="qr" style="left:283px;top:189px;width:63px;height:63px;padding:3px">'+qr(seed)+'</div></div>';
+}
+function attract(d,v){
+  var t=v||d.m, f=F[v?v.font:d.font], a=d.voice[0];
+  var h='<div class="scrwrap"><div class="scr" style="'+vars(t,f,d.m.br)+'"><div class="art">'+t.art(false)+'</div>';
+  h+='<div class="bar2">';
+  if(v) h+='<div class="brand"><span style="display:inline-block;height:64px;width:48px">'+v.logo(t.fg,t.acc).replace('<svg ','<svg style="height:64px;width:auto" ')+'</span><span class="vname">'+v.name+'</span></div>';
+  else  h+='<div class="brand">'+svg(d.mark(t.fg===d.m.fg&&d.id==='d4'?'#ff3d7f':(d.id==='d3'?t.fg:t.acc), d.id==='d3'?t.acc:(d.id==='d1'?t.fg:'#c8f542'), d.id==='d2'?'#fff6e9':t.bg))+'<span style="'+d.wmStyle+'">'+d.wm+'</span></div>';
+  h+='<span class="chip"><i class="dot"></i>Open · prints and digital</span></div>';
+  h+='<div class="left"><div class="kick">'+(v?v.name+' photo booth':'Photo booth')+'</div><h1>'+a[1]+'</h1>';
+  h+='<p class="lead">'+(d.id==='d4'?'Room for one more. ':'')+'Three poses, two cards to share, and a gallery on your phone.</p>';
+  h+='<div class="row"><span class="cta">Tap to start <span style="font-family:var(--fb);font-style:normal">→</span></span><span class="fine">Twin Cards from $5<br>Card only, no cash</span></div></div>';
+  h+=mini(t.card,d.id.charCodeAt(1)*3+(v?40:0),'right:236px;top:196px;transform:rotate(-7deg)')+mini(t.card,d.id.charCodeAt(1)*5+(v?9:0),'right:76px;top:372px;transform:rotate(5deg)');
+  if(v) h+='<div class="foot">'+bym(d,t.fg,t.bg)+'</div>';
+  return h+'</div></div>';
+}
+function ready(d){
+  var t=d.m,f=F[d.font];
+  var h='<div class="scrwrap"><div class="scr" style="'+vars(t,f,t.br)+';--hs:62px"><div class="art">'+t.art(true)+'</div>';
+  h+='<div class="cam"><i></i>Camera’s up here</div>';
+  h+='<div class="live"><div class="ph">'+photo(3,d.id.charCodeAt(1)+70)+'</div><span>Live preview</span></div>';
+  h+='<div class="right"><span class="chip"><i class="dot"></i>Payment confirmed</span><h1>'+d.gr.h+'</h1><p class="lead">'+d.gr.sub+'</p>';
+  h+='<div class="poses"><i>1</i><i>2</i><i>3</i><span>3 poses · one retake each</span></div>';
+  h+='<span class="cta big">Ready!</span><div class="fine" style="text-align:center">Starts by itself in 30 seconds</div></div>';
+  return h+'</div></div>';
+}
+function box(l,t,w,h,x){return 'left:'+l+'in;top:'+t+'in;width:'+w+'in;height:'+h+'in;'+(x||'')}
+function trueCard(d){
+  var v=d.venue,c=v.card,f=F[v.font],seed=d.id.charCodeAt(1)*7;
+  var h='<div class="piece" style="background:'+c.bg+';color:'+c.ink+'">';
+  h+='<div class="ph" style="'+box(.15,.15,2.4,1.8,'border-radius:.07in')+'">'+photo(2,seed)+'</div>';
+  h+='<div class="ph" style="'+box(2.63,.15,1.22,.86,'border-radius:.07in')+'">'+photo(2,seed+12)+'</div>';
+  h+='<div class="ph" style="'+box(2.63,1.09,1.22,.86,'border-radius:.07in')+'">'+photo(2,seed+26)+'</div>';
+  h+='<div style="'+box(.15,2.1,.52,.7)+'">'+v.logo(c.ink,c.acc).replace('<svg ','<svg width="100%" height="100%" ')+'</div>';
+  h+='<div style="'+box(.77,2.1,2.3,.7)+'display:flex;flex-direction:column;justify-content:center">'
+    +'<div style="font-family:'+f.h.replace(/"/g,"'")+';font-weight:'+f.hw+';font-style:'+f.fs+';text-transform:'+f.tt+';font-size:'+(f.tt==='uppercase'?'11.5pt':'13.5pt')+';line-height:1;letter-spacing:-.01em;white-space:nowrap">'+v.name+'</div>'
+    +'<div style="font-weight:700;font-size:5.6pt;line-height:1.2;letter-spacing:.16em;white-space:nowrap;text-transform:uppercase;color:'+c.acc+';margin-top:3pt">'+v.tag+'</div>'
+    +'<div style="font-size:6.2pt;margin-top:4pt">Sat 14 Dec 2026 · scan for your photos</div>'
+    +'<div style="font-size:5.4pt;margin-top:3pt;opacity:.8">'+bym(d,c.ink,c.bg)+'</div></div>';
+  h+='<div class="qr" style="'+box(3.15,2.1,.7,.7)+'">'+qr(seed)+'</div>';
+  return h+'</div>';
+}
+function section(d,i){
+  var m=d.m,f=F[d.font],v=d.venue,L=m.lock,LD=m.lockD;
+  function lock(c){return '<div class="lock" style="background:'+c[0]+';color:'+c[1]+'">'+svg(d.mark(d.id==='d3'||d.id==='d1'?c[1]:c[2], d.id==='d1'?c[2]:(d.id==='d3'?'#f2b866':(d.id==='d4'?'#c8f542':c[2])), c[0]))+'<span style="'+d.wmStyle+'">'+d.wm+'</span></div>'}
+  var h='<section class="dir" id="'+d.id+'"><div class="dirhead"><span class="n">'+(i+1)+'</span><h2>'+d.name+'</h2>'
+    +(d.keep?'<span class="tag">Working name, kept</span>':'<span class="tag">New name</span>')
+    +(d.rec?'<span class="tag rec">Recommended</span>':'')+'<span class="tag chk">Needs trade mark + domain check</span></div>';
+  h+='<p class="pitch">'+d.idea+'</p>';
+  h+='<div class="ident">';
+  h+='<div class="tile"><h4>Wordmark and arch mark</h4>'+lock(L)+lock(LD)
+    +'<div class="sizes">'+[40,24,14].map(function(s){return '<div>'+svg(d.mono('#2a2622','#fff'),'height:'+s+'px')+s+' px</div>'}).join('')+'<div style="text-align:left;flex:1">'+d.markNote+'</div></div></div>';
+  h+='<div class="tile"><h4>Core palette</h4><div class="sw">'+d.pal.map(function(p){return '<div style="background:'+p[1]+';color:'+on(p[1])+'"><b>'+p[0]+'</b><code>'+p[1]+'</code><span>'+p[2]+'</span></div>'}).join('')+'</div>'
+    +'<p class="note" style="margin:10px 0 0">Fixed in every theme: paid / OK <span class="px">#49c98a</span>, problem <span class="px">#b0433a</span>.</p></div>';
+  h+='<div class="tile type"><h4>Type pairing · "'+f.label+'"</h4><b style="font-family:'+f.h.replace(/"/g,"'")+';font-weight:'+f.hw+';font-style:'+f.fs+';text-transform:'+f.tt+';letter-spacing:'+f.ls+'">'+d.voice[0][1]+'</b>'
+    +'<p style="font-family:'+f.b.replace(/"/g,"'")+'">Three poses, two cards to share, and a gallery on your phone. 0123456789</p>'
+    +'<small>'+d.typeNote+'<br>Headline <code>'+f.h.replace(/"/g,'')+'</code><br>Body <code>'+f.b.replace(/"/g,'')+'</code></small></div>';
+  h+='</div>';
+  h+='<h3 class="sub">Screens in the master brand · 1280 × 800 landscape</h3><div class="shots">'
+    +'<figure>'+attract(d)+'<figcaption><b>Attract</b> · unthemed fallback, shown when a venue has no theme yet</figcaption></figure>'
+    +'<figure>'+ready(d)+'<figcaption><b>Get ready</b> · after payment; <b>Ready!</b> starts the 4-second countdown</figcaption></figure></div>';
+  h+='<h3 class="sub">Venue theme and card footer · "'+v.name+'" ('+v.kind+', fictional)</h3><div class="shots">'
+    +'<figure>'+attract(d,v)+'<figcaption><b>Attract, re-themed</b> for '+v.name+' (a made-up '+v.kind+'). Swapped: colours, logo, background art, "'+F[v.font].label+'" font pairing. Kept: layout, copy, button shape, the "by '+d.name+'" mark bottom right.</figcaption></figure>'
+    +'<figure><div class="stage"><div class="zoomwrap">'+trueCard(d)+'</div><small>One Twin Card at true size (4" × 3") with the "by '+d.name+'" mark in the footer, under the date line.</small>'
+    +'<div class="mag">'+bym(d,'#2a2622','#fff')+'<span class="dk" style="background:#2a2622">'+bym(d,'#fff','#2a2622')+'</span></div><small>The same mark enlarged about five times, dark on light and reversed.</small></div></figure></div>';
+  h+='<h3 class="sub">Tone of voice · guest screens</h3><div style="overflow:auto"><table class="voice">'
+    +d.voice.map(function(r){return '<tr><th>'+r[0]+'</th><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'}).join('')+'</table></div>';
+  h+='<h3 class="sub">Honest pros and cons</h3><div class="pc"><div class="pro"><h3>Pros</h3><ul>'+d.pros.map(function(p){return '<li>'+p+'</li>'}).join('')+'</ul></div><div class="con"><h3>Cons</h3><ul>'+d.cons.map(function(p){return '<li>'+p+'</li>'}).join('')+'</ul></div></div>';
+  return h+'</section>';
+}
+document.getElementById('dirs').innerHTML=D.map(section).join('');
+document.getElementById('nav').innerHTML=D.map(function(d,i){return '<a href="#'+d.id+'">'+(i+1)+' '+d.name+'</a>'}).join('')+'<a href="#compare">Compare</a><a href="#rec">Recommendation</a>';
+
+/* scale the 1280x800 screens to their frames */
+function fit(){document.querySelectorAll('.scrwrap').forEach(function(w){w.style.setProperty('--s',w.clientWidth/1280)})}
+new ResizeObserver(fit).observe(document.body);window.addEventListener('resize',fit);fit();
+var z=document.getElementById('t-zoom');
+z.addEventListener('input',function(){document.documentElement.style.setProperty('--z',z.value/100);document.getElementById('zoomval').textContent=z.value+'%'});
+</script>
+</body>
+</html>
