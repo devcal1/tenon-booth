@@ -1,6 +1,6 @@
 # Spike: printer (DNP DP-QW410 via CUPS + Gutenprint)
 
-**Status:** ✅ printing end to end via CUPS + Gutenprint (2026-12-14). Waiting on the owner's visual check of cut accuracy and colour.
+**Status:** ✅ passed on the dev PC (2026-12-14): prints, cuts on the marker lines, good colour, full status readout. To repeat on the Pi 5 when it arrives.
 **Path under test:** plan Option A (Linux print box with CUPS + Gutenprint). Until a Pi 5 arrives we run the same stack in WSL2 Ubuntu 24.04 on the dev PC, with the printer passed through over USB by `usbipd-win`. The software is the same as on the Pi (Debian-family distro, same Gutenprint backend), so a pass here should carry straight over to the Pi.
 
 ## Setup (dev PC)
@@ -32,8 +32,8 @@
 | 4×6 full | ✅ printed. **~25 s from `lp` submit to print complete** (counter decrement), including render + USB transfer |
 | 4×6-div2 (2 × 4×3) | ✅ printed; cut on the marker line (owner checked) |
 | 4×6-div3 (3 × 4×2) | ✅ printed; cuts on the marker lines (owner checked) |
-| Bleed / crop at edges (red border, 0.1" grid) | _owner to check_ |
-| Colour and skin tones vs screen | _owner to check_ |
+| Bleed / crop at edges (red border, 0.1" grid) | Edges cropped (red border cut off), as expected for borderless dye-sub. **Templates need a bleed/safe margin**; measure exact crop per edge in Stage 1 template work |
+| Colour and skin tones vs screen | ✅ skin tones and 16-step grey ramp look good (owner checked, Glossy, default colour settings) |
 | Media counter | Drops by 1 per 4×6 print and by 1 per div2/div3 sheet (150 → 144 over 6 sheets) |
 | 4×8 / 4.5" sizes | Not tested: need 4×8 or 4.5" media |
 
