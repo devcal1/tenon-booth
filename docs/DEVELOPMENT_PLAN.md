@@ -64,7 +64,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 - Feature scope workshop: what the booth can and can't do in v1, e.g. photo strips, GIF/boomerang, filters, props overlays, multiple layouts, digital-only mode, AI backgrounds (later?), guestbook messages.
 - Guest flow map: attract → choose layout → pay → pose and countdown → capture ×N → review/retake → compose → print + QR → thank you. Include error and timeout paths (printer out of media, payment declined, guest walks away).
 - 🎨 Booth screen mockups (portrait or landscape to be confirmed by tablet mounting) as clickable HTML prototypes.
-- 🎨 Print layout templates: 2×6 strips, 4.5×6, 4.5×8 with venue-branding zones.
+- 🎨 Print layout templates with venue-branding zones. **Re-decide the base format first:** the QW410 only cuts across the roll (no 2×6 strip pair). Candidates: 4×6 "wide strip" of stacked frames, 2 × 4×3 cards (div2), 3 × 4×2 mini-strips (div3), 4×8/4.5×8 if that media is used. Templates need a bleed margin (edges crop).
 - **Deliverables:** `review/stage1/index.html` (opened in Chrome), `docs/PRODUCT_SPEC.md` (v1 feature list + flow).
 - **Gate:** you approve the v1 scope, flow, visual direction and print templates.
 

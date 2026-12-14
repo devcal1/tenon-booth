@@ -13,3 +13,4 @@
 | 2026-12-14 | Tablet for spikes: generic "Android 15 – Tab10" (Temu); exact make/SoC to be read from the device | Owner's hardware |
 | 2026-12-14 | Printer path Option A (CUPS + Gutenprint) proven on the dev PC: prints, cuts, colour and status all good. Templates get a bleed/safe margin because edges crop | Printer spike passed; Pi 5 run still to repeat |
 | 2026-12-14 | Hardware constraint: QW410 cuts only across the roll (4" or 4.5" wide outputs), so the "2x6 strip pair" in the v1 products can't be printed and cut. Base product format to be re-decided | Printer spike finding |
+| 2026-12-14 | Base print format re-decided in Stage 1 from real-size print-template mockups (Fable directions), not now | Owner choice; Stage 0 doesn't depend on it |

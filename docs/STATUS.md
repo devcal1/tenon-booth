@@ -12,8 +12,9 @@
 - **Pi 5 shopping list** (`docs/spikes/pi5-purchase-au.md`): Core Electronics, about A$268–320 per booth.
 
 ## Next (Stage 0)
-- Printer: prints end to end via CUPS + Gutenprint on 4" (4x6) media, ~25 s per 4x6; cuts land on the lines, colour good, edges crop (templates need bleed). Repeat on the Pi.
-- Tablet: PRITOM M10_R04 (RK3562, 3 GB, no NFC, 1.9 MP front cam). Kiosk passes (boot-to-kiosk ~52 s, screen lock must be None); spike app still Device Owner. Front camera looks poor: plan a UVC webcam test.
-- Owner: decide on the strip format once the cutter behaviour is confirmed on paper.
-- Owner: buy a Pi 5 (list ready) and decide whether to contact Stripe sales about the UX700.
+- Camera: the front camera is poor. Test a USB UVC webcam on the tablet over USB-C OTG (owner to supply a webcam + OTG adapter), plus booth-style lighting.
+- Pi 5: buy (list in `docs/spikes/pi5-purchase-au.md`), then repeat the printer spike on it (same `qw410.sh`).
+- Payments: decide whether to contact Stripe sales about the UX700 (unattended reader, private preview in AU).
+- Spike app is still Device Owner on the tablet (remove from its admin panel when done).
 - Stage 0 gate: approve printer path, camera choice, cloud stack (Supabase), payment provider.
+- Base print format: deferred to Stage 1 (see DECISIONS).
