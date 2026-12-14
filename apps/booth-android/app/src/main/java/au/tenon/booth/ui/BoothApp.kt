@@ -1,0 +1,199 @@
+package au.tenon.booth.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import au.tenon.booth.core.template.Qr
+import au.tenon.booth.engine.BoothViewModel
+import au.tenon.booth.engine.Settings
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+private enum class Overlay { None, Pin, Menu }
+
+@Composable
+fun BoothApp(vm: BoothViewModel) {
+    val controller by vm.controller.collectAsState()
+    val state by controller.state.collectAsState()
+    val sheet by controller.sheet.collectAsState()
+    val settings by vm.settings.collectAsState()
+    var overlay by remember { mutableStateOf(Overlay.None) }
+
+    val env = ScreenEnv(
+        send = controller::send,
+        photo = vm.store::photo,
+        sheet = sheet,
+        prices = settings.prices,
+        freeEvent = settings.freeEvent,
+        galleryUrl = { Qr.galleryUrl(settings.galleryBase, it) },
+        recompose = controller::recompose,
+    )
+
+    DesignCanvas {
+        Screen(state, env)
+        OperatorCorner { overlay = Overlay.Pin }
+        when (overlay) {
+            Overlay.Pin -> PinPad(settings.pin, onCancel = { overlay = Overlay.None }) { overlay = Overlay.Menu }
+            Overlay.Menu -> OperatorMenu(vm, settings, onClose = { overlay = Overlay.None })
+            Overlay.None -> {}
+        }
+    }
+}
+
+/** Hidden way in for staff: tap the top-left corner five times within three seconds. */
+@Composable
+private fun OperatorCorner(open: () -> Unit) {
+    var taps by remember { mutableIntStateOf(0) }
+    var first by remember { mutableLongStateOf(0L) }
+    Box(Modifier.at(0, 0, 110, 110).tap {
+        val now = System.currentTimeMillis()
+        if (now - first > 3_000) { first = now; taps = 0 }
+        if (++taps >= 5) { taps = 0; open() }
+    })
+}
+
+@Composable
+private fun PinPad(pin: String, onCancel: () -> Unit, onOk: () -> Unit) {
+    var entered by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
+    // Leave the pad on its own if nobody uses it (a guest found the corner).
+    LaunchedEffect(entered) { delay(20_000); onCancel() }
+    Box(Modifier.fillMaxSize().background(Color(0xE60A0812)).tap {}, contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(520.dp).clip(RoundedCornerShape(24.dp)).background(Th.bg).padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text("Staff only", style = body(30, Th.fg, FontWeight.Bold))
+            Box(Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(12.dp)).background(Th.surf), contentAlignment = Alignment.Center) {
+                Text(if (wrong) "Try again" else "•".repeat(entered.length), style = body(44, if (wrong) Th.bad else Th.fg, FontWeight.Bold))
+            }
+            val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "✕", "0", "OK")
+            for (row in keys.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (k in row) Box(
+                    Modifier.width(146.dp).height(80.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (k == "OK") Th.acc else Th.surf)
+                        .clickable {
+                            wrong = false
+                            when (k) {
+                                "✕" -> if (entered.isEmpty()) onCancel() else entered = entered.dropLast(1)
+                                "OK" -> if (entered == pin) onOk() else { wrong = true; entered = "" }
+                                else -> if (entered.length < 8) entered += k
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { Text(k, style = body(34, if (k == "OK") Th.onAcc else Th.fg, FontWeight.Bold)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OperatorMenu(vm: BoothViewModel, saved: Settings, onClose: () -> Unit) {
+    var s by remember(saved) { mutableStateOf(saved) }
+    val controller by vm.controller.collectAsState()
+    val alerts by controller.alerts.collectAsState()
+    val today = produceState("…", saved) {
+        val midnight = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
+        val dao = vm.storeDao()
+        value = "${dao.countSince(midnight)} sessions · ${money(dao.takingsSince(midnight))} taken today"
+    }.value
+
+    Box(Modifier.fillMaxSize().background(Th.bg).tap {}) {
+        Row(Modifier.fillMaxSize().padding(40.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+            Column(Modifier.width(560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Operator menu", style = body(40, Th.fg, FontWeight.Bold))
+                Text(today, style = body(24, Th.acc, FontWeight.SemiBold))
+                Section("Print template")
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Choice("Doorway", s.template == "door") { s = s.copy(template = "door") }
+                    Choice("Gallery", s.template == "gallery") { s = s.copy(template = "gallery") }
+                }
+                Section("Venue")
+                Field("Venue name", s.venueName) { s = s.copy(venueName = it) }
+                Field("Tagline", s.tagline) { s = s.copy(tagline = it) }
+                Field("Event line (blank = today's date)", s.eventLine) { s = s.copy(eventLine = it) }
+                Toggle("White-label (no “by Scooch”)", s.whiteLabel) { s = s.copy(whiteLabel = it) }
+                Toggle("Free event (host pays)", s.freeEvent) { s = s.copy(freeEvent = it) }
+                Section("Fake hardware (until the real parts are connected)")
+                Toggle("Card is declined", s.fakeDecline) { s = s.copy(fakeDecline = it) }
+                Toggle("Camera fails", s.fakeCameraFail) { s = s.copy(fakeCameraFail = it) }
+                Toggle("Printer is out of media", s.fakePrinterDown) { s = s.copy(fakePrinterDown = it) }
+                Toggle("Media runs out after one sheet", s.fakeMediaRunsOutAfter == 1) { s = s.copy(fakeMediaRunsOutAfter = if (it) 1 else -1) }
+                Toggle("Fast demo (quicker card and printer)", s.fastDemo) { s = s.copy(fastDemo = it) }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cta("Save & close", size = 28) { vm.update(s); onClose() }
+                    Cta("Cancel", ghost = true, size = 28, onClick = onClose)
+                }
+                Text("Saving restarts the booth at the attract screen.", style = body(18, Th.mut))
+                Section("Alerts")
+                val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.ENGLISH) }
+                if (alerts.isEmpty()) Text("None since start-up.", style = body(20, Th.mut))
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (a in alerts.reversed()) Text("${fmt.format(Date(a.at))}  ${a.reason}" + (a.sessionId?.let { "  ($it)" } ?: ""), style = body(18, Th.fg))
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun Section(t: String) = Text(t.uppercase(), Modifier.padding(top = 10.dp), style = body(17, Th.mut, FontWeight.Bold))
+
+@Composable
+private fun Choice(label: String, on: Boolean, pick: () -> Unit) = Box(
+    Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Th.acc else Th.surf).clickable(onClick = pick).padding(horizontal = 22.dp, vertical = 14.dp),
+) { Text(label, style = body(24, if (on) Th.onAcc else Th.fg, FontWeight.Bold)) }
+
+@Composable
+private fun Toggle(label: String, on: Boolean, set: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+) {
+    Text(label, Modifier.weight(1f), style = body(22, Th.fg))
+    Switch(on, set, colors = SwitchDefaults.colors(checkedTrackColor = Th.acc, checkedThumbColor = Th.onAcc))
+}
+
+@Composable
+private fun Field(label: String, value: String, set: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Text(label, style = body(17, Th.mut))
+    BasicTextField(
+        value, set, singleLine = true, textStyle = body(24, Th.fg), cursorBrush = SolidColor(Th.acc),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Th.surf).padding(14.dp),
+    )
+}

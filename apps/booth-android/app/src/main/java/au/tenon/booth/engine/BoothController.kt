@@ -1,0 +1,201 @@
+package au.tenon.booth.engine
+
+import au.tenon.booth.core.flow.BoothMode
+import au.tenon.booth.core.flow.Effect
+import au.tenon.booth.core.flow.Event
+import au.tenon.booth.core.flow.FlowMachine
+import au.tenon.booth.core.flow.Session
+import au.tenon.booth.core.flow.State
+import au.tenon.booth.data.SessionStore
+import au.tenon.booth.hw.Hardware
+import au.tenon.booth.hw.PaymentResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+
+/** Makes the print sheet for a session. Returns null for digital-only sessions. */
+fun interface Composer {
+    suspend fun compose(session: Session): File?
+}
+
+/** A problem staff should know about. Held locally until the cloud exists (Stage 4). */
+data class Alert(val at: Long, val reason: String, val sessionId: String?)
+
+/**
+ * Runs the guest flow: holds the current [State], feeds events into [FlowMachine] and carries out
+ * its effects with the hardware, the session store and the composer.
+ *
+ * Everything runs on [scope]'s dispatcher (the main thread on the tablet), one event at a time,
+ * so there are no races between a timer firing and a tap.
+ */
+class BoothController(
+    private val scope: CoroutineScope,
+    private val machine: FlowMachine,
+    private val hw: Hardware,
+    private val store: SessionStore,
+    private val composer: Composer,
+    private val printMode: (Session) -> String,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val _state = MutableStateFlow(machine.initial())
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    private val _alerts = MutableStateFlow<List<Alert>>(emptyList())
+    val alerts: StateFlow<List<Alert>> = _alerts.asStateFlow()
+
+    /** Latest composed sheet for the review screen. */
+    private val _sheet = MutableStateFlow<File?>(null)
+    val sheet: StateFlow<File?> = _sheet.asStateFlow()
+
+    private var payment: Job? = null
+
+    /** On start-up: finish any paid session a power cut or crash interrupted. */
+    suspend fun recover() {
+        val open = store.unfinished()
+        open.drop(1).forEach {
+            store.close(it.id, "abandoned")
+            alert("unfinished session ${it.id} closed after restart", it.id)
+        }
+        open.firstOrNull()?.let { apply(machine.recover(it)) }
+    }
+
+    fun send(event: Event) = apply(machine.reduce(_state.value, event))
+
+    private fun apply(step: au.tenon.booth.core.flow.Step) {
+        _state.value = step.state
+        val refund = step.effects.filterIsInstance<Effect.Refund>().sumOf { it.amountCents }
+        for (e in step.effects) run(e, step.state, refund)
+    }
+
+    private fun run(e: Effect, next: State, refundInStep: Int) {
+        when (e) {
+            is Effect.StartTimer -> scope.launch {
+                delay(e.timer.millis)
+                send(Event.Timeout(e.timer.epoch))
+            }
+
+            is Effect.TakePayment -> {
+                payment?.cancel()
+                payment = scope.launch {
+                    val result = try {
+                        hw.payment.charge(e.amountCents)
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (t: Throwable) {
+                        PaymentResult.Declined(t.message ?: "reader error")
+                    }
+                    when (result) {
+                        PaymentResult.Approved ->
+                            send(if (_state.value is State.PayExtras) Event.ExtrasApproved else Event.PaymentApproved)
+                        is PaymentResult.Declined -> send(Event.PaymentDeclined)
+                    }
+                }
+            }
+
+            Effect.CancelPayment -> { payment?.cancel(); payment = null }
+
+            is Effect.SaveSession -> scope.launch { store.save(e.session) }
+
+            Effect.LightsUp -> hw.lights.set(true)
+            Effect.LightsDown -> hw.lights.set(false)
+
+            is Effect.Capture -> {
+                val s = (next as State.Capturing).session
+                scope.launch {
+                    try {
+                        hw.camera.capture(store.photo(s.id, e.pose))
+                        send(Event.Captured(e.pose))
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (t: Throwable) {
+                        send(Event.CaptureFailed)
+                    }
+                }
+            }
+
+            is Effect.DiscardPose -> sessionOf(next)?.let { store.discard(it.id, e.pose) }
+
+            is Effect.Compose -> scope.launch {
+                _sheet.value = null
+                _sheet.value = runCatching { composer.compose(e.session) }.getOrNull()
+            }
+
+            is Effect.PrintSheets -> scope.launch {
+                val printed = try {
+                    val sheet = composer.compose(e.session) ?: error("nothing to print")
+                    _sheet.value = sheet
+                    hw.printer.print(sheet, printMode(e.session), e.sheets)
+                } catch (c: CancellationException) {
+                    throw c
+                } catch (t: Throwable) {
+                    alert("print error: ${t.message}", e.session.id)
+                    0
+                }
+                send(if (printed >= e.sheets) Event.PrintDone else Event.PrintFailed(printed))
+            }
+
+            is Effect.Refund -> scope.launch {
+                runCatching { hw.payment.refund(e.sessionId, e.amountCents) }
+                    .onFailure { alert("refund of ${e.amountCents}c failed: ${it.message}", e.sessionId) }
+            }
+
+            is Effect.OperatorAlert -> alert(e.reason, sessionOf(next)?.id)
+
+            is Effect.CloseSession -> {
+                val outcome = when (next) {
+                    is State.PrintFailed -> "print_failed"
+                    is State.CameraFailed -> "camera_failed"
+                    else -> "ok"
+                }
+                scope.launch { store.save(e.session); store.close(e.session.id, outcome, refundInStep) }
+            }
+        }
+    }
+
+    fun setMode(mode: BoothMode) = send(Event.ModeChanged(mode))
+
+    /** Re-make the review preview, e.g. after the guest picks another look. */
+    fun recompose(session: Session) {
+        scope.launch { _sheet.value = runCatching { composer.compose(session) }.getOrNull() ?: _sheet.value }
+    }
+
+    /**
+     * Poll printer health and switch the booth between Normal and "Digital only today".
+     * Card-reader/network health ("Back soon") joins this in Stage 5.
+     */
+    fun watchPrinter(everyMillis: Long = 15_000): Job = scope.launch {
+        while (true) {
+            val healthy = runCatching { hw.printer.health() }.getOrNull() == au.tenon.booth.hw.PrinterHealth.Ready
+            val want = if (healthy) BoothMode.Normal else BoothMode.DigitalOnlyToday
+            if (machine.mode != BoothMode.BackSoon && machine.mode != want) {
+                if (!healthy) alert("printer not ready", null)
+                setMode(want)
+            }
+            delay(everyMillis)
+        }
+    }
+
+    private fun alert(reason: String, sessionId: String?) {
+        _alerts.value = (_alerts.value + Alert(now(), reason, sessionId)).takeLast(100)
+    }
+
+    private fun sessionOf(s: State): Session? = when (s) {
+        is State.OnTheHouse -> s.session
+        is State.GetReady -> s.session
+        is State.Countdown -> s.session
+        is State.Capturing -> s.session
+        is State.Preview -> s.session
+        is State.Review -> s.session
+        is State.PayExtras -> s.session
+        is State.Printing -> s.session
+        is State.ThankYou -> s.session
+        is State.PrintFailed -> s.session
+        else -> null
+    }
+}

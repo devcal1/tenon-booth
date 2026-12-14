@@ -1,6 +1,23 @@
 # Status
 
-**Current stage:** Stage 1 complete (gate passed 2026-12-14). Next: Stage 2, booth app core (offline, no payments).
+**Current stage:** Stage 2 in progress (booth app core). Device-independent part done 2026-12-14; tablet work next.
+
+## Stage 2 progress
+Built without the tablet (owner's choice); review page `review/stage2/index.html` shows the real app screens and print sheets (images in `review/stage2/shots/`, local only, made by the screenshot tests).
+- **Project:** `apps/booth-android` (`:core` plain Kotlin, `:app` Android). See its README.
+- **Guest flow:** pure state machine per `docs/PRODUCT_SPEC.md`, all timeouts, error paths and refunds; `BoothController` runs it with fake camera/card reader/printer behind real interfaces.
+- **Print:** template JSON (Doorway, Gallery) from the Stage 1 zone specs, 300 dpi renderer, real QR codes (ZXing), the five prototype looks as colour matrices.
+- **Storage:** Room session records saved before capture; power-cut recovery finishes the oldest open session (resumes at Get Ready for the next missing pose if capture was incomplete).
+- **UI:** all Big Mirror screens on a 1280x800 design canvas, operator menu (5 taps top-left, PIN).
+- **Tests:** 73 (flow, templates, renderer pixel/QR checks, Room, whole-booth engine on virtual time, 22 screenshots).
+- **Mockup photos:** 15 of the Stage 1 set plus audience group D (d1–d3) approved; d4, F and G queued for Gemini after its daily limit (E not wanted). Prompts and approval log in `review/stage1/photo-prompts.md`.
+
+### Still to do in Stage 2
+- Remove the spike app as Device Owner; port kiosk lockdown into the booth app.
+- CameraX live preview + capture; lit camera test; tune the five looks on real photos.
+- Check Big Mirror on the tablet (legibility at 1 m, tap reach, eyes-up blackout).
+- Change the default operator PIN (2580, visible in this public repo) at provisioning / move it to cloud config.
+- Bundled print-licensed fonts; real gallery domain (Stage 7).
 
 ## Stage 1 results
 All approved by the owner; details in `docs/DECISIONS.md` and `docs/PRODUCT_SPEC.md`. Review pages in `review/stage1/` (open in Chrome).
@@ -34,6 +51,6 @@ All approved by the owner; details in `docs/DECISIONS.md` and `docs/PRODUCT_SPEC
 - Payments decision before Stage 5 (Stripe UX700 preview application if going Stripe).
 - Dev PC printer setup: keep WSL running (`wsl -d Ubuntu-24.04 -- sleep infinity`) and `usbipd attach --wsl --busid 1-1` after printer resets.
 
-## Next (Stage 2)
-Start with: "Read CLAUDE.md, docs/DEVELOPMENT_PLAN.md and docs/STATUS.md, then start Stage 2."
-First: remove the spike app as Device Owner, then the lit camera test, then the app shell and flow state machine per `docs/PRODUCT_SPEC.md`.
+## Next (Stage 2, continued)
+Start with: "Read CLAUDE.md, docs/DEVELOPMENT_PLAN.md and docs/STATUS.md, then continue Stage 2."
+First: connect the tablet, remove the spike app as Device Owner, then CameraX and the lit camera test.

@@ -1,0 +1,38 @@
+{
+  "template": "door", "name": "Doorway", "version": 1, "dpi": 300,
+  "sheet": {"w": 1200, "h": 1800}, "bleed": 30, "safe": 45,
+  "formats": {
+    "twin": {"printMode": "4x6-div2", "piece": {"w": 1200, "h": 900}, "repeatAt": [{"x": 0, "y": 0}, {"x": 0, "y": 900}], "zones": [
+      {"id":"background","role":"background","x":0,"y":0,"w":1200,"h":900,"fill":"flood","art":"pattern, repeats every 900 px"},
+      {"id":"photo1","role":"photo","x":45,"y":45,"w":720,"h":540,"pose":1,"r":[180,180,18,18]},
+      {"id":"photo2","role":"photo","x":45,"y":597,"w":354,"h":258,"pose":2,"r":[90,90,18,18],"focus":[0.5,0.3]},
+      {"id":"photo3","role":"photo","x":411,"y":597,"w":354,"h":258,"pose":3,"r":[90,90,18,18],"focus":[0.5,0.3]},
+      {"id":"overlay","role":"art.overlay","x":0,"y":0,"w":1200,"h":900,"optional":true,"above":"photos","below":"plaque"},
+      {"id":"plaque","role":"panel","x":789,"y":45,"w":366,"h":810,"fill":"plaque","r":[183,183,18,18],"light":true},
+      {"id":"logo","role":"venue.logo","x":867,"y":108,"w":210,"h":156,"fit":"contain"},
+      {"id":"name","role":"venue.name","x":819,"y":282,"w":306,"h":66,"align":"center"},
+      {"id":"tagline","role":"venue.tagline","x":819,"y":354,"w":306,"h":56,"align":"center","optional":true,"lines":2},
+      {"id":"event","role":"venue.event","x":819,"y":440,"w":306,"h":34,"align":"center"},
+      {"id":"qrcaption","role":"system.caption","x":819,"y":512,"w":306,"h":28,"align":"center","text":"Scan for your photos"},
+      {"id":"qr","role":"qr","x":867,"y":552,"w":210,"h":210,"quiet":30},
+      {"id":"byline","role":"system.byline","x":819,"y":794,"w":306,"h":28,"align":"center","whiteLabel":"hidden"}
+    ]},
+    "postcard": {"printMode": "4x6", "piece": {"w": 1200, "h": 1800}, "zones": [
+      {"id":"background","role":"background","x":0,"y":0,"w":1200,"h":1800,"fill":"flood","art":"pattern"},
+      {"id":"photo1","role":"photo","x":45,"y":45,"w":1110,"h":833,"pose":1,"r":[300,300,18,18]},
+      {"id":"photo2","role":"photo","x":45,"y":902,"w":354,"h":266,"pose":2,"r":[90,90,18,18]},
+      {"id":"photo3","role":"photo","x":423,"y":902,"w":354,"h":266,"pose":3,"r":[90,90,18,18]},
+      {"id":"photo4","role":"photo","x":801,"y":902,"w":354,"h":266,"pose":4,"r":[90,90,18,18]},
+      {"id":"overlay","role":"art.overlay","x":0,"y":0,"w":1200,"h":1800,"optional":true,"above":"photos","below":"plaque"},
+      {"id":"plaque","role":"panel","x":45,"y":1198,"w":1110,"h":557,"fill":"plaque","r":48,"light":true},
+      {"id":"logo","role":"venue.logo","x":93,"y":1240,"w":228,"h":228,"fit":"contain"},
+      {"id":"name","role":"venue.name","x":351,"y":1258,"w":756,"h":102},
+      {"id":"tagline","role":"venue.tagline","x":351,"y":1372,"w":756,"h":34,"optional":true},
+      {"id":"message","role":"venue.message","x":93,"y":1512,"w":720,"h":84,"optional":true},
+      {"id":"event","role":"venue.event","x":93,"y":1608,"w":720,"h":38},
+      {"id":"byline","role":"system.byline","x":93,"y":1690,"w":330,"h":32,"whiteLabel":"hidden"},
+      {"id":"qrcaption","role":"system.caption","x":837,"y":1436,"w":270,"h":28,"align":"center","text":"Scan for your photos"},
+      {"id":"qr","role":"qr","x":852,"y":1476,"w":240,"h":240,"quiet":30}
+    ]}
+  }
+}

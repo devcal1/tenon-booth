@@ -1,0 +1,169 @@
+package au.tenon.booth.print
+
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import au.tenon.booth.core.template.Box
+import au.tenon.booth.core.template.Fill
+import au.tenon.booth.core.template.Layout
+import au.tenon.booth.core.template.Palette
+import au.tenon.booth.core.template.Placed
+import au.tenon.booth.core.template.Qr
+import au.tenon.booth.core.template.Role
+import au.tenon.booth.core.template.Template
+import au.tenon.booth.core.template.Zone
+
+/** Everything that goes onto one print sheet. */
+class PrintJob(
+    val template: Template,
+    /** "twin" or "postcard". */
+    val format: String,
+    val fill: Fill,
+    val palette: Palette,
+    /** Kept photos in pose order (pose 1 first). */
+    val photos: List<Bitmap>,
+    /** Gallery link encoded in the QR. */
+    val qrText: String,
+    val logo: Bitmap? = null,
+    /** Repeating background art (tiled from the sheet's top-left, so Twin Card halves match at the cut). */
+    val pattern: Bitmap? = null,
+    /** See-through frame art, drawn over the photos and under the plaque. Sized to the piece. */
+    val overlay: Bitmap? = null,
+    /** The guest's chosen look. Applies to photos only; venue colours stay in colour. */
+    val photoFilter: ColorFilter? = null,
+)
+
+/**
+ * Draws a template onto a 1200x1800 sheet at 300 dpi. All positions come from [Layout]; this class
+ * only paints. Type uses system fonts as stand-ins until we bundle print-licensed fonts.
+ */
+object PrintRenderer {
+
+    fun render(job: PrintJob): Bitmap {
+        val t = job.template
+        val bmp = Bitmap.createBitmap(t.sheet.w, t.sheet.h, Bitmap.Config.ARGB_8888)
+        draw(Canvas(bmp), job)
+        return bmp
+    }
+
+    fun draw(c: Canvas, job: PrintJob) {
+        val f = job.template.format(job.format)
+        val placed = Layout.sheet(job.template, job.format, job.fill.copy(hasLogo = job.logo != null, hasOverlay = job.overlay != null))
+        val qr = Qr.encode(job.qrText)
+        // Zones that come after a panel and sit inside it take its colours (text on the plaque).
+        val surfaces = placed.filter { it.zone.role == Role.PANEL || it.zone.role == Role.BACKGROUND }
+
+        for (p in placed) {
+            val z = p.zone
+            when (z.role) {
+                Role.BACKGROUND -> {
+                    fillZone(c, p, job.palette.slot(z.fill))
+                    if (job.pattern != null && z.art != null) tile(c, p.box, job.pattern)
+                }
+                Role.PANEL, Role.RULE -> fillZone(c, p, job.palette.slot(z.fill))
+                Role.PHOTO -> job.photos.getOrNull((z.pose ?: 1) - 1)?.let { photo(c, p, it, job.photoFilter) }
+                Role.OVERLAY -> job.overlay?.let { c.drawBitmap(it, null, p.box.rectF(), Paint(Paint.FILTER_BITMAP_FLAG)) }
+                Role.LOGO -> job.logo?.let { logo(c, p.box, it) }
+                Role.QR -> qr(c, p.box, z.quiet ?: 0, qr)
+                in Role.TEXT -> {
+                    val surface = surfaces.lastOrNull { it !== p && it.box.contains(p.box) && placed.indexOf(it) < placed.indexOf(p) }
+                    val (ink, accent) = job.palette.inkOn(surface?.zone?.fill)
+                    text(c, p, if (z.role == Role.TAGLINE || z.role == Role.CAPTION) accent else ink)
+                }
+            }
+        }
+    }
+
+    // ---- painting helpers ----
+
+    private fun Box.rectF() = RectF(x.toFloat(), y.toFloat(), right.toFloat(), bottom.toFloat())
+    private fun Box.contains(o: Box) = o.x >= x && o.y >= y && o.right <= right && o.bottom <= bottom
+
+    private fun shape(p: Placed): Path {
+        val r = p.zone.r
+        val radii = intArrayOf(r.tl, r.tl, r.tr, r.tr, r.br, r.br, r.bl, r.bl).map { it.toFloat() }.toFloatArray()
+        return Path().apply { addRoundRect(p.box.rectF(), radii, Path.Direction.CW) }
+    }
+
+    private fun fillZone(c: Canvas, p: Placed, argb: Long) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb.toInt() }
+        if (p.zone.r.isZero) c.drawRect(p.box.rectF(), paint) else c.drawPath(shape(p), paint)
+    }
+
+    private fun tile(c: Canvas, box: Box, art: Bitmap) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(art, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
+        c.drawRect(box.rectF(), paint)
+    }
+
+    private fun photo(c: Canvas, p: Placed, src: Bitmap, filter: ColorFilter?) {
+        val crop = Layout.coverCrop(src.width, src.height, p.box.w, p.box.h, p.zone.focus)
+        val dst = p.box.rectF()
+        val m = Matrix().apply {
+            setRectToRect(RectF(crop.x.toFloat(), crop.y.toFloat(), crop.right.toFloat(), crop.bottom.toFloat()), dst, Matrix.ScaleToFit.FILL)
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(m) }
+            colorFilter = filter
+        }
+        if (p.zone.r.isZero) c.drawRect(dst, paint) else c.drawPath(shape(p), paint)
+    }
+
+    private fun logo(c: Canvas, box: Box, src: Bitmap) {
+        val b = Layout.containFit(src.width, src.height, box)
+        c.drawBitmap(src, null, b.rectF(), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    }
+
+    /** QR on white with its quiet zone, modules snapped to whole pixels so they print crisp. */
+    private fun qr(c: Canvas, box: Box, quiet: Int, m: au.tenon.booth.core.template.QrModules) {
+        val white = Paint().apply { color = 0xFFFFFFFF.toInt() }
+        c.drawRect(box.rectF(), white)
+        val inner = box.w - 2 * quiet
+        val module = (inner / m.size).toInt().coerceAtLeast(1)
+        val codeSize = module * m.size
+        val ox = (box.x + (box.w - codeSize) / 2).toInt()
+        val oy = (box.y + (box.h - codeSize) / 2).toInt()
+        val black = Paint().apply { color = 0xFF000000.toInt() }
+        for (y in 0 until m.size) for (x in 0 until m.size) if (m[x, y]) {
+            c.drawRect(Rect(ox + x * module, oy + y * module, ox + (x + 1) * module, oy + (y + 1) * module), black)
+        }
+    }
+
+    private fun typeface(role: String): Typeface = when (role) {
+        Role.NAME, Role.MESSAGE -> Typeface.create("sans-serif-black", Typeface.NORMAL)
+        Role.TAGLINE, Role.CAPTION -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        else -> Typeface.create("sans-serif", Typeface.NORMAL)
+    }
+
+    /** One line, shrunk to fit the zone's width; the zone height sets the starting size. */
+    private fun text(c: Canvas, p: Placed, argb: Long) {
+        val z: Zone = p.zone
+        val raw = p.text ?: return
+        val s = if (z.role == Role.TAGLINE) raw.uppercase() else raw
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = argb.toInt()
+            typeface = typeface(z.role)
+            if (z.role == Role.BYLINE) alpha = (255 * 0.82).toInt()
+            if (z.role == Role.TAGLINE) letterSpacing = 0.08f
+        }
+        val lineH = (p.box.h / (z.lines ?: 1)).toFloat()
+        paint.textSize = lineH * 0.8f
+        val w = paint.measureText(s)
+        if (w > p.box.w) paint.textSize *= (p.box.w / w).toFloat()
+        val fm = paint.fontMetrics
+        val baseline = (p.box.y + p.box.h / 2).toFloat() - (fm.ascent + fm.descent) / 2
+        val x = when (z.align) {
+            "center" -> { paint.textAlign = Paint.Align.CENTER; (p.box.x + p.box.w / 2).toFloat() }
+            "right" -> { paint.textAlign = Paint.Align.RIGHT; p.box.right.toFloat() }
+            else -> p.box.x.toFloat()
+        }
+        c.drawText(s, x, baseline, paint)
+    }
+}

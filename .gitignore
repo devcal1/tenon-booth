@@ -24,3 +24,6 @@ apps/print-agent/spike/out/
 
 # Mockup photos (AI-generated, local only)
 review/**/photos/
+
+# Screen and print renders for review pages (may contain the AI mockup photos)
+review/**/shots/
