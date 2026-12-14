@@ -137,6 +137,7 @@ class BoothController(
                     alert("print error: ${t.message}", e.session.id)
                     0
                 }
+                if (printed < e.sheets) hw.printer.lastProblem?.let { alert("printer: $it ($printed of ${e.sheets} printed)", e.session.id) }
                 send(if (printed >= e.sheets) Event.PrintDone else Event.PrintFailed(printed))
             }
 

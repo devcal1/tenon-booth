@@ -27,3 +27,7 @@ review/**/photos/
 
 # Screen and print renders for review pages (may contain the AI mockup photos)
 review/**/shots/
+
+# Python
+__pycache__/
+*.pyc

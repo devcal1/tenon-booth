@@ -47,6 +47,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.CancellationException
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import kotlinx.coroutines.launch
 import au.tenon.booth.kiosk.KioskStatus
 import kotlinx.coroutines.delay
@@ -193,6 +195,10 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
                     if (newPin == Settings.DEFAULT_PIN) "Pick something other than the default." else "Use 4 to 8 digits.",
                     style = body(18, Th.bad),
                 )
+                Section("Printer")
+                Toggle("Use the print agent (off = fake printer)", s.usePrintAgent) { s = s.copy(usePrintAgent = it) }
+                Field("Print agent address (e.g. http://192.168.1.50:8631)", s.printAgentUrl) { s = s.copy(printAgentUrl = it.trim()) }
+                Field("Print agent token", s.printAgentToken, secret = true) { s = s.copy(printAgentToken = it.trim()) }
                 Section("Fake hardware (until the real parts are connected)")
                 Toggle("Card is declined", s.fakeDecline) { s = s.copy(fakeDecline = it) }
                 Toggle("Camera fails", s.fakeCameraFail) { s = s.copy(fakeCameraFail = it) }
@@ -298,10 +304,11 @@ private fun Toggle(label: String, on: Boolean, set: (Boolean) -> Unit) = Row(
 }
 
 @Composable
-private fun Field(label: String, value: String, set: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun Field(label: String, value: String, secret: Boolean = false, set: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(label, style = body(17, Th.mut))
     BasicTextField(
         value, set, singleLine = true, textStyle = body(24, Th.fg), cursorBrush = SolidColor(Th.acc),
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Th.surf).padding(14.dp),
     )
 }

@@ -33,6 +33,11 @@ data class Settings(
     val exposureSteps: Int = 0,
     val lockAeAwb: Boolean = false,
     val mirrorPrints: Boolean = false,
+    // Printer: the print agent on the cabinet's print box (apps/print-agent). Off = the fake printer.
+    val usePrintAgent: Boolean = false,
+    /** e.g. http://192.168.1.50:8631 */
+    val printAgentUrl: String = "",
+    val printAgentToken: String = "",
     // Fake hardware switches, for trying the error screens before the real parts exist.
     val fakeDecline: Boolean = false,
     val fakeCameraFail: Boolean = false,

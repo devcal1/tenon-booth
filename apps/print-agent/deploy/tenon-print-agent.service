@@ -1,0 +1,19 @@
+[Unit]
+Description=Tenon print agent (QW410 via CUPS)
+After=network-online.target cups.service
+Wants=network-online.target cups.service
+
+[Service]
+# Root because the Gutenprint backend is called directly for status (USB access); everything else is locked down.
+ExecStart=/usr/bin/python3 -m printagent --config /etc/tenon/print-agent.json
+WorkingDirectory=/opt/tenon-print-agent
+Restart=always
+RestartSec=3
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tenon-print-agent /var/spool/cups /run/cups
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -19,7 +19,9 @@ import au.tenon.booth.hw.FakeCamera
 import au.tenon.booth.hw.FakeLights
 import au.tenon.booth.hw.FakePayment
 import au.tenon.booth.hw.FakePrinter
+import au.tenon.booth.hw.AgentPrinter
 import au.tenon.booth.hw.Hardware
+import au.tenon.booth.hw.Printer
 import au.tenon.booth.hw.PrinterHealth
 import au.tenon.booth.print.AndroidComposer
 import au.tenon.booth.print.loadTemplate
@@ -49,7 +51,7 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
     private lateinit var composer: AndroidComposer
     private lateinit var printMode: (Session) -> String
     private var payment = FakePayment()
-    private var printer = FakePrinter()
+    private var printer: Printer = FakePrinter()
     private val lights = FakeLights()
 
     private val _controller = MutableStateFlow(build())
@@ -66,7 +68,8 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
         val s = _settings.value
         val fast = s.fastDemo
         payment = FakePayment(decline = s.fakeDecline, millis = if (fast) 1_500 else 3_000)
-        printer = FakePrinter(
+        printer = if (s.usePrintAgent && s.printAgentUrl.isNotBlank()) AgentPrinter(s.printAgentUrl, s.printAgentToken)
+        else FakePrinter(
             health = if (s.fakePrinterDown) PrinterHealth.OutOfMedia else PrinterHealth.Ready,
             stopAfter = s.fakeMediaRunsOutAfter.takeIf { it >= 0 },
             millisPerSheet = if (fast) 6_000 else 25_000,
@@ -130,7 +133,7 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
         return try {
             val sheet = composer.compose(session) ?: return "Nothing to print for ${product.name}."
             val n = printer.print(sheet, printMode(session), 1)
-            if (n >= 1) "Test print sent (${printMode(session)})." else "The printer stopped: ${printer.health()}."
+            if (n >= 1) "Test print done (${printMode(session)})." else "The printer stopped: ${printer.lastProblem ?: printer.health()}."
         } finally {
             store.dir(id).deleteRecursively()
         }

@@ -7,7 +7,7 @@ import java.io.File
  * and on the tablet before the real parts are wired up:
  *   camera  -> CameraX front camera (Stage 2, needs the tablet)
  *   payment -> card reader (Stage 5; provider still to be chosen)
- *   printer -> print agent on the Pi (Stage 3)
+ *   printer -> print agent on the Pi (AgentPrinter, Stage 3)
  *   lights  -> cabinet LEDs (hook only for now)
  */
 
@@ -37,6 +37,9 @@ interface Printer {
      */
     suspend fun print(sheet: File, printMode: String, copies: Int): Int
     suspend fun health(): PrinterHealth
+
+    /** Why the last print stopped short (out of paper, door open, agent unreachable), if known. */
+    val lastProblem: String? get() = null
 }
 
 interface Lights {

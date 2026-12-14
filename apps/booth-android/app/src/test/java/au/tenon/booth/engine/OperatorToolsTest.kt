@@ -39,7 +39,7 @@ class OperatorToolsTest {
 
         // The fake printer takes 6 s a sheet in fast demo mode.
         val msg = vm.testPrint(Product.TwinCards)
-        assertEquals("Test print sent (4x6-div2).", msg)
+        assertEquals("Test print done (4x6-div2).", msg)
         val left = File(app.filesDir, "sessions").listFiles().orEmpty().filter { it.name.startsWith("test-") }
         assertTrue(left.isEmpty(), "test session files left behind: ${left.map { d -> d.list()?.toList() }}")
     }
