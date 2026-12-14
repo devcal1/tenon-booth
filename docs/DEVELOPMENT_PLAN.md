@@ -99,6 +99,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 **Goal:** booths become managed, connected devices.
 - Data model: organisations/venues → booths → events → sessions → photos; templates, pricing and promo codes.
 - Device enrolment and auth (per-booth credentials, revocable).
+- Every booth has a short name set by the owner (e.g. "Booth 2 · Holey Moley Sydney") plus a fixed ID, so several booths are told apart everywhere: portal, owner app, alerts and reports. The name is editable and follows the booth between venues; history stays with the ID. The booth's operator menu shows it.
 - Config/template sync to booths, offline-first with eventual consistency.
 - Photo upload pipeline (background, resumable) + storage retention policy.
 - Telemetry: heartbeat, printer status, media level, app version, crash reports.
@@ -133,16 +134,18 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 
 ### Stage 6A: Owner phone app 🎨
 **Goal:** the owner knows what every booth is doing from their phone, without opening the portal.
+Built for several booths: every notification, warning, gallery item and stat carries the booth's name (from Stage 4).
 Needs Stage 3 (media count) and Stage 4 (sessions, photos and telemetry in the cloud). Uses the same API as the portal.
 - 🎨 Fable subagent: app look and notification style, matched to the booth brand and the portal.
-- **Booth used:** a push notification per session (booth, product, look, price), with options for a digest instead (hourly/daily) and quiet hours.
-- **Paper likely low:** forecast from media remaining and the recent print rate per booth ("about 40 prints left, likely out by Saturday 9 pm"). Warn when it's under a threshold or forecast to run out before the next restock window. Also: printer fault, ribbon/media out, booth offline.
+- **Booths list (home screen):** one row per booth with its name, venue, online/offline, paper left and forecast, last session and today's count. Tap a booth for its own gallery, stats and alerts.
+- **Booth used:** a push notification per session, titled with the booth's name ("Booth 2 · Holey Moley: Twin Cards, Neon look, $5"), grouped per booth on the phone. Digest (hourly/daily) and quiet hours, with notifications on or off per booth.
+- **Paper likely low:** per booth, named in the warning, forecast from its media remaining and its own recent print rate ("about 40 prints left, likely out by Saturday 9 pm"). Warn when it's under a threshold or forecast to run out before the next restock window. Also: printer fault, ribbon/media out, booth offline.
 - **Gallery (bonus):** browse past sessions per booth and event (thumbnails, print sheet, look used), open the guest gallery link, share or delete a session.
-- **Usage stats (bonus):** sessions per day/hour and by weekday, busiest times, product mix, which looks and templates guests pick, retake rate, extra copies, takings, failed prints. Filter by booth, venue and date range.
+- **Usage stats (bonus):** sessions per day/hour and by weekday, busiest times, product mix, which looks and templates guests pick, retake rate, extra copies, takings, failed prints. Filter by booth, venue and date range, and compare booths side by side.
 - Sign-in as an owner account (same roles as the portal), sessions kept on the phone, works with a weak signal.
 - Push delivery choice at the start of the stage: Firebase Cloud Messaging (most reliable on Android) or a self-hosted push service on our server. Recorded in `docs/DECISIONS.md`.
 - Install as a signed APK (sideloaded) for now; Play Store only if venue owners get the app too.
-- **Gate:** your phone gets a notification within a minute of a real session, a low-paper warning from a test booth, and shows the gallery and stats for a week of test data.
+- **Gate:** with at least two booths (one can be simulated), your phone gets a correctly named notification within a minute of a real session and a named low-paper warning from a test booth, and shows the booths list, gallery and stats per booth for a week of test data.
 
 ⟲ **/clear**
 
