@@ -1,0 +1,6 @@
+DEBUG: Multi-Call Dye-sublimation CUPS Backend version 0.123G
+DEBUG: Copyright 2007-2021 Solomon Peachy
+DEBUG: This free software comes with ABSOLUTELY NO WARRANTY! 
+DEBUG: Licensed under the GNU GPL.  Run with '-G' for more details.
+DEBUG: 
+ERROR: Insufficient arguments

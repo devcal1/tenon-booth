@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from printagent.status import page_size, parse
 
@@ -9,7 +10,23 @@ INFO: Native Prints Available on New Media: 150
 """
 
 
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
 class StatusTest(unittest.TestCase):
+    def test_real_qw410_idle(self):
+        # Captured from the QW410 (gutenprint 5.3 backend 0.123G, dnpds40 0.145), 2026-12-15.
+        s = parse((FIXTURES / "qw410-idle.txt").read_text())
+        self.assertEqual(("ready", 0, "Idle"), (s.state, s.code, s.text))
+        self.assertEqual("4x6 (PC)", s.media_type)
+        self.assertEqual(4.0, s.media_width)
+        self.assertEqual((143, 150), (s.remaining, s.capacity))
+        self.assertFalse(s.low)
+
+    def test_backend_in_cups_mode_is_offline(self):
+        # What the backend says when DEVICE_URI is set: it wants CUPS job arguments.
+        self.assertEqual("offline", parse((FIXTURES / "qw410-cups-mode.txt").read_text()).state)
+
     def test_idle_with_media(self):
         s = parse(IDLE)
         self.assertEqual("ready", s.state)

@@ -2,6 +2,7 @@ import os
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 from printagent.jobs import JobQueue
 from printagent.printer import CupsPrinter, FakePrinter
@@ -116,6 +117,65 @@ class CupsPrinterTest(unittest.TestCase):
         r = p.print_sheet("/tmp/x.png", "w288h432")
         self.assertTrue(r.printed, r.error)
         self.assertEqual(149, remaining[0])
+
+    def test_status_runs_backend_standalone(self):
+        p = CupsPrinter()
+        seen = {}
+
+        def run(args, env=None, timeout=30):
+            if args[:2] == ["lpstat", "-v"]:
+                return "device for qw410: gutenprint53+usb://dnp-qw410/QW4C65033102\n"
+            seen.update(env or {})
+            return "INFO: Printer Status: Idle (0)\n"
+
+        p._run = run
+        with unittest.mock.patch.dict("os.environ", {"DEVICE_URI": "usb://leftover"}):
+            self.assertEqual("ready", p.status().state)
+        self.assertNotIn("DEVICE_URI", seen)
+        self.assertEqual("dnpds40", seen["BACKEND"])
+
+    def test_brief_offline_after_cups_is_tolerated(self):
+        p = CupsPrinter(poll=0, offline_grace=5)
+        answers = iter(["150", None, None, "149"])
+
+        def run(args, env=None, timeout=30):
+            if args[:2] == ["lpstat", "-v"]:
+                return "device for qw410: gutenprint53+usb://dnp-qw410/QW4C65033102\n"
+            if args[0] == "lp":
+                return "request id is qw410-3 (1 file(s))\n"
+            if args[:2] == ["lpstat", "-o"]:
+                return ""
+            n = next(answers)
+            return "" if n is None else f"INFO: Printer Status: Idle (0)\nINFO: Native Prints Remaining on Media: {n}\n"
+
+        p._run = run
+        self.assertTrue(p.print_sheet("/tmp/x.png", "w288h432").printed)
+
+    def test_lasting_offline_fails_the_sheet(self):
+        p = CupsPrinter(poll=0, offline_grace=0)
+
+        def run(args, env=None, timeout=30):
+            if args[:2] == ["lpstat", "-v"]:
+                return "device for qw410: gutenprint53+usb://dnp-qw410/QW4C65033102\n"
+            if args[0] == "lp":
+                return "request id is qw410-4 (1 file(s))\n"
+            if args[:2] == ["lpstat", "-o"]:
+                return ""
+            return "INFO: Printer Status: Idle (0)\nINFO: Native Prints Remaining on Media: 150\n" if not run.sent else ""
+
+        run.sent = False
+        orig = run
+
+        def wrapped(args, env=None, timeout=30):
+            out = orig(args, env, timeout)
+            if args[0] == "lp":
+                run.sent = True
+            return out
+
+        p._run = wrapped
+        r = p.print_sheet("/tmp/x.png", "w288h432")
+        self.assertFalse(r.printed)
+        self.assertEqual("offline", r.error)
 
     def test_lp_refusal(self):
         p = CupsPrinter(poll=0)

@@ -35,12 +35,14 @@ class CupsPrinter(Printer):
     """
 
     def __init__(self, queue: str = "qw410", backend: str = "/usr/lib/cups/backend/gutenprint53+usb",
-                 low_at: int = 20, sheet_timeout: float = 120.0, poll: float = 1.0, lp_options: list[str] | None = None):
+                 low_at: int = 20, sheet_timeout: float = 120.0, poll: float = 1.0, lp_options: list[str] | None = None,
+                 offline_grace: float = 10.0):
         self.queue = queue
         self.backend = backend
         self.low_at = low_at
         self.sheet_timeout = sheet_timeout
         self.poll = poll
+        self.offline_grace = offline_grace
         self.lp_options = lp_options if lp_options is not None else ["-o", "StpLaminate=Glossy", "-o", "StpDeCurl=True"]
 
     def _run(self, args: list[str], env: dict | None = None, timeout: float = 30) -> str:
@@ -54,10 +56,12 @@ class CupsPrinter(Printer):
         return parts[-1] if parts and "://" in parts[-1] else None
 
     def status(self) -> PrinterStatus:
-        uri = self._device_uri()
-        if not uri:
+        if not self._device_uri():
             return parse("", self.low_at)
-        env = dict(os.environ, DEVICE_URI=uri, BACKEND="dnpds40")
+        # Standalone mode: with DEVICE_URI set the backend expects CUPS's job arguments and refuses -s.
+        # It finds the printer by USB ID (one QW410 per agent).
+        env = {k: v for k, v in os.environ.items() if k != "DEVICE_URI"}
+        env["BACKEND"] = "dnpds40"
         try:
             return parse(self._run([self.backend, "-s"], env=env), self.low_at)
         except (subprocess.TimeoutExpired, OSError):
@@ -82,11 +86,19 @@ class CupsPrinter(Printer):
                 return SheetResult(False, "timed out waiting for the printer")
             time.sleep(self.poll)
         # CUPS is done sending; wait for the printer to finish the sheet (media counter drops).
+        # A brief "offline" is normal while CUPS lets go of the USB device, so only a lasting one counts.
+        offline_since = None
         while time.monotonic() < deadline:
             now = self.status()
             if before.remaining is not None and now.remaining is not None and now.remaining < before.remaining:
                 return SheetResult(True)
-            if now.state in ("needs_staff", "fault", "offline"):
+            if now.state == "offline":
+                offline_since = offline_since or time.monotonic()
+                if time.monotonic() - offline_since >= self.offline_grace:
+                    return SheetResult(False, now.problem or now.text)
+            else:
+                offline_since = None
+            if now.state in ("needs_staff", "fault"):
                 return SheetResult(False, now.problem or now.text)
             if before.remaining is None and now.state == "ready":
                 return SheetResult(True)  # can't count; trust a clean finish

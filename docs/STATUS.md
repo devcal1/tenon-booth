@@ -1,69 +1,140 @@
-# Status
-
-**Current stage:** Stage 2 in progress (booth app core); Stage 3 print agent started early while the tablet is away. Device-independent part done 2026-12-14; kiosk and CameraX code written 2026-12-15, untested on the tablet.
-
-## Stage 2 progress
-Built without the tablet (owner's choice); review page `review/stage2/index.html` shows the real app screens and print sheets (images in `review/stage2/shots/`, local only, made by the screenshot tests).
-- **Project:** `apps/booth-android` (`:core` plain Kotlin, `:app` Android). See its README.
-- **Guest flow:** pure state machine per `docs/PRODUCT_SPEC.md`, all timeouts, error paths and refunds; `BoothController` runs it with fake camera/card reader/printer behind real interfaces.
-- **Print:** template JSON (Doorway, Gallery) from the Stage 1 zone specs, 300 dpi renderer, real QR codes (ZXing), the five prototype looks as colour matrices.
-- **Storage:** Room session records saved before capture; power-cut recovery finishes the oldest open session (resumes at Get Ready for the next missing pose if capture was incomplete).
-- **UI:** all Big Mirror screens on a 1280x800 design canvas, operator menu (5 taps top-left, PIN).
-- **Kiosk (code only, 2026-12-15):** `kiosk/Kiosk.kt` ports the spike's lockdown (Device Owner + Lock Task, HOME alias, boot receiver, no status bar/keyguard, stay on while powered). Kiosk turns on by itself when the booth is Device Owner; staff can leave it, enter it again or remove Device Owner from the operator menu. As owner the booth grants itself the camera. Provisioning steps are in the app README.
-- **Camera (code only, 2026-12-15):** `hw/CameraXCamera.kt` uses the front camera at its highest resolution. The live mirror is a PreviewView in TextureView mode, so the "eyes up" dimming works. Stills are turned upright for either landscape way up and can be flipped to match the mirror, with an 8 s timeout that goes to the camera-failed screen. Operator menu settings: tablet or fake camera, brightness (exposure steps), lock exposure and white balance (locks 1.5 s after the camera starts), and mirror prints (off by default).
-- **Operator tools (2026-12-15):** Staff PIN change (4–8 digits, not 2580) with a red warning while the default is in use; test photo (shows size and capture time, for tuning under the cabinet light); test print of Twin Cards or Postcard from the last test photo, not saved as a session.
-- **Tests:** 80 (flow, templates, renderer pixel/QR checks, still orientation, PIN rules, test print, Room, whole-booth engine on virtual time, 22 screenshots).
-- **Mockup photos:** 15 of the Stage 1 set plus audience group D (d1–d3) approved; d4, F and G queued for Gemini after its daily limit (E not wanted). Prompts and approval log in `review/stage1/photo-prompts.md`.
-
-### Still to do in Stage 2
-- On the tablet: remove the spike app as Device Owner, provision the booth (README steps), check kiosk enter/leave/reboot.
-- On the tablet: check the live mirror (orientation, crop, eyes-up dimming), still orientation both ways up, capture time; lit camera test with locked AE/AWB; tune the five looks on real photos.
-- Check Big Mirror on the tablet (legibility at 1 m, tap reach, eyes-up blackout).
-- Move the operator PIN to cloud config (Stage 4). It can be changed in the menu now; the default still has to be changed at provisioning.
-- Bundled print-licensed fonts; real gallery domain (Stage 7).
-
-## Stage 3 progress (started early, 2026-12-15)
-- **Print agent** `apps/print-agent` (Python 3 stdlib): HTTP API with token, SQLite job queue that survives restarts, one sheet at a time, a sheet counts when the QW410 media counter drops, idempotent job ids, status parsed to ready/busy/needs_staff/fault/offline with problem codes, media width checked against the print mode, low-media flag. Fake printer mode with fault injection. systemd unit + install script. 27 tests, also run in WSL.
-- **Booth app:** `AgentPrinter` (upload with retry on the same job id, poll to the end, returns sheets printed, reason in the operator alerts), printer settings in the operator menu. 85 booth tests.
-- **Not yet tested with the printer** (it wasn't attached): status parsing against real output, a real print through the agent, media counter timing.
-
-### Still to do in Stage 3
-- Attach the QW410, run `deploy/install.sh` in WSL, check status parsing and print Twin Cards and Postcard through the agent (edge crop, cut position, colours, QR scan).
-- Tablet → agent over the LAN (WSL mirrored networking + firewall rule, later the Pi).
-- Low-media and fault alerts on the booth (status `low`), soak test (200+ prints, power cut, unplug/replug), repeat on the Pi 5.
-
-## Stage 1 results
-All approved by the owner; details in `docs/DECISIONS.md` and `docs/PRODUCT_SPEC.md`. Review pages in `review/stage1/` (open in Chrome).
-- **Brand: Scooch** (loud, playful; Night/Lime/Hot pink). Venue-led theming, small "by Scooch" mark, white-label option. Desk name check in `docs/brand/name-check-scooch.md`; formal trade mark search before launch. "Tenon" stays the internal project name. (`brand.html`)
-- **Print format: Twin Cards** (4x6 cut div2 → two 4x3 cards, 3 poses each) as base; **Postcard** (uncut 4x6, 4 poses) and **Digital only** as products chosen up front; extra copies on review. (`index.html`)
-- **v1 scope:** 3–5 filters, flipbook GIF in gallery, one retake per pose, venue frame only (no digital props). Out: AI backgrounds, guestbook, boomerang.
-- **Guest flow:** pay before posing; Ready! button (4 s countdown, auto after 30 s); review auto-prints at 45 s; no back after payment; error paths defined. (`flow.html`)
-- **Screens: C · Big Mirror** clickable prototype, defaults approved. (`screens.html`)
-- **Print templates: Doorway** (default) + **Gallery** (quiet), Twin Card + Postcard each, zone specs at 300 dpi, 1200x1800 PNG export. (`templates.html`)
-
-## Carried forward from Stage 1
-- Realistic mockup photos: owner generates from `review/stage1/photo-prompts.md` into `review/stage1/photos/` (gitignored); the pages pick them up.
-- Stage 2: check Big Mirror on the real tablet (legibility at 1 m, tap reach, "eyes up" blackout); design and tune the 3–5 filters for the front camera; real QR codes.
-- Stage 3: test print Doorway/Gallery sheets: measure edge crop and cut position (confirm 0.1" bleed / 0.15" safe), dye-sub colour of lime/cyan/pink, 0.7" QR scan.
-
-## Stage 0 results
-- **Printer (Option A approved):** QW410 prints end to end through CUPS + Gutenprint 5.3.4 (run in WSL with usbipd as a Pi stand-in). ~25 s per 4x6, cuts land on the lines, colour good, edges crop (templates need bleed), full status/media/error readout. Loaded media is 4"-wide 4x6. See `docs/spikes/printer.md`.
-- **Cutter constraint:** cuts only across the roll, so no 2x6 strip pair. Base print format to be decided at the start of Stage 1.
-- **Option B (direct USB from tablet):** assessed, parked. Needs a charge-while-hosting test with an OTG + PD adapter. See `docs/spikes/printer-direct-usb.md`.
-- **Tablet:** PRITOM M10_R04, Rockchip RK3562, 3.1 GB RAM, 1280x800, no NFC, Play services present.
-- **Camera (decided):** tablet front camera, 1600x1200. Poor in room light; plan is cabinet lighting + locked AE/AWB + tone curve, multi-frame layouts. See `docs/spikes/camera.md`.
-- **Kiosk:** passes. Boot-to-kiosk in ~52 s with screen lock = None; exit path fixed. See `docs/spikes/kiosk.md`.
-- **Server (decided):** own hardware, TypeScript (Fastify + Next.js) + PostgreSQL + MinIO/local photos in Docker Compose, tunnel, off-site backups, UPS.
-- **Payments:** deferred to before Stage 5. Research in `docs/spikes/payments-research.md`.
-- Code: `apps/print-agent/spike/` (test charts, `qw410.sh`), `apps/booth-android/spike/` (camera + kiosk spike app).
-
-## Carried forward from Stage 0
-- Buy a Pi 5 (`docs/spikes/pi5-purchase-au.md`) and repeat the printer spike on it before Stage 3.
-- Lit camera test (cabinet-style LED, locked AE/AWB, printed 3-frame 4x6) early in Stage 2.
-- Spike app is still Device Owner on the tablet: remove it (admin panel → Remove Device Owner) before the real booth app is provisioned.
-- Payments decision before Stage 5 (Stripe UX700 preview application if going Stripe).
-- Dev PC printer setup: keep WSL running (`wsl -d Ubuntu-24.04 -- sleep infinity`) and `usbipd attach --wsl --busid 1-1` after printer resets.
-
-## Next (Stage 2, continued)
-Start with: "Read CLAUDE.md, docs/DEVELOPMENT_PLAN.md and docs/STATUS.md, then continue Stage 2."
-First: connect the tablet, remove the spike app as Device Owner, provision the booth app (apps/booth-android/README.md), then test kiosk and camera and do the lit camera test.
+# Status
+
+
+
+**Current stage:** Stage 2 in progress (booth app core); Stage 3 print agent started early while the tablet is away. Device-independent part done 2026-12-14; kiosk and CameraX code written 2026-12-15, untested on the tablet.
+
+
+
+## Stage 2 progress
+
+Built without the tablet (owner's choice); review page `review/stage2/index.html` shows the real app screens and print sheets (images in `review/stage2/shots/`, local only, made by the screenshot tests).
+
+- **Project:** `apps/booth-android` (`:core` plain Kotlin, `:app` Android). See its README.
+
+- **Guest flow:** pure state machine per `docs/PRODUCT_SPEC.md`, all timeouts, error paths and refunds; `BoothController` runs it with fake camera/card reader/printer behind real interfaces.
+
+- **Print:** template JSON (Doorway, Gallery) from the Stage 1 zone specs, 300 dpi renderer, real QR codes (ZXing), the five prototype looks as colour matrices.
+
+- **Storage:** Room session records saved before capture; power-cut recovery finishes the oldest open session (resumes at Get Ready for the next missing pose if capture was incomplete).
+
+- **UI:** all Big Mirror screens on a 1280x800 design canvas, operator menu (5 taps top-left, PIN).
+
+- **Kiosk (code only, 2026-12-15):** `kiosk/Kiosk.kt` ports the spike's lockdown (Device Owner + Lock Task, HOME alias, boot receiver, no status bar/keyguard, stay on while powered). Kiosk turns on by itself when the booth is Device Owner; staff can leave it, enter it again or remove Device Owner from the operator menu. As owner the booth grants itself the camera. Provisioning steps are in the app README.
+
+- **Camera (code only, 2026-12-15):** `hw/CameraXCamera.kt` uses the front camera at its highest resolution. The live mirror is a PreviewView in TextureView mode, so the "eyes up" dimming works. Stills are turned upright for either landscape way up and can be flipped to match the mirror, with an 8 s timeout that goes to the camera-failed screen. Operator menu settings: tablet or fake camera, brightness (exposure steps), lock exposure and white balance (locks 1.5 s after the camera starts), and mirror prints (off by default).
+
+- **Operator tools (2026-12-15):** Staff PIN change (4–8 digits, not 2580) with a red warning while the default is in use; test photo (shows size and capture time, for tuning under the cabinet light); test print of Twin Cards or Postcard from the last test photo, not saved as a session.
+
+- **Tests:** 80 (flow, templates, renderer pixel/QR checks, still orientation, PIN rules, test print, Room, whole-booth engine on virtual time, 22 screenshots).
+
+- **Mockup photos:** 15 of the Stage 1 set plus audience group D (d1–d3) approved; d4, F and G queued for Gemini after its daily limit (E not wanted). Prompts and approval log in `review/stage1/photo-prompts.md`.
+
+
+
+### Still to do in Stage 2
+
+- On the tablet: remove the spike app as Device Owner, provision the booth (README steps), check kiosk enter/leave/reboot.
+
+- On the tablet: check the live mirror (orientation, crop, eyes-up dimming), still orientation both ways up, capture time; lit camera test with locked AE/AWB; tune the five looks on real photos.
+
+- Check Big Mirror on the tablet (legibility at 1 m, tap reach, eyes-up blackout).
+
+- Move the operator PIN to cloud config (Stage 4). It can be changed in the menu now; the default still has to be changed at provisioning.
+
+- Bundled print-licensed fonts; real gallery domain (Stage 7).
+
+
+
+## Stage 3 progress (started early, 2026-12-15)
+
+- **Print agent** `apps/print-agent` (Python 3 stdlib): HTTP API with token, SQLite job queue that survives restarts, one sheet at a time, a sheet counts when the QW410 media counter drops, idempotent job ids, status parsed to ready/busy/needs_staff/fault/offline with problem codes, media width checked against the print mode, low-media flag. Fake printer mode with fault injection. systemd unit + install script. 32 tests, also run in WSL.
+
+- **Booth app:** `AgentPrinter` (upload with retry on the same job id, poll to the end, returns sheets printed, reason in the operator alerts), printer settings in the operator menu. 85 booth tests.
+
+- **Tested with the QW410 (WSL, 2026-12-15):** status read correctly (Idle, 4x6 media, 143/150 left; real output kept in `tests/fixtures`). Twin Cards x1 printed and counted in 33 s; Postcard x2 printed and counted one by one (~30 s a sheet), counter 143 → 140. Fixed a bug found doing this: the status call set `DEVICE_URI`, which puts the backend in CUPS mode so it refused `-s` (the agent would always have said offline). A short "offline" right after CUPS finishes is now tolerated (10 s).
+- **Physical check of those three sheets still needed from the owner:** edge crop, cut position on Twin Cards, colours, QR scan.
+
+
+
+### Still to do in Stage 3
+
+- Owner checks the test sheets (above). Run `deploy/install.sh` itself (the test ran the agent by hand).
+- Throughput: one sheet at a time costs ~5 s a sheet over the Stage 0 figure; fine for now, revisit if queues build.
+
+- Tablet → agent over the LAN (WSL mirrored networking + firewall rule, later the Pi).
+
+- Low-media and fault alerts on the booth (status `low`), soak test (200+ prints, power cut, unplug/replug), repeat on the Pi 5.
+
+
+
+## Stage 1 results
+
+All approved by the owner; details in `docs/DECISIONS.md` and `docs/PRODUCT_SPEC.md`. Review pages in `review/stage1/` (open in Chrome).
+
+- **Brand: Scooch** (loud, playful; Night/Lime/Hot pink). Venue-led theming, small "by Scooch" mark, white-label option. Desk name check in `docs/brand/name-check-scooch.md`; formal trade mark search before launch. "Tenon" stays the internal project name. (`brand.html`)
+
+- **Print format: Twin Cards** (4x6 cut div2 → two 4x3 cards, 3 poses each) as base; **Postcard** (uncut 4x6, 4 poses) and **Digital only** as products chosen up front; extra copies on review. (`index.html`)
+
+- **v1 scope:** 3–5 filters, flipbook GIF in gallery, one retake per pose, venue frame only (no digital props). Out: AI backgrounds, guestbook, boomerang.
+
+- **Guest flow:** pay before posing; Ready! button (4 s countdown, auto after 30 s); review auto-prints at 45 s; no back after payment; error paths defined. (`flow.html`)
+
+- **Screens: C · Big Mirror** clickable prototype, defaults approved. (`screens.html`)
+
+- **Print templates: Doorway** (default) + **Gallery** (quiet), Twin Card + Postcard each, zone specs at 300 dpi, 1200x1800 PNG export. (`templates.html`)
+
+
+
+## Carried forward from Stage 1
+
+- Realistic mockup photos: owner generates from `review/stage1/photo-prompts.md` into `review/stage1/photos/` (gitignored); the pages pick them up.
+
+- Stage 2: check Big Mirror on the real tablet (legibility at 1 m, tap reach, "eyes up" blackout); design and tune the 3–5 filters for the front camera; real QR codes.
+
+- Stage 3: test print Doorway/Gallery sheets: measure edge crop and cut position (confirm 0.1" bleed / 0.15" safe), dye-sub colour of lime/cyan/pink, 0.7" QR scan.
+
+
+
+## Stage 0 results
+
+- **Printer (Option A approved):** QW410 prints end to end through CUPS + Gutenprint 5.3.4 (run in WSL with usbipd as a Pi stand-in). ~25 s per 4x6, cuts land on the lines, colour good, edges crop (templates need bleed), full status/media/error readout. Loaded media is 4"-wide 4x6. See `docs/spikes/printer.md`.
+
+- **Cutter constraint:** cuts only across the roll, so no 2x6 strip pair. Base print format to be decided at the start of Stage 1.
+
+- **Option B (direct USB from tablet):** assessed, parked. Needs a charge-while-hosting test with an OTG + PD adapter. See `docs/spikes/printer-direct-usb.md`.
+
+- **Tablet:** PRITOM M10_R04, Rockchip RK3562, 3.1 GB RAM, 1280x800, no NFC, Play services present.
+
+- **Camera (decided):** tablet front camera, 1600x1200. Poor in room light; plan is cabinet lighting + locked AE/AWB + tone curve, multi-frame layouts. See `docs/spikes/camera.md`.
+
+- **Kiosk:** passes. Boot-to-kiosk in ~52 s with screen lock = None; exit path fixed. See `docs/spikes/kiosk.md`.
+
+- **Server (decided):** own hardware, TypeScript (Fastify + Next.js) + PostgreSQL + MinIO/local photos in Docker Compose, tunnel, off-site backups, UPS.
+
+- **Payments:** deferred to before Stage 5. Research in `docs/spikes/payments-research.md`.
+
+- Code: `apps/print-agent/spike/` (test charts, `qw410.sh`), `apps/booth-android/spike/` (camera + kiosk spike app).
+
+
+
+## Carried forward from Stage 0
+
+- Buy a Pi 5 (`docs/spikes/pi5-purchase-au.md`) and repeat the printer spike on it before Stage 3.
+
+- Lit camera test (cabinet-style LED, locked AE/AWB, printed 3-frame 4x6) early in Stage 2.
+
+- Spike app is still Device Owner on the tablet: remove it (admin panel → Remove Device Owner) before the real booth app is provisioned.
+
+- Payments decision before Stage 5 (Stripe UX700 preview application if going Stripe).
+
+- Dev PC printer setup: keep WSL running (`wsl -d Ubuntu-24.04 -- sleep infinity`) and `usbipd attach --wsl --busid 1-2` after printer resets (bus ID moved from 1-1; check `usbipd list`).
+
+
+
+## Next (Stage 2, continued)
+
+Start with: "Read CLAUDE.md, docs/DEVELOPMENT_PLAN.md and docs/STATUS.md, then continue Stage 2."
+
+First: connect the tablet, remove the spike app as Device Owner, provision the booth app (apps/booth-android/README.md), then test kiosk and camera and do the lit camera test.
+

@@ -1,0 +1,26 @@
+DEBUG: Multi-Call Dye-sublimation CUPS Backend version 0.123G
+DEBUG: Copyright 2007-2021 Solomon Peachy
+DEBUG: This free software comes with ABSOLUTELY NO WARRANTY! 
+DEBUG: Licensed under the GNU GPL.  Run with '-G' for more details.
+DEBUG: 
+STATE: +connecting-to-device
+STATE: +org.gutenprint.searching-for-device
+DEBUG: Probing VID: 1452 PID: 9201
+STATE: -org.gutenprint.searching-for-device
+STATE: -offline-report
+STATE: -connecting-to-device
+DEBUG: Initializing 'DNP DS-series / Citizen C-series' backend (version 0.145)
+PPD: StpUsbBackend="dnpds40"
+PPD: StpUsbVid=1452
+PPD: StpUsbPid=9201
+PPD: StpUsbBus=001
+PPD: StpUsbPort=001
+INFO: Printer Status: Idle (0)
+INFO: Prints remaining in job: 0
+INFO: Free Buffers: 2
+INFO: Media Type: 4x6 (PC)
+INFO: Media Subtype: SD
+INFO: Native Prints Available on New Media: 150
+INFO: Native Prints Remaining on Media: 143
+INFO: Half-Size Prints Remaining on Media: 143
+STATE: -connecting-to-device
