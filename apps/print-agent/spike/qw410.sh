@@ -3,7 +3,8 @@
 #   qw410.sh setup            create the CUPS queue on the USB-attached QW410
 #   qw410.sh status           printer status + media remaining (Gutenprint dyesub backend)
 #   qw410.sh print <png> <size> [extra lp -o options]
-#       size: 4.5x8 4.5x8-div2 4.5x8-div4 4.5x6 4.5x6-div2 4.5x6-div3
+#       size: 4.5x8 4.5x8-div2 4.5x8-div4 4.5x6 4.5x6-div2 4.5x6-div3 (4.5" media)
+#             4x8 4x8-div2 4x8-div4 4x6 4x6-div2 4x6-div3 (4" media)
 set -euo pipefail
 
 QUEUE=qw410
@@ -14,6 +15,8 @@ pagesize() {
   case "$1" in
     4.5x8) echo w324h576 ;;      4.5x8-div2) echo w324h576-div2 ;;  4.5x8-div4) echo w324h576-div4 ;;
     4.5x6) echo w324h432 ;;      4.5x6-div2) echo w324h432-div2 ;;  4.5x6-div3) echo w324h432-div3 ;;
+    4x8) echo w288h576 ;;        4x8-div2) echo w288h576-div2 ;;    4x8-div4) echo w288h576-div4 ;;
+    4x6) echo w288h432 ;;        4x6-div2) echo w288h432-div2 ;;    4x6-div3) echo w288h432-div3 ;;
     *) echo "unknown size $1" >&2; exit 2 ;;
   esac
 }

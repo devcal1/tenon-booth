@@ -12,7 +12,7 @@
 - **Pi 5 shopping list** (`docs/spikes/pi5-purchase-au.md`): Core Electronics, about A$268–320 per booth.
 
 ## Next (Stage 0)
-- Printer: driver, queue and status readout work; test prints blocked on "Paper End" (paper not fed). Confirm media box size.
+- Printer: prints end to end via CUPS + Gutenprint on 4" (4x6) media, ~25 s per 4x6; div2/div3 cuts printed. Awaiting owner check of cuts and colour.
 - Tablet: PRITOM M10_R04 (RK3562, 3 GB, no NFC, 1.9 MP front cam). Kiosk passes (boot-to-kiosk ~52 s, screen lock must be None); spike app still Device Owner. Front camera looks poor: plan a UVC webcam test.
 - Owner: decide on the strip format once the cutter behaviour is confirmed on paper.
 - Owner: buy a Pi 5 (list ready) and decide whether to contact Stripe sales about the UX700.

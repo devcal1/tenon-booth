@@ -1,6 +1,6 @@
 # Spike: printer (DNP DP-QW410 via CUPS + Gutenprint)
 
-**Status:** in progress. Driver confirmed; waiting on the first physical print.
+**Status:** ✅ printing end to end via CUPS + Gutenprint (2026-12-14). Waiting on the owner's visual check of cut accuracy and colour.
 **Path under test:** plan Option A (Linux print box with CUPS + Gutenprint). Until a Pi 5 arrives we run the same stack in WSL2 Ubuntu 24.04 on the dev PC, with the printer passed through over USB by `usbipd-win`. The software is the same as on the Pi (Debian-family distro, same Gutenprint backend), so a pass here should carry straight over to the Pi.
 
 ## Setup (dev PC)
@@ -20,18 +20,21 @@
 ## Printer readout (2026-12-14, via WSL)
 - Serial QW4C65033102, firmware **QW410 01.10**, lifetime counter 33. Status comes from the `dnpds40` backend: `BACKEND=dnpds40 gutenprint53+usb -s` (status), `-i` (info), `-n` (counters).
 - Error codes come through clearly: "Ribbon End (1200)" with no media loaded, then "Paper End (1100)" with the ribbon in but paper not fed.
-- Media reported: **"4x6 (PC)", 150 prints**. Check the box label: the driver also has a 4"-wide paper path, and the media width decides our layouts.
+- Media loaded: **4"-wide 4x6 media ("4x6 (PC)", 150 prints)**, not 4.5". The backend checks the job size against the loaded media: a 4.5×6 job was refused with `Incorrect media for job loaded (150 vs 51)` and cancelled cleanly. Useful protection, but the print agent must pick page sizes to match the loaded media (read it from status first).
+- Paper End (1100) persisted until the paper was fed further past the guide; a soft reset (`-R`) didn't clear it. On re-feed the printer trims a waste strip, then goes Idle.
+- The backend writes its status lines to **stderr** (parse `2>&1`). While a CUPS job holds the USB device, status queries can fail, so the agent should serialise status reads with job submission.
 - WSL quirk: the printer drops off the usbipd attachment whenever it resets (e.g. the door is opened). Re-run `usbipd attach --wsl --busid 1-1` (or use `--auto-attach`). The Pi won't have this.
 
-## To record from the physical prints
+## Physical prints (4" media)
 | Test | Result |
 |---|---|
-| 4.5×8 full: print time (submit → page out) | _pending_ |
-| 4.5×6 full: print time | _pending_ |
-| 4.5×6-div2 / -div3, 4.5×8-div2 / -div4: cut accuracy vs red dashed markers, waste strip | _pending_ |
-| Bleed / crop at edges (red border, 0.1" grid) | _pending_ |
-| Colour and skin tones vs screen (Glossy vs Matte) | _pending_ |
-| `status`: media type, prints remaining, ribbon, error reporting (open door, remove media) | _pending_ |
-| Back-to-back jobs (5 in a row): throughput | _pending_ |
+| 4.5×6 on 4" media | Refused by backend (media mismatch), job cancelled, nothing wasted |
+| 4×6 full | ✅ printed. **~25 s from `lp` submit to print complete** (counter decrement), including render + USB transfer |
+| 4×6-div2 (2 × 4×3) | ✅ printed. Cut position vs red dashed marker: _owner to check_ |
+| 4×6-div3 (3 × 4×2) | ✅ printed. Cut position vs markers: _owner to check_ |
+| Bleed / crop at edges (red border, 0.1" grid) | _owner to check_ |
+| Colour and skin tones vs screen | _owner to check_ |
+| Media counter | Drops by 1 per 4×6 print and by 1 per div2/div3 sheet (150 → 144 over 6 sheets) |
+| 4×8 / 4.5" sizes | Not tested: need 4×8 or 4.5" media |
 
 Photos of the test prints go in `docs/reference/` (local only) or are linked from here.
