@@ -32,6 +32,8 @@ class AndroidComposer(
     private val store: SessionStore,
     private val settings: () -> Settings,
 ) : Composer {
+    private val type = PrintType.fredoka(context.assets)
+
     override suspend fun compose(session: Session): File? {
         if (!session.product.prints) return null
         val s = settings()
@@ -55,6 +57,7 @@ class AndroidComposer(
                 qrText = Qr.galleryUrl(s.galleryBase, session.id),
                 logo = ScoochMark.bitmap(600),
                 photoFilter = look?.let { ColorMatrixColorFilter(it) },
+                type = type,
             )
             val out = store.sheet(session.id)
             val sheet = PrintRenderer.render(job)

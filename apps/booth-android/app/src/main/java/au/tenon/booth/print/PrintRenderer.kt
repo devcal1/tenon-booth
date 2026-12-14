@@ -44,11 +44,13 @@ class PrintJob(
      * sheets for trying fonts on the review pages.
      */
     val textOut: ((Placed, Long) -> Unit)? = null,
+    /** Print fonts. The app passes [PrintType.fredoka]; the system sans is a fallback. */
+    val type: PrintType = PrintType.system,
 )
 
 /**
  * Draws a template onto a 1200x1800 sheet at 300 dpi. All positions come from [Layout]; this class
- * only paints. Type uses system fonts as stand-ins until we bundle print-licensed fonts.
+ * only paints. Text is set in [PrintType] (Fredoka).
  */
 object PrintRenderer {
 
@@ -82,7 +84,7 @@ object PrintRenderer {
                     val surface = surfaces.lastOrNull { it !== p && it.box.contains(p.box) && placed.indexOf(it) < placed.indexOf(p) }
                     val (ink, accent) = job.palette.inkOn(surface?.zone?.fill)
                     val colour = if (z.role == Role.TAGLINE || z.role == Role.CAPTION) accent else ink
-                    job.textOut?.invoke(p, colour) ?: text(c, p, colour)
+                    job.textOut?.invoke(p, colour) ?: text(c, p, colour, job)
                 }
             }
         }
@@ -142,25 +144,24 @@ object PrintRenderer {
         }
     }
 
-    private fun typeface(role: String): Typeface = when (role) {
-        Role.NAME, Role.MESSAGE -> Typeface.create("sans-serif-black", Typeface.NORMAL)
-        Role.TAGLINE, Role.CAPTION -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        else -> Typeface.create("sans-serif", Typeface.NORMAL)
-    }
-
-    /** One line, shrunk to fit the zone's width; the zone height sets the starting size. */
-    private fun text(c: Canvas, p: Placed, argb: Long) {
+    /** One line, narrowed then shrunk to fit the zone's width; the zone height sets the starting size. */
+    private fun text(c: Canvas, p: Placed, argb: Long, job: PrintJob) {
         val z: Zone = p.zone
         val raw = p.text ?: return
-        val s = if (z.role == Role.TAGLINE) raw.uppercase() else raw
+        val st = job.type.style(z.role, job.template.template)
+        val s = if (st.upper) raw.uppercase() else raw
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = argb.toInt()
-            typeface = typeface(z.role)
-            if (z.role == Role.BYLINE) alpha = (255 * 0.82).toInt()
-            if (z.role == Role.TAGLINE) letterSpacing = 0.08f
+            typeface = job.type.typeface(st.weight)
+            letterSpacing = st.tracking
+            if (st.alpha < 1f) alpha = (255 * st.alpha).toInt()
         }
         val lineH = (p.box.h / (z.lines ?: 1)).toFloat()
-        paint.textSize = lineH * 0.8f
+        paint.textSize = lineH * 0.8f * st.sizeMult
+        if (st.narrow) for (wd in PrintType.WIDTHS) {
+            paint.typeface = job.type.typeface(st.weight, wd)
+            if (paint.measureText(s) <= p.box.w) break
+        }
         val w = paint.measureText(s)
         if (w > p.box.w) paint.textSize *= (p.box.w / w).toFloat()
         val fm = paint.fontMetrics

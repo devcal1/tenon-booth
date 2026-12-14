@@ -43,6 +43,7 @@ class ScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val out = File("build/screens").apply { mkdirs() }
+    private val printType by lazy { au.tenon.booth.print.PrintType.fredoka(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().assets) }
     private val dir = Files.createTempDirectory("shots").toFile()
     private val mockups = File("../../../review/stage1/photos")
     private fun photoFile(id: String, pose: Int) = File(dir, "$id-$pose.jpg")
@@ -67,6 +68,7 @@ class ScreenshotTest {
             Fill("Scooch", "Mon 14 Dec 2026", tagline = "Photo booth · Room for one more"), Palette.HOUSE, photos,
             Qr.galleryUrl("https://scooch.example", s.id), logo = ScoochMark.bitmap(600),
             photoFilter = Looks[s.filter].matrix?.let { ColorMatrixColorFilter(it) },
+            type = printType,
         ))
         return File(dir, "sheet-${s.product}-${s.filter}.png").also { f -> f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }

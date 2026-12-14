@@ -22,7 +22,7 @@ Stage 0 camera and kiosk spikes: `spike/`, and `docs/spikes/camera.md` / `docs/s
 
 | `app/.../kiosk` | Device Owner + Lock Task lockdown, boot-to-booth (ported from the Stage 0 spike) |
 
-| `app/.../print` | `PrintRenderer` (template -> 1200x1800 sheet), `Looks` (the five filters), `AndroidComposer` |
+| `app/.../print` | `PrintRenderer` (template -> 1200x1800 sheet), `PrintType` (Fredoka print fonts, bundled in `assets/fonts` with the OFL licence), `Looks` (the five filters), `AndroidComposer` |
 
 | `app/.../data` | Room session store; photos in `files/sessions/<id>/` |
 

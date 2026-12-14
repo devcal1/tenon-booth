@@ -7,10 +7,9 @@
 ## Next up (handoff)
 - **Blocked on the tablet:** Stage 2 kiosk and camera checks on the device, lit camera test, tuning the five looks; Stage 3 tablet → print agent over the LAN. Bring the tablet back to unblock both stages.
 - **Can be done now, no tablet:**
-  1. **Print fonts** (last Stage 2 design item): Fable design round, review page, owner approval, then build. *Recommended next.*
-  2. **Gallery template test print** on the QW410 (Doorway is approved; Gallery hasn't been printed). Needs `usbipd attach --wsl --busid 1-2`.
-  3. Install the print agent with `deploy/install.sh` in WSL (so far it was only run by hand).
-- **Done 2026-12-15:** print agent tested on the real QW410 (status fix, Twin Cards + Postcard printed and counted, owner approved the sheets); booth printer alerts (reason, low paper, ready again, "Printer now" in the operator menu); Stage 1 photo set complete (d4, f1–f4, g1–g4 approved, group E dropped).
+  1. Owner checks the Fredoka test prints (Doorway Twin Card, Gallery Postcard: small text, colours, Gallery layout).
+  2. Install the print agent with `deploy/install.sh` in WSL (so far it was only run by hand).
+- **Done 2026-12-15:** print fonts chosen (A · Squish, Fredoka) and built into the renderer, test-printed on the QW410 (Doorway Twin Card + first Gallery print); print agent tested on the real QW410 (status fix, Twin Cards + Postcard printed and counted, owner approved the sheets); booth printer alerts (reason, low paper, ready again, "Printer now" in the operator menu); Stage 1 photo set complete (d4, f1–f4, g1–g4 approved, group E dropped).
 
 ## Stage 2 progress
 
@@ -48,7 +47,7 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 
 - Move the operator PIN to cloud config (Stage 4). It can be changed in the menu now; the default still has to be changed at provisioning.
 
-- Bundled print-licensed fonts; real gallery domain (Stage 7).
+- Real gallery domain (Stage 7).
 
 
 
@@ -60,6 +59,7 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 
 - **Tested with the QW410 (WSL, 2026-12-15):** status read correctly (Idle, 4x6 media, 143/150 left; real output kept in `tests/fixtures`). Twin Cards x1 printed and counted in 33 s; Postcard x2 printed and counted one by one (~30 s a sheet), counter 143 → 140. Fixed a bug found doing this: the status call set `DEVICE_URI`, which puts the backend in CUPS mode so it refused `-s` (the agent would always have said offline). A short "offline" right after CUPS finishes is now tolerated (10 s).
 - **Printer alerts on the booth (2026-12-15):** the booth polls the agent every 15 s and alerts only on a change: printer stopped and why in staff words ("out of paper", "printer door open", "not answering"), the reason changing, "ready again", and "paper low: N prints left" once per roll. A print that stops short checks the printer straight away rather than at the next poll. Not ready → "Digital only today" (as before). The operator menu shows "Printer now" (green ready with prints left, amber low, red stopped). 89 booth tests. Alerts are still local to the tablet; they reach the owner's phone in Stage 4/6A.
+- **Print fonts (2026-12-15):** owner picked A · Squish (Fredoka) on `review/stage2/fonts.html`. Bundled in the app (`assets/fonts/Fredoka.ttf` + its OFL licence), set by `print/PrintType.kt` (weight/width per role, long names narrow to width 75 before shrinking, quieter name on Gallery). Fredoka has no macron letters (ā, Ē, Ō): those fall back to the system font. 92 booth tests. Printed a Doorway Twin Card and a Gallery Postcard on the QW410 (counter 140 → 138); owner to check them.
 - **Owner checked the three sheets (2026-12-15): good.** Edge crop, Twin Cards cut position, colours and QR scan all fine.
 
 
