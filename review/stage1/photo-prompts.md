@@ -95,5 +95,6 @@ Cast: a young woman celebrating, wearing a sparkly "birthday" sash with no reada
 
 ### Approval log
 - 2026-12-14: owner approved b4, d1, d2, d3 (b4 has different faces from b1–b3; accepted). Still to generate: d4, e1–e4, f1–f4, g1–g4 (Gemini daily limit). Every render is kept in `photos/candidates/` for approval.
+- 2026-12-15: owner chose groups D, F and G; **E dropped** (not generated). Owner approved d4, f1–f4, g1–g4 (all first tries; g4 crops the red-haired friend at the left edge, accepted). All casts adults 18–24. Stage 1 photo set complete.
 
 Tips: tell the tool "no text" if it adds signs. If hands or faces come out odd, regenerate rather than fix. Use only invented people, never a real person's likeness.
