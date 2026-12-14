@@ -29,8 +29,8 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 
 - **Booth app:** Kotlin + Jetpack Compose, CameraX, Room (offline queue), WorkManager (sync), kiosk via Android Device Policy (Device Owner).
 - **Print server (if Option A):** Raspberry Pi OS + CUPS + Gutenprint, plus a small HTTP print agent we write (Python or Go) that exposes printer status and media remaining.
-- **Cloud:** Supabase (Postgres, Auth, Storage, Edge Functions) **or** Firebase. Supabase is recommended for relational sales and reporting data. Stripe for payments and webhooks.
-- **Web (portal + guest gallery):** Next.js + TypeScript, deployed on Vercel or similar.
+- **Server (decided at the Stage 0 gate):** our own server on owner-run hardware. TypeScript: Fastify API + PostgreSQL + photos on local disk/MinIO, Docker Compose, exposed via a tunnel, encrypted off-site backups. Payments provider and webhooks: see `docs/DECISIONS.md`.
+- **Web (portal + guest gallery):** Next.js + TypeScript, served from the same server.
 - **Monorepo:** `apps/booth-android`, `apps/print-agent`, `apps/web`, `packages/shared` (API schema/types), `infra/`, `docs/`.
 
 ## 4. How we work
@@ -99,7 +99,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 - Config/template sync to booths, offline-first with eventual consistency.
 - Photo upload pipeline (background, resumable) + storage retention policy.
 - Telemetry: heartbeat, printer status, media level, app version, crash reports.
-- API schema in `packages/shared`. Integration tests against a local Supabase.
+- API schema in `packages/shared`. Integration tests against a local Postgres (Docker). Server setup: tunnel, backups, UPS, monitoring.
 - **Gate:** a booth enrolled, syncing config, uploading photos and reporting health.
 
 ⟲ **/clear**
