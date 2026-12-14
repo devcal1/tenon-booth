@@ -23,7 +23,8 @@ Screenshot tests write the screens to `app/build/screens/` (and print sheets as 
 
 Operator menu: tap the top-left corner 5 times, PIN `2580` (default; change at install). It also holds the camera
 tuning (tablet/fake camera, brightness steps, lock exposure and white balance, mirror prints) and the kiosk controls
-(leave/enter kiosk, remove Device Owner).
+(leave/enter kiosk, remove Device Owner), a **Staff PIN** change (a red banner shows while it's still 2580) and
+**Tests**: a test photo from the current camera (size and capture time shown) and test prints of each format using it.
 
 ## Provisioning a tablet
 1. If the Stage 0 spike app is still Device Owner: open it, tap the top-left corner 5 times, **Remove Device Owner**, then `adb uninstall au.tenon.spike`.
@@ -31,6 +32,6 @@ tuning (tablet/fake camera, brightness steps, lock exposure and white balance, m
 3. `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 4. `adb shell dpm set-device-owner au.tenon.booth/.kiosk.AdminReceiver`
 5. Launch Scooch. As Device Owner it grants itself the camera and locks the tablet (kiosk is on by default and comes back after a reboot). Staff can leave kiosk from the operator menu.
-6. Change the operator PIN.
+6. Open the operator menu and set a new Staff PIN.
 
 If HOME is ever left pointing at the booth after leaving kiosk: `adb shell cmd package set-home-activity com.android.launcher3/com.android.searchlauncher.SearchLauncher`.

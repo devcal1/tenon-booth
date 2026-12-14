@@ -39,6 +39,15 @@ import androidx.compose.ui.unit.dp
 import au.tenon.booth.core.template.Qr
 import au.tenon.booth.engine.BoothViewModel
 import au.tenon.booth.engine.Settings
+import au.tenon.booth.engine.TestPhoto
+import au.tenon.booth.core.flow.Product
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import au.tenon.booth.kiosk.KioskStatus
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -139,6 +148,7 @@ private fun PinPad(pin: String, onCancel: () -> Unit, onOk: () -> Unit) {
 @Composable
 private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settings, onClose: () -> Unit) {
     var s by remember(saved) { mutableStateOf(saved) }
+    var newPin by remember { mutableStateOf("") }
     val controller by vm.controller.collectAsState()
     val alerts by controller.alerts.collectAsState()
     val today = produceState("…", saved) {
@@ -152,6 +162,10 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
             Column(Modifier.width(560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Operator menu", style = body(40, Th.fg, FontWeight.Bold))
                 Text(today, style = body(24, Th.acc, FontWeight.SemiBold))
+                if (saved.defaultPin) Text(
+                    "The PIN is still the default 2580, which anyone can look up. Set a new one under Staff PIN.",
+                    Modifier.clip(RoundedCornerShape(12.dp)).background(Th.bad).padding(14.dp), style = body(20, Color.White, FontWeight.SemiBold),
+                )
                 Section("Print template")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Choice("Doorway", s.template == "door") { s = s.copy(template = "door") }
@@ -173,6 +187,12 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
                 }
                 Toggle("Lock exposure and white balance", s.lockAeAwb) { s = s.copy(lockAeAwb = it) }
                 Toggle("Mirror prints (match the screen)", s.mirrorPrints) { s = s.copy(mirrorPrints = it) }
+                Section("Staff PIN")
+                Field("New PIN (4–8 digits, blank = keep)", newPin) { v -> newPin = v.filter(Char::isDigit).take(8) }
+                if (newPin.isNotEmpty() && !Settings.validPin(newPin)) Text(
+                    if (newPin == Settings.DEFAULT_PIN) "Pick something other than the default." else "Use 4 to 8 digits.",
+                    style = body(18, Th.bad),
+                )
                 Section("Fake hardware (until the real parts are connected)")
                 Toggle("Card is declined", s.fakeDecline) { s = s.copy(fakeDecline = it) }
                 Toggle("Camera fails", s.fakeCameraFail) { s = s.copy(fakeCameraFail = it) }
@@ -182,16 +202,21 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cta("Save & close", size = 28) { vm.update(s); onClose() }
+                    Cta("Save & close", size = 28) {
+                        if (newPin.isEmpty() || Settings.validPin(newPin)) {
+                            vm.update(if (newPin.isEmpty()) s else s.copy(pin = newPin)); onClose()
+                        }
+                    }
                     Cta("Cancel", ghost = true, size = 28, onClick = onClose)
                 }
                 Text("Saving restarts the booth at the attract screen.", style = body(18, Th.mut))
-                KioskSection(kiosk)
-                Section("Alerts")
-                val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.ENGLISH) }
-                if (alerts.isEmpty()) Text("None since start-up.", style = body(20, Th.mut))
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (a in alerts.reversed()) Text("${fmt.format(Date(a.at))}  ${a.reason}" + (a.sessionId?.let { "  ($it)" } ?: ""), style = body(18, Th.fg))
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Section("Alerts")
+                    val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.ENGLISH) }
+                    if (alerts.isEmpty()) Text("None since start-up.", style = body(20, Th.mut))
+                    for (a in alerts.reversed().take(20)) Text("${fmt.format(Date(a.at))}  ${a.reason}" + (a.sessionId?.let { "  ($it)" } ?: ""), style = body(18, Th.fg))
+                    KioskSection(kiosk)
+                    TestSection(vm)
                 }
             }
         }
@@ -223,6 +248,38 @@ private fun KioskSection(kiosk: KioskControls) {
             else { kiosk.removeOwner(); st = kiosk.status(); confirmRemove = false; note = "Device Owner removed. Re-provision with adb to lock again." }
         }
     }
+}
+
+/** Test photo (camera tuning under the cabinet light) and test prints. Only while the booth is idle. */
+@Composable
+private fun TestSection(vm: BoothViewModel) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    var photo by remember { mutableStateOf<TestPhoto?>(null) }
+    val image = remember(photo) {
+        photo?.let { BitmapFactory.decodeFile(it.file.path, BitmapFactory.Options().apply { inSampleSize = 2 })?.asImageBitmap() }
+    }
+    fun run(label: String, block: suspend () -> String) {
+        if (busy) return
+        if (!vm.isIdle) { note = "Wait until the booth is back on the attract screen."; return }
+        busy = true; note = "$label…"
+        scope.launch {
+            note = try { block() } catch (c: CancellationException) { throw c } catch (t: Throwable) { "$label failed: ${t.message}" }
+            busy = false
+        }
+    }
+    Section("Tests")
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Choice("Test photo", false) {
+            run("Taking a photo") { vm.testPhoto().also { photo = it }.let { "${it.width}×${it.height}, ${it.millis} ms" } }
+        }
+        Choice("Print Twin Cards", false) { run("Printing") { vm.testPrint(Product.TwinCards) } }
+        Choice("Print Postcard", false) { run("Printing") { vm.testPrint(Product.Postcard) } }
+    }
+    Text("Prints use the last test photo in every frame.", style = body(17, Th.mut))
+    if (note.isNotEmpty()) Text(note, style = body(20, Th.acc))
+    image?.let { Image(it, "Test photo", Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit) }
 }
 
 @Composable private fun Section(t: String) = Text(t.uppercase(), Modifier.padding(top = 10.dp), style = body(17, Th.mut, FontWeight.Bold))

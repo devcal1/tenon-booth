@@ -37,7 +37,7 @@ class AndroidComposer(
         val s = settings()
         return withContext(Dispatchers.Default) {
             val photos = (1..session.product.poses).map { pose ->
-                BitmapFactory.decodeFile(store.photo(session.id, pose).path) ?: error("missing photo $pose")
+                store.photo(session.id, pose).takeIf { it.exists() }?.inputStream()?.use(BitmapFactory::decodeStream) ?: error("missing photo $pose")
             }
             val look = Looks[session.filter].matrix
             val job = PrintJob(

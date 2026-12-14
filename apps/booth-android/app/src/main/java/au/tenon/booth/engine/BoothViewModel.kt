@@ -9,6 +9,11 @@ import au.tenon.booth.core.flow.SessionIds
 import au.tenon.booth.core.flow.State
 import au.tenon.booth.data.BoothDb
 import au.tenon.booth.data.SessionStore
+import android.graphics.BitmapFactory
+import android.os.SystemClock
+import au.tenon.booth.core.flow.Product
+import au.tenon.booth.core.flow.Session
+import au.tenon.booth.hw.Camera
 import au.tenon.booth.hw.CameraXCamera
 import au.tenon.booth.hw.FakeCamera
 import au.tenon.booth.hw.FakeLights
@@ -24,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * Wires the booth together for the app. The camera is the tablet's front camera (or the fake one,
@@ -39,6 +45,9 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
     private val fakeCamera = FakeCamera()
     /** The real camera. The activity binds it to its lifecycle; the mirror shows its preview. */
     val cameraX = CameraXCamera(app, _settings.value.cameraTuning)
+    private var camera: Camera = fakeCamera
+    private lateinit var composer: AndroidComposer
+    private lateinit var printMode: (Session) -> String
     private var payment = FakePayment()
     private var printer = FakePrinter()
     private val lights = FakeLights()
@@ -64,16 +73,18 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
         )
         fakeCamera.fail = s.fakeCameraFail
         cameraX.tuning = s.cameraTuning
-        val camera = if (s.realCamera && !s.fakeCameraFail) cameraX else fakeCamera
+        camera = if (s.realCamera && !s.fakeCameraFail) cameraX else fakeCamera
         val config = FlowConfig(prices = s.prices, freeEvent = s.freeEvent, filterCount = au.tenon.booth.print.Looks.all.size)
         val template = loadTemplate(getApplication(), s.template)
+        composer = AndroidComposer(getApplication(), store) { _settings.value }
+        printMode = { template.format(au.tenon.booth.print.formatOf(it.product)).printMode }
         return BoothController(
             scope = viewModelScope,
             machine = FlowMachine(config) { SessionIds.new() },
             hw = Hardware(camera, payment, printer, lights),
             store = store,
-            composer = AndroidComposer(getApplication(), store) { _settings.value },
-            printMode = { template.format(au.tenon.booth.print.formatOf(it.product)).printMode },
+            composer = composer,
+            printMode = printMode,
         )
     }
 
@@ -89,7 +100,45 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
 
     fun storeDao() = db.sessions()
 
+    // ---------------------------------------------------------------- operator tests
+
+    /** A still from the current camera, for tuning it under the cabinet light. */
+    suspend fun testPhoto(): TestPhoto {
+        val dir = File(getApplication<Application>().filesDir, "test").apply { mkdirs() }
+        dir.listFiles { f -> f.name.startsWith("photo-") }?.sortedBy { it.name }?.dropLast(4)?.forEach { it.delete() }
+        val out = File(dir, "photo-${System.currentTimeMillis()}.jpg")
+        val t0 = SystemClock.elapsedRealtime()
+        camera.capture(out)
+        val ms = SystemClock.elapsedRealtime() - t0
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(out.path, o)
+        return TestPhoto(out, o.outWidth, o.outHeight, ms)
+    }
+
+    /**
+     * Print one sheet of [product] with the current template and venue text, using the last test
+     * photo (or fake photos if there isn't one). Not saved as a session.
+     */
+    suspend fun testPrint(product: Product): String {
+        val id = "test-${System.currentTimeMillis()}"
+        val last = File(getApplication<Application>().filesDir, "test").listFiles { f -> f.name.startsWith("photo-") }?.maxByOrNull { it.name }
+        for (pose in 1..product.poses) {
+            val dest = store.photo(id, pose)
+            if (last != null) last.copyTo(dest, overwrite = true) else FakeCamera(millis = 0).capture(dest)
+        }
+        val session = Session(id, product, paidCents = 0, captured = (1..product.poses).toSet())
+        return try {
+            val sheet = composer.compose(session) ?: return "Nothing to print for ${product.name}."
+            val n = printer.print(sheet, printMode(session), 1)
+            if (n >= 1) "Test print sent (${printMode(session)})." else "The printer stopped: ${printer.health()}."
+        } finally {
+            store.dir(id).deleteRecursively()
+        }
+    }
+
     val isIdle get() = _controller.value.state.value is State.Attract
 
     override fun onCleared() { db.close() }
 }
+
+data class TestPhoto(val file: File, val width: Int, val height: Int, val millis: Long)

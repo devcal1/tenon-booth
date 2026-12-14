@@ -12,7 +12,7 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class Settings(
     /** Operator menu PIN. Default to be changed at install (provisioning checklist). */
-    val pin: String = "2580",
+    val pin: String = DEFAULT_PIN,
     val template: String = "door",
     val venueName: String = "Scooch",
     val tagline: String = "Photo booth · Room for one more",
@@ -41,10 +41,15 @@ data class Settings(
     /** Speeds up fake payment/printing for demos. */
     val fastDemo: Boolean = true,
 ) {
+    /** Still the PIN published in this public repo. */
+    val defaultPin get() = pin == DEFAULT_PIN
+
     val prices get() = Prices(twinCardsCents, postcardCents, digitalCents, extraCopyCents)
     val cameraTuning get() = au.tenon.booth.hw.CameraTuning(exposureSteps, lockAeAwb, mirrorPrints)
 
     companion object {
+        const val DEFAULT_PIN = "2580"
+        fun validPin(p: String) = p.length in 4..8 && p.all(Char::isDigit) && p != DEFAULT_PIN
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         private const val FILE = "booth"
         private const val KEY = "settings"
