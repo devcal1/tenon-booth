@@ -117,5 +117,30 @@ class ScreenshotTest {
         }
     }
 
+    /** Text-free sheets plus their text zones, for trying print fonts in review/stage2/fonts.html. */
+    @Test fun p01_textFreeSheets() {
+        val dir = File(out, "fonts").apply { mkdirs() }
+        val zones = org.json.JSONArray()
+        for (tpl in listOf("door", "gallery")) for (p in listOf(Product.TwinCards, Product.Postcard)) {
+            val s = session(p)
+            val fmt = if (p == Product.TwinCards) "twin" else "postcard"
+            val t = Template.parse(javaClass.getResource("/templates/$tpl.json")!!.readText())
+            val photos = (1..p.poses).map { BitmapFactory.decodeFile(photoFile(s.id, it).path) }
+            val bmp = PrintRenderer.render(PrintJob(
+                t, fmt, Fill("Scooch", "Mon 14 Dec 2026", tagline = "Photo booth · Room for one more"), Palette.HOUSE, photos,
+                Qr.galleryUrl("https://scooch.example", s.id), logo = ScoochMark.bitmap(600),
+                textOut = { z, colour ->
+                    zones.put(org.json.JSONObject()
+                        .put("sheet", "$tpl-$fmt").put("role", z.zone.role).put("text", z.text)
+                        .put("x", z.box.x).put("y", z.box.y).put("w", z.box.w).put("h", z.box.h)
+                        .put("align", z.zone.align ?: "left").put("lines", z.zone.lines ?: 1)
+                        .put("colour", "#%06x".format(colour and 0xFFFFFF)))
+                },
+            ))
+            File(dir, "$tpl-$fmt.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        File(dir, "zones.js").writeText("window.ZONES = ${zones.toString(1)};\n")
+    }
+
     @Test fun s81_cameraFailed() = shot("81-camera-failed", State.CameraFailed(500, t(20_000)))
 }

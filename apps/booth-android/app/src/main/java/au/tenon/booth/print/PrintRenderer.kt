@@ -39,6 +39,11 @@ class PrintJob(
     val overlay: Bitmap? = null,
     /** The guest's chosen look. Applies to photos only; venue colours stay in colour. */
     val photoFilter: ColorFilter? = null,
+    /**
+     * If set, text zones are handed here (zone, box, colour) instead of drawn. Used to make text-free
+     * sheets for trying fonts on the review pages.
+     */
+    val textOut: ((Placed, Long) -> Unit)? = null,
 )
 
 /**
@@ -76,7 +81,8 @@ object PrintRenderer {
                 in Role.TEXT -> {
                     val surface = surfaces.lastOrNull { it !== p && it.box.contains(p.box) && placed.indexOf(it) < placed.indexOf(p) }
                     val (ink, accent) = job.palette.inkOn(surface?.zone?.fill)
-                    text(c, p, if (z.role == Role.TAGLINE || z.role == Role.CAPTION) accent else ink)
+                    val colour = if (z.role == Role.TAGLINE || z.role == Role.CAPTION) accent else ink
+                    job.textOut?.invoke(p, colour) ?: text(c, p, colour)
                 }
             }
         }

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scooch · print fonts (Stage 2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;900&family=Fredoka:wdth,wght@75..125,300..700&family=Anton&family=Barlow:wght@500;600;700&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Caprasimo&family=DM+Sans:opsz,wght@9..40,100..1000&display=block">
+<script src="shots/fonts/zones.js"></script>
+<style>
+  :root { --night:#15121f; --lime:#c8f542; --pink:#ff3d7f; --lilac:#b9a4ff; --mut:#cfc8e6; }
+  * { box-sizing: border-box; font-synthesis: none; }
+  body { margin:0; background:var(--night); color:#fff; font:16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  header { padding:32px 40px 8px; max-width:1500px; }
+  h1 { margin:0 0 6px; font-size:34px; }
+  h1 span { color:var(--lime); }
+  .lede { color:var(--mut); max-width:900px; margin:0 0 18px; }
+  .controls { position:sticky; top:0; z-index:5; background:rgba(21,18,31,.96); padding:12px 40px; display:flex; gap:22px; flex-wrap:wrap; align-items:center; border-bottom:1px solid #2c2740; }
+  .controls label { color:var(--mut); font-size:14px; }
+  .controls button { background:#262036; color:#fff; border:1px solid #3a3352; border-radius:999px; padding:6px 14px; font:inherit; font-size:14px; cursor:pointer; }
+  .controls button.on { background:var(--lime); color:var(--night); border-color:var(--lime); font-weight:700; }
+  section.dir { padding:28px 40px 36px; border-bottom:1px solid #2c2740; max-width:1500px; }
+  .dir h2 { margin:0; font-size:26px; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .dir h2 .tag { font-size:13px; font-weight:700; background:var(--pink); color:#fff; padding:2px 10px; border-radius:999px; }
+  .dir h2 .tag.base { background:#3a3352; }
+  .dir .idea { color:var(--lime); margin:4px 0 6px; }
+  .dir .fams { color:var(--mut); font-size:14px; margin:0 0 10px; }
+  .notes { display:grid; grid-template-columns: 1fr 1fr; gap:6px 28px; font-size:14px; color:#e9e5f5; max-width:1200px; margin-bottom:16px; }
+  .notes b { color:#fff; }
+  .notes ul { margin:4px 0 0; padding-left:18px; }
+  .sheets { display:flex; gap:18px; flex-wrap:wrap; }
+  .sheetwrap { cursor:zoom-in; }
+  .sheetwrap .cap { font-size:13px; color:var(--mut); margin-top:6px; }
+  .sheet { position:relative; width:1200px; height:1800px; transform-origin:0 0; background-size:100% 100%; }
+  .frame { overflow:hidden; border-radius:6px; box-shadow:0 6px 24px rgba(0,0,0,.45); }
+  .z { position:absolute; display:flex; align-items:center; white-space:nowrap; overflow:visible; }
+  .z span { display:block; line-height:1; }
+  .specimen { margin:4px 0 16px; padding:16px 20px; background:#fff; color:var(--night); border-radius:14px; display:grid; gap:4px; max-width:1200px; }
+  #zoom { position:fixed; inset:0; background:rgba(10,8,16,.92); display:none; z-index:20; overflow:auto; cursor:zoom-out; padding:30px; }
+  #zoom.on { display:block; }
+  #zoom .hint { color:var(--mut); margin-bottom:10px; }
+  footer { padding:28px 40px 60px; color:var(--mut); max-width:1100px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Print fonts · <span>pick one</span></h1>
+  <p class="lede">Four directions from the type designer, plus today's stand-in (Roboto) for comparison. Every sheet is the real booth render with the text taken off; the text is set here with the same fit rules the printer uses (zone height sets the size, then it narrows or shrinks to fit the width). Use the switches to try a long venue name with accents and a party event line. Click any sheet to see it at a larger size.</p>
+</header>
+
+<div class="controls">
+  <label>Venue name</label>
+  <span id="nameBtns"></span>
+  <label>Event line</label>
+  <span id="eventBtns"></span>
+  <label>Show</label>
+  <span id="showBtns"></span>
+</div>
+
+<div id="dirs"></div>
+
+<footer>
+  <p><b>How to choose:</b> reply in chat with the letter (A, B, C or D), or "keep Roboto". After you pick, the chosen fonts get bundled into the app (they're all free to bundle and print commercially, SIL Open Font License) and the renderer uses them; the sheet is then test-printed on the QW410 to check the small text on real dye-sub.</p>
+  <p>Font names and weights come from the designer's notes; if a weight didn't load you'd see a fallback font here, which is worth telling me.</p>
+</footer>
+
+<div id="zoom"><div class="hint">Click anywhere to close. Shown at about half print resolution.</div><div id="zoomBody"></div></div>
+
+<script>
+const NAMES = ["Scooch", "The Lark Wine Bar", "Café Zür Ābele & Sons’ Mini Golf"];
+const EVENTS = ["Mon 14 Dec 2026", "Mia’s 21st"];
+const SHOWS = { all: "All four sheets", door: "Doorway only", gallery: "Gallery only" };
+let state = { name: NAMES[0], event: EVENTS[0], show: "all" };
+
+const NAME = "venue.name", TAG = "venue.tagline", EVENT = "venue.event", MSG = "venue.message", CAP = "system.caption", BY = "system.byline";
+
+// Each role: family, weight, mult (size vs today's), ls (em), upper, wdth (%), opsz, narrow (try narrower widths before shrinking).
+const DIRS = [
+  { id: "R", title: "Today: Roboto", base: true, idea: "The Android system font, a stand-in until we bundle print fonts.",
+    fams: "Roboto Black / Medium / Regular",
+    roles: { [NAME]: {f:"Roboto", w:900}, [TAG]: {f:"Roboto", w:500, upper:true, ls:.08}, [EVENT]: {f:"Roboto", w:400},
+             [MSG]: {f:"Roboto", w:900}, [CAP]: {f:"Roboto", w:500}, [BY]: {f:"Roboto", w:400} },
+    why: [], risks: [] },
+  { id: "A", title: "A · Squish", idea: "Chunky rounded, one family. A soft face whose width axis squashes long venue names the way the logo squashes its O.",
+    fams: "Fredoka (variable weight and width)",
+    roles: { [NAME]: {f:"Fredoka", w:700, mult:1.05, ls:-.01, narrow:true}, [TAG]: {f:"Fredoka", w:600, upper:true, ls:.08},
+             [EVENT]: {f:"Fredoka", w:500}, [MSG]: {f:"Fredoka", w:600, ls:-.005}, [CAP]: {f:"Fredoka", w:600, ls:.01}, [BY]: {f:"Fredoka", w:500, mult:.9} },
+    gallery: { [NAME]: {w:600, mult:.85} },
+    why: ["Friendliest of the four; reads as “room for one more” straight away", "Round, warm digits: “Mia’s 21st” looks like a party", "Safest at small sizes (no thin strokes)"],
+    risks: ["Heaviest weight is 700, so less loud than today on Doorway", "Can feel childish in a wine bar or cinema", "Gallery stays soft, never truly quiet"] },
+  { id: "B", title: "B · Marquee", idea: "Condensed poster. Tall capitals like a cinema marquee or gig poster for the name, a plain workhorse sans for the rest.",
+    fams: "Anton (name, headline) + Barlow (everything else)",
+    roles: { [NAME]: {f:"Anton", w:400, upper:true, ls:.01, mult:1.25}, [TAG]: {f:"Barlow", w:700, upper:true, ls:.08},
+             [EVENT]: {f:"Barlow", w:600, ls:.005}, [MSG]: {f:"Anton", w:400, upper:true, ls:.01, mult:1.1}, [CAP]: {f:"Barlow", w:700, ls:.01}, [BY]: {f:"Barlow", w:500, mult:.9} },
+    gallery: { [NAME]: {mult:.8, ls:.04} },
+    why: ["Loudest option: suits “loud, short”", "Best for long names: very narrow, so 25+ letters fit on one line", "Gallery reads like a gallery poster credit"],
+    risks: ["All-caps name is less warm", "A short “SCOOCH” in tall caps next to the logo can look like a second logo", "Capital accents (É, Ā) need headroom"] },
+  { id: "C", title: "C · Elbows", rec: true, idea: "Quirky grotesk, one family. Odd and punchy at display size, calm at text size, from one variable font.",
+    fams: "Bricolage Grotesque (variable weight, width and optical size)",
+    roles: { [NAME]: {f:"Bricolage Grotesque", w:800, opsz:96, ls:-.02, mult:1.1, narrow:true}, [TAG]: {f:"Bricolage Grotesque", w:700, opsz:14, upper:true, ls:.08},
+             [EVENT]: {f:"Bricolage Grotesque", w:600, opsz:14}, [MSG]: {f:"Bricolage Grotesque", w:800, wdth:90, opsz:96, ls:-.015},
+             [CAP]: {f:"Bricolage Grotesque", w:700, opsz:14, ls:.005}, [BY]: {f:"Bricolage Grotesque", w:500, opsz:14, mult:.9} },
+    gallery: { [NAME]: {w:600, mult:.85} },
+    why: ["Playful without being a novelty face: fits a wine bar and a mini golf course", "Biggest loud-to-quiet range: Doorway punchy, Gallery editorial", "Width axis handles long names; could also replace the booth's screen fonts later"],
+    risks: ["Heaviest weight is 800, a little lighter than today (made up with size and tight spacing)", "Closest of the four to the Arial Black logo (check “Scooch” next to the logo)", "The app has to set the optical size itself when printing (small build detail)"] },
+  { id: "D", title: "D · Photo strip", idea: "Retro display plus a plain sans. A fat, soft 1970s-style serif for the name (photo strip, sweet-shop sign), kept in check by a neutral sans.",
+    fams: "Caprasimo (name, headline) + DM Sans (everything else)",
+    roles: { [NAME]: {f:"Caprasimo", w:400, ls:-.01, mult:.9}, [TAG]: {f:"DM Sans", w:700, upper:true, ls:.08, mult:.95},
+             [EVENT]: {f:"DM Sans", w:600}, [MSG]: {f:"Caprasimo", w:400, ls:-.005, mult:.9}, [CAP]: {f:"DM Sans", w:700}, [BY]: {f:"DM Sans", w:500, mult:.9} },
+    gallery: { [NAME]: {mult:.7} },
+    why: ["Most personality and photo-booth nostalgia", "Apostrophes and ampersands look great (“Mia’s”, “Salt & Vine”)", "On Gallery's white mat it looks like a wine label"],
+    risks: ["Worst for long names: wide, no width axis, so they shrink hard", "A serif beside the logo adds a second strong voice to the print", "Name font has a single weight"] },
+];
+
+const SHEETS = [
+  { key: "door-twin", label: "Doorway · Twin Cards", tpl: "door" },
+  { key: "door-postcard", label: "Doorway · Postcard", tpl: "door" },
+  { key: "gallery-twin", label: "Gallery · Twin Cards", tpl: "gallery" },
+  { key: "gallery-postcard", label: "Gallery · Postcard", tpl: "gallery" },
+];
+const SCALE = 0.24;
+
+function textFor(z) {
+  if (z.role === NAME) return state.name;
+  if (z.role === EVENT) return state.event;
+  return (z.text || "").replace(/'/g, "’");
+}
+
+function styleOf(dir, tpl, role) {
+  const base = dir.roles[role] || dir.roles[EVENT];
+  const over = tpl === "gallery" && dir.gallery && dir.gallery[role] ? dir.gallery[role] : {};
+  return Object.assign({ mult: 1, ls: 0, wdth: 100 }, base, over);
+}
+
+function setFont(span, st, size, wdth) {
+  span.style.fontFamily = `"${st.f}"`;
+  span.style.fontWeight = st.w;
+  span.style.fontSize = size + "px";
+  span.style.letterSpacing = st.ls + "em";
+  span.style.fontStretch = wdth + "%";
+  const v = [];
+  if (st.opsz) v.push(`"opsz" ${st.opsz}`);
+  span.style.fontVariationSettings = v.length ? v.join(", ") : "normal";
+  span.style.fontOpticalSizing = st.opsz ? "none" : "auto";
+}
+
+function placeText(sheetEl, z, dir, tpl) {
+  const st = styleOf(dir, tpl, z.role);
+  const box = document.createElement("div");
+  box.className = "z";
+  Object.assign(box.style, { left: z.x + "px", top: z.y + "px", width: z.w + "px", height: z.h + "px",
+    justifyContent: z.align === "center" ? "center" : z.align === "right" ? "flex-end" : "flex-start",
+    color: z.colour, opacity: z.role === BY ? .82 : 1 });
+  const span = document.createElement("span");
+  let s = textFor(z);
+  if (z.role === TAG || st.upper) s = s.toUpperCase();
+  span.textContent = s;
+  box.appendChild(span);
+  sheetEl.appendChild(box);
+  // Same rule as PrintRenderer: line height = zone height / lines, size = 0.8 of that (times the direction's tweak).
+  let size = (z.h / (z.lines || 1)) * 0.8 * st.mult;
+  let wdth = st.wdth;
+  setFont(span, st, size, wdth);
+  if (st.narrow) for (const w of [87.5, 75]) { if (span.scrollWidth <= z.w) break; wdth = w; setFont(span, st, size, wdth); }
+  if (span.scrollWidth > z.w) { size *= z.w / span.scrollWidth; setFont(span, st, size, wdth); }
+}
+
+function buildSheet(dir, sh, scale) {
+  const frame = document.createElement("div");
+  frame.className = "frame";
+  frame.style.width = 1200 * scale + "px";
+  frame.style.height = 1800 * scale + "px";
+  const el = document.createElement("div");
+  el.className = "sheet";
+  el.style.backgroundImage = `url("shots/fonts/${sh.key}.png")`;
+  el.style.transform = `scale(${scale})`;
+  frame.appendChild(el);
+  // Must be in the document to measure; caller appends frame first.
+  return { frame, el };
+}
+
+function fill(el, dir, sh) {
+  for (const z of window.ZONES.filter(z => z.sheet === sh.key)) placeText(el, z, dir, sh.tpl);
+}
+
+function specimen(dir) {
+  const d = document.createElement("div");
+  d.className = "specimen";
+  const rows = [[NAME, state.name, 54], [MSG, "Thanks for squeezing in.", 40], [TAG, "Photo booth · Room for one more", 18], [EVENT, state.event, 22], [CAP, "Scan for your photos", 20], [BY, "by Scooch", 18]];
+  for (const [role, text, px] of rows) {
+    const st = styleOf(dir, "door", role);
+    const s = document.createElement("div");
+    s.textContent = (role === TAG || st.upper) ? text.toUpperCase() : text;
+    setFont(s, st, px * st.mult, st.wdth);
+    s.style.color = (role === TAG || role === CAP) ? "#e0246a" : "#15121f";
+    s.style.lineHeight = "1.25";
+    d.appendChild(s);
+  }
+  return d;
+}
+
+function render() {
+  const root = document.getElementById("dirs");
+  root.innerHTML = "";
+  for (const dir of DIRS) {
+    const sec = document.createElement("section");
+    sec.className = "dir";
+    sec.innerHTML = `<h2>${dir.title}${dir.rec ? '<span class="tag">Designer’s pick</span>' : ""}${dir.base ? '<span class="tag base">For comparison</span>' : ""}</h2>
+      <div class="idea">${dir.idea}</div><div class="fams">${dir.fams}</div>`;
+    if (dir.why.length) {
+      const n = document.createElement("div");
+      n.className = "notes";
+      n.innerHTML = `<div><b>Why</b><ul>${dir.why.map(x => `<li>${x}</li>`).join("")}</ul></div><div><b>Watch out</b><ul>${dir.risks.map(x => `<li>${x}</li>`).join("")}</ul></div>`;
+      sec.appendChild(n);
+    }
+    sec.appendChild(specimen(dir));
+    const row = document.createElement("div");
+    row.className = "sheets";
+    sec.appendChild(row);
+    root.appendChild(sec);
+    for (const sh of SHEETS) {
+      if (state.show !== "all" && sh.tpl !== state.show) continue;
+      const wrap = document.createElement("div");
+      wrap.className = "sheetwrap";
+      const { frame, el } = buildSheet(dir, sh, SCALE);
+      wrap.appendChild(frame);
+      wrap.insertAdjacentHTML("beforeend", `<div class="cap">${sh.label}</div>`);
+      row.appendChild(wrap);
+      fill(el, dir, sh);
+      wrap.onclick = () => zoom(dir, sh);
+    }
+  }
+}
+
+function zoom(dir, sh) {
+  const z = document.getElementById("zoom"), body = document.getElementById("zoomBody");
+  body.innerHTML = `<div style="color:#fff;margin-bottom:8px">${dir.title} · ${sh.label}</div>`;
+  z.classList.add("on");
+  const { frame, el } = buildSheet(dir, sh, 0.5);
+  body.appendChild(frame);
+  fill(el, dir, sh);
+}
+document.getElementById("zoom").onclick = () => document.getElementById("zoom").classList.remove("on");
+
+function buttons(id, items, key) {
+  const host = document.getElementById(id);
+  host.innerHTML = "";
+  for (const [val, label] of items) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    if (state[key] === val) b.className = "on";
+    b.onclick = () => { state[key] = val; controls(); render(); };
+    host.appendChild(b);
+  }
+}
+function controls() {
+  buttons("nameBtns", NAMES.map(n => [n, n.length > 20 ? n.slice(0, 18) + "…" : n]), "name");
+  buttons("eventBtns", EVENTS.map(e => [e, e]), "event");
+  buttons("showBtns", Object.entries(SHOWS), "show");
+}
+
+controls();
+document.fonts.ready.then(() => {
+  const want = ["900 20px Roboto", "700 20px Fredoka", "20px Anton", "700 20px Barlow", "800 20px \"Bricolage Grotesque\"", "20px Caprasimo", "700 20px \"DM Sans\""];
+  return Promise.all(want.map(f => document.fonts.load(f, "Scooch Café Ā’")));
+}).finally(render);
+</script>
+</body>
+</html>
