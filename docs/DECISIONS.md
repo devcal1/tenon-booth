@@ -14,3 +14,4 @@
 | 2026-12-14 | Printer path Option A (CUPS + Gutenprint) proven on the dev PC: prints, cuts, colour and status all good. Templates get a bleed/safe margin because edges crop | Printer spike passed; Pi 5 run still to repeat |
 | 2026-12-14 | Hardware constraint: QW410 cuts only across the roll (4" or 4.5" wide outputs), so the "2x6 strip pair" in the v1 products can't be printed and cut. Base product format to be re-decided | Printer spike finding |
 | 2026-12-14 | Base print format re-decided in Stage 1 from real-size print-template mockups (Fable directions), not now | Owner choice; Stage 0 doesn't depend on it |
+| 2026-12-14 | v1 camera: the tablet's front camera (1600x1200), with good cabinet lighting, locked exposure/white balance and an in-app tone curve. Favour multi-frame print layouts. UVC webcam stays the fallback | Owner has no webcam; resolution suffices for multi-frame layouts |

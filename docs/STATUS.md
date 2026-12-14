@@ -12,7 +12,7 @@
 - **Pi 5 shopping list** (`docs/spikes/pi5-purchase-au.md`): Core Electronics, about A$268–320 per booth.
 
 ## Next (Stage 0)
-- Camera: the front camera is poor. Test a USB UVC webcam on the tablet over USB-C OTG (owner to supply a webcam + OTG adapter), plus booth-style lighting.
+- Camera: v1 uses the tablet front camera (decided). Remaining: a lit test (cabinet-style LED, locked AE/AWB) printed as a 3-frame 4x6.
 - Pi 5: buy (list in `docs/spikes/pi5-purchase-au.md`), then repeat the printer spike on it (same `qw410.sh`).
 - Payments: decide whether to contact Stripe sales about the UX700 (unattended reader, private preview in AU).
 - Spike app is still Device Owner on the tablet (remove from its admin panel when done).

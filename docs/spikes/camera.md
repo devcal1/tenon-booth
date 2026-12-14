@@ -29,5 +29,10 @@
 - If there's no Google Play services or no NFC, **Tap to Pay is ruled out** (it already is for unattended use; see `payments-research.md`).
 - A Camera2 level of LEGACY limits manual control (exposure/white-balance locking). Booth lighting would then have to do more of the work, or we'd move to a UVC webcam.
 
-## Early read
-The front camera is the weak link. Expect to need a **USB UVC webcam** (the tablet has USB host; still to test whether Camera2 exposes one as EXTERNAL) or a better tablet. No NFC also rules out Tap to Pay on this tablet, which the payments research had already ruled out for unattended use.
+## Decision (2026-12-14)
+No webcam: **v1 uses the tablet's front camera** (1600×1200). Plan to get the most from it:
+- **Resolution is enough for multi-frame layouts.** A frame in a 3–4 frame layout on a 4×6 is roughly 1200×500–900 px at 300 dpi, within 1600×1200. A single full-page 4×6 portrait (1200×1800) would need upscaling, so prefer multi-frame templates (feeds into the Stage 1 format decision).
+- **Lighting does most of the work:** soft, even, bright front light in the cabinet (LED panel or ring, diffused, ~4000–5000 K) so the sensor runs at low gain. Today's washed-out test was untuned room light.
+- **In-app tuning (Stage 2):** lock exposure and white balance once the cabinet light is fixed (Camera2 LIMITED allows AE/AWB lock), plus a fixed tone curve (contrast, saturation, skin-tone-safe) applied before composing.
+- Keep a **UVC webcam as the fallback** if a lit test still looks poor.
+- Next camera test: once there's cabinet-like lighting, capture with locked AE/AWB and print a 3-frame 4×6 to judge at real size.
