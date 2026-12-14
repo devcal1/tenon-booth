@@ -18,3 +18,6 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+
+# Spike output (generated test images)
+apps/print-agent/spike/out/

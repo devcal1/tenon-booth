@@ -9,3 +9,5 @@
 | 2026-12-14 | v1 products: base 2x6 strip pair + digital gallery, with extra copies and 4x6 upgrade offered on the review screen. Prices configurable per venue | Simple guest choice with an upsell; prices TBD per venue |
 | 2026-12-14 | Connectivity: venue Wi-Fi only (no 4G). Booth app must be offline-first: queue uploads/telemetry, clear "card payments unavailable" state when offline, captive-portal handling in setup | Lowest cost; offline resilience compensates |
 | 2026-12-14 | Branding is a per-venue portal setting: venue-led with small "by Tenon" mark by default; white-label as a paid option | Fits the mixed business model |
+| 2026-12-14 | Stage 0 printer spike runs the Pi software stack (CUPS + Gutenprint) in WSL Ubuntu with the QW410 passed through by usbipd-win, until a Pi 5 is bought | No Pi on hand; same driver stack, proves Option A today |
+| 2026-12-14 | Tablet for spikes: generic "Android 15 – Tab10" (Temu); exact make/SoC to be read from the device | Owner's hardware |

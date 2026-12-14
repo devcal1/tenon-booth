@@ -1,14 +1,19 @@
 # Status
 
-**Current stage:** Stage 0, ready to start. Plan approved and open questions answered 2026-12-14 (see `docs/DECISIONS.md`).
+**Current stage:** Stage 0 in progress (started 2026-12-14).
 
 ## Done
-- Development plan (`docs/DEVELOPMENT_PLAN.md`), committed and pushed.
-- Plan §6 open questions answered: Pi print box, landscape tablet, all three business models (revenue share first), strip + extras, venue Wi-Fi only (offline-first), per-venue branding.
+- Development plan approved; plan §6 open questions answered (see `docs/DECISIONS.md`).
+- Monorepo scaffold: `apps/booth-android`, `apps/print-agent`, `apps/web`, `packages/shared`, `infra/`, `docs/spikes/`.
+- **Printer spike setup (dev PC stand-in for the Pi):** usbipd-win 5.3.0 installed; WSL Ubuntu 24.04 has CUPS 2.4.7 + Gutenprint 5.3.4 with a native `dnp-qw410` driver. Test-chart generator and `qw410.sh` (setup/status/print with timing) in `apps/print-agent/spike/`. Runbook and findings in `docs/spikes/printer.md`.
+- **Finding:** the QW410 cutter only cuts across the 4.5" roll, so a 2×6 strip pair can't be printed and cut. The v1 product needs rethinking (owner decision pending; confirm on a physical print first).
+- **Camera + kiosk spike app** (`apps/booth-android/spike`, builds with `./gradlew assembleDebug`): device report, CameraX max-res capture per camera (including USB/external), Device Owner + Lock Task + boot-to-app with a 5-tap corner escape. Runbooks in `docs/spikes/camera.md` and `docs/spikes/kiosk.md`.
+- **Payments research** (`docs/spikes/payments-research.md`): recommends Stripe Terminal + Connect with a separate reader (unattended-approved UX700 is in private preview in AU, so apply to Stripe now; develop on an S700). Tap to Pay on the tablet is ruled out for unattended use. Fallback: Nayax.
+- **Pi 5 shopping list** (`docs/spikes/pi5-purchase-au.md`): Core Electronics, about A$268–320 per booth.
 
 ## Next (Stage 0)
-- Printer spike: Raspberry Pi 5 + CUPS + Gutenprint driving the QW410 (test print, cutter, status/media readout).
-- Camera spike on the actual tablet (landscape, booth lighting).
-- Kiosk spike: Device Owner + Lock Task.
-- Payments research for AU (Stripe/Square), including offline behaviour.
-- Still needed from owner: exact tablet model.
+- Owner: plug the QW410 into the PC (USB + power) → I bind it with usbipd (one admin prompt), attach to WSL, run the test prints and fill in `printer.md`.
+- Owner: enable USB debugging on the Tab10 and plug it in → I install the spike app, pull the device report (real model/SoC/cameras), then run the camera and kiosk tests.
+- Owner: decide on the strip format once the cutter behaviour is confirmed on paper.
+- Owner: buy a Pi 5 (list ready) and decide whether to contact Stripe sales about the UX700.
+- Stage 0 gate: approve printer path, camera choice, cloud stack (Supabase), payment provider.
