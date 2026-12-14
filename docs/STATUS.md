@@ -12,8 +12,8 @@
 - **Pi 5 shopping list** (`docs/spikes/pi5-purchase-au.md`): Core Electronics, about A$268–320 per booth.
 
 ## Next (Stage 0)
-- Owner: plug the QW410 into the PC (USB + power) → I bind it with usbipd (one admin prompt), attach to WSL, run the test prints and fill in `printer.md`.
-- Owner: enable USB debugging on the Tab10 and plug it in → I install the spike app, pull the device report (real model/SoC/cameras), then run the camera and kiosk tests.
+- Printer: driver, queue and status readout work; test prints blocked on "Paper End" (paper not fed). Confirm media box size.
+- Tablet: PRITOM M10_R04 (RK3562, 3 GB, no NFC, 1.9 MP front cam). Kiosk passes except boot needs screen lock = None; spike app still Device Owner. Front camera looks poor: plan a UVC webcam test.
 - Owner: decide on the strip format once the cutter behaviour is confirmed on paper.
 - Owner: buy a Pi 5 (list ready) and decide whether to contact Stripe sales about the UX700.
 - Stage 0 gate: approve printer path, camera choice, cloud stack (Supabase), payment provider.
