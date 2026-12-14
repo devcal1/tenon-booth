@@ -35,4 +35,5 @@ No webcam: **v1 uses the tablet's front camera** (1600×1200). Plan to get the m
 - **Lighting does most of the work:** soft, even, bright front light in the cabinet (LED panel or ring, diffused, ~4000–5000 K) so the sensor runs at low gain. Today's washed-out test was untuned room light.
 - **In-app tuning (Stage 2):** lock exposure and white balance once the cabinet light is fixed (Camera2 LIMITED allows AE/AWB lock), plus a fixed tone curve (contrast, saturation, skin-tone-safe) applied before composing.
 - Keep a **UVC webcam as the fallback** if a lit test still looks poor.
+- **First real print (2026-12-14):** a front-camera selfie in room light, with no tuning, scaled to a full 4×6 (1600→1800 px) and printed on the QW410 in 27 s. Owner verdict: **good enough**. Lighting and tuning should only improve on that.
 - Next camera test: once there's cabinet-like lighting, capture with locked AE/AWB and print a 3-frame 4×6 to judge at real size.
