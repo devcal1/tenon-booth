@@ -30,8 +30,8 @@
 |---|---|
 | 4.5×6 on 4" media | Refused by backend (media mismatch), job cancelled, nothing wasted |
 | 4×6 full | ✅ printed. **~25 s from `lp` submit to print complete** (counter decrement), including render + USB transfer |
-| 4×6-div2 (2 × 4×3) | ✅ printed. Cut position vs red dashed marker: _owner to check_ |
-| 4×6-div3 (3 × 4×2) | ✅ printed. Cut position vs markers: _owner to check_ |
+| 4×6-div2 (2 × 4×3) | ✅ printed; cut on the marker line (owner checked) |
+| 4×6-div3 (3 × 4×2) | ✅ printed; cuts on the marker lines (owner checked) |
 | Bleed / crop at edges (red border, 0.1" grid) | _owner to check_ |
 | Colour and skin tones vs screen | _owner to check_ |
 | Media counter | Drops by 1 per 4×6 print and by 1 per div2/div3 sheet (150 → 144 over 6 sheets) |
