@@ -53,13 +53,13 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 - **Booth app:** `AgentPrinter` (upload with retry on the same job id, poll to the end, returns sheets printed, reason in the operator alerts), printer settings in the operator menu. 85 booth tests.
 
 - **Tested with the QW410 (WSL, 2026-12-15):** status read correctly (Idle, 4x6 media, 143/150 left; real output kept in `tests/fixtures`). Twin Cards x1 printed and counted in 33 s; Postcard x2 printed and counted one by one (~30 s a sheet), counter 143 → 140. Fixed a bug found doing this: the status call set `DEVICE_URI`, which puts the backend in CUPS mode so it refused `-s` (the agent would always have said offline). A short "offline" right after CUPS finishes is now tolerated (10 s).
-- **Physical check of those three sheets still needed from the owner:** edge crop, cut position on Twin Cards, colours, QR scan.
+- **Owner checked the three sheets (2026-12-15): good.** Edge crop, Twin Cards cut position, colours and QR scan all fine.
 
 
 
 ### Still to do in Stage 3
 
-- Owner checks the test sheets (above). Run `deploy/install.sh` itself (the test ran the agent by hand).
+- Run `deploy/install.sh` itself (the test ran the agent by hand).
 - Throughput: one sheet at a time costs ~5 s a sheet over the Stage 0 figure; fine for now, revisit if queues build.
 
 - Tablet → agent over the LAN (WSL mirrored networking + firewall rule, later the Pi).
@@ -92,7 +92,7 @@ All approved by the owner; details in `docs/DECISIONS.md` and `docs/PRODUCT_SPEC
 
 - Stage 2: check Big Mirror on the real tablet (legibility at 1 m, tap reach, "eyes up" blackout); design and tune the 3–5 filters for the front camera; real QR codes.
 
-- Stage 3: test print Doorway/Gallery sheets: measure edge crop and cut position (confirm 0.1" bleed / 0.15" safe), dye-sub colour of lime/cyan/pink, 0.7" QR scan.
+- ~~Stage 3: test print Doorway sheets~~ done 2026-12-15, owner approved (Doorway Twin Cards + Postcard). Gallery template not yet printed.
 
 
 
