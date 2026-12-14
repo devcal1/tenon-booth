@@ -1,6 +1,6 @@
 # Status
 
-**Current stage:** Stage 2 in progress (booth app core). Device-independent part done 2026-12-14; tablet work next.
+**Current stage:** Stage 2 in progress (booth app core). Device-independent part done 2026-12-14; kiosk and CameraX code written 2026-12-15, untested on the tablet.
 
 ## Stage 2 progress
 Built without the tablet (owner's choice); review page `review/stage2/index.html` shows the real app screens and print sheets (images in `review/stage2/shots/`, local only, made by the screenshot tests).
@@ -9,12 +9,14 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 - **Print:** template JSON (Doorway, Gallery) from the Stage 1 zone specs, 300 dpi renderer, real QR codes (ZXing), the five prototype looks as colour matrices.
 - **Storage:** Room session records saved before capture; power-cut recovery finishes the oldest open session (resumes at Get Ready for the next missing pose if capture was incomplete).
 - **UI:** all Big Mirror screens on a 1280x800 design canvas, operator menu (5 taps top-left, PIN).
-- **Tests:** 73 (flow, templates, renderer pixel/QR checks, Room, whole-booth engine on virtual time, 22 screenshots).
+- **Kiosk (code only, 2026-12-15):** `kiosk/Kiosk.kt` ports the spike's lockdown (Device Owner + Lock Task, HOME alias, boot receiver, no status bar/keyguard, stay on while powered). Kiosk turns on by itself when the booth is Device Owner; staff can leave it, enter it again or remove Device Owner from the operator menu. As owner the booth grants itself the camera. Provisioning steps are in the app README.
+- **Camera (code only, 2026-12-15):** `hw/CameraXCamera.kt` uses the front camera at its highest resolution. The live mirror is a PreviewView in TextureView mode, so the "eyes up" dimming works. Stills are turned upright for either landscape way up and can be flipped to match the mirror, with an 8 s timeout that goes to the camera-failed screen. Operator menu settings: tablet or fake camera, brightness (exposure steps), lock exposure and white balance (locks 1.5 s after the camera starts), and mirror prints (off by default).
+- **Tests:** 78 (flow, templates, renderer pixel/QR checks, still orientation, Room, whole-booth engine on virtual time, 22 screenshots).
 - **Mockup photos:** 15 of the Stage 1 set plus audience group D (d1–d3) approved; d4, F and G queued for Gemini after its daily limit (E not wanted). Prompts and approval log in `review/stage1/photo-prompts.md`.
 
 ### Still to do in Stage 2
-- Remove the spike app as Device Owner; port kiosk lockdown into the booth app.
-- CameraX live preview + capture; lit camera test; tune the five looks on real photos.
+- On the tablet: remove the spike app as Device Owner, provision the booth (README steps), check kiosk enter/leave/reboot.
+- On the tablet: check the live mirror (orientation, crop, eyes-up dimming), still orientation both ways up, capture time; lit camera test with locked AE/AWB; tune the five looks on real photos.
 - Check Big Mirror on the tablet (legibility at 1 m, tap reach, eyes-up blackout).
 - Change the default operator PIN (2580, visible in this public repo) at provisioning / move it to cloud config.
 - Bundled print-licensed fonts; real gallery domain (Stage 7).
@@ -53,4 +55,4 @@ All approved by the owner; details in `docs/DECISIONS.md` and `docs/PRODUCT_SPEC
 
 ## Next (Stage 2, continued)
 Start with: "Read CLAUDE.md, docs/DEVELOPMENT_PLAN.md and docs/STATUS.md, then continue Stage 2."
-First: connect the tablet, remove the spike app as Device Owner, then CameraX and the lit camera test.
+First: connect the tablet, remove the spike app as Device Owner, provision the booth app (apps/booth-android/README.md), then test kiosk and camera and do the lit camera test.

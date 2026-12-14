@@ -9,6 +9,7 @@ import au.tenon.booth.core.flow.SessionIds
 import au.tenon.booth.core.flow.State
 import au.tenon.booth.data.BoothDb
 import au.tenon.booth.data.SessionStore
+import au.tenon.booth.hw.CameraXCamera
 import au.tenon.booth.hw.FakeCamera
 import au.tenon.booth.hw.FakeLights
 import au.tenon.booth.hw.FakePayment
@@ -25,8 +26,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Wires the booth together for the app. Hardware is fake until each real part lands
- * (camera: next on the tablet; printer: Stage 3; card reader: Stage 5).
+ * Wires the booth together for the app. The camera is the tablet's front camera (or the fake one,
+ * chosen in the operator menu); printer (Stage 3) and card reader (Stage 5) are still fakes.
  */
 class BoothViewModel(app: Application) : AndroidViewModel(app) {
     private val db = BoothDb.open(app)
@@ -35,7 +36,9 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
     private val _settings = MutableStateFlow(Settings.load(app))
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
-    private val camera = FakeCamera()
+    private val fakeCamera = FakeCamera()
+    /** The real camera. The activity binds it to its lifecycle; the mirror shows its preview. */
+    val cameraX = CameraXCamera(app, _settings.value.cameraTuning)
     private var payment = FakePayment()
     private var printer = FakePrinter()
     private val lights = FakeLights()
@@ -59,7 +62,9 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
             stopAfter = s.fakeMediaRunsOutAfter.takeIf { it >= 0 },
             millisPerSheet = if (fast) 6_000 else 25_000,
         )
-        camera.fail = s.fakeCameraFail
+        fakeCamera.fail = s.fakeCameraFail
+        cameraX.tuning = s.cameraTuning
+        val camera = if (s.realCamera && !s.fakeCameraFail) cameraX else fakeCamera
         val config = FlowConfig(prices = s.prices, freeEvent = s.freeEvent, filterCount = au.tenon.booth.print.Looks.all.size)
         val template = loadTemplate(getApplication(), s.template)
         return BoothController(
@@ -78,6 +83,7 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
         _settings.value = s
         watch?.cancel()
         _controller.value = build()
+        cameraX.applyTuning()
         watch = _controller.value.watchPrinter()
     }
 

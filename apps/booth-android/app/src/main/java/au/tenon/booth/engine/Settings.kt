@@ -27,6 +27,12 @@ data class Settings(
     val extraCopyCents: Int = 300,
     /** Gallery links are <base>/g/<session id>. Real domain decided in Stage 7. */
     val galleryBase: String = "https://scooch.example",
+    // Camera (tuned on the tablet under the cabinet light).
+    /** Use the tablet's front camera; off = the fake camera (PC, emulator, demos). */
+    val realCamera: Boolean = true,
+    val exposureSteps: Int = 0,
+    val lockAeAwb: Boolean = false,
+    val mirrorPrints: Boolean = false,
     // Fake hardware switches, for trying the error screens before the real parts exist.
     val fakeDecline: Boolean = false,
     val fakeCameraFail: Boolean = false,
@@ -36,6 +42,7 @@ data class Settings(
     val fastDemo: Boolean = true,
 ) {
     val prices get() = Prices(twinCardsCents, postcardCents, digitalCents, extraCopyCents)
+    val cameraTuning get() = au.tenon.booth.hw.CameraTuning(exposureSteps, lockAeAwb, mirrorPrints)
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }

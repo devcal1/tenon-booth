@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import au.tenon.booth.core.template.Qr
 import au.tenon.booth.engine.BoothViewModel
 import au.tenon.booth.engine.Settings
+import au.tenon.booth.kiosk.KioskStatus
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -47,8 +48,19 @@ import java.util.Locale
 
 private enum class Overlay { None, Pin, Menu }
 
+/** Kiosk and camera status for the operator menu, supplied by the activity. */
+interface KioskControls {
+    fun status(): KioskStatus
+    /** False if the booth isn't Device Owner. */
+    fun enter(): Boolean
+    fun exit()
+    fun removeOwner()
+    /** Why the real camera isn't running, or null. */
+    fun cameraProblem(): String?
+}
+
 @Composable
-fun BoothApp(vm: BoothViewModel) {
+fun BoothApp(vm: BoothViewModel, kiosk: KioskControls) {
     val controller by vm.controller.collectAsState()
     val state by controller.state.collectAsState()
     val sheet by controller.sheet.collectAsState()
@@ -63,6 +75,7 @@ fun BoothApp(vm: BoothViewModel) {
         freeEvent = settings.freeEvent,
         galleryUrl = { Qr.galleryUrl(settings.galleryBase, it) },
         recompose = controller::recompose,
+        livePreview = if (settings.realCamera) ({ CameraLive(vm.cameraX) }) else ({ FakeLive() }),
     )
 
     DesignCanvas {
@@ -70,7 +83,7 @@ fun BoothApp(vm: BoothViewModel) {
         OperatorCorner { overlay = Overlay.Pin }
         when (overlay) {
             Overlay.Pin -> PinPad(settings.pin, onCancel = { overlay = Overlay.None }) { overlay = Overlay.Menu }
-            Overlay.Menu -> OperatorMenu(vm, settings, onClose = { overlay = Overlay.None })
+            Overlay.Menu -> OperatorMenu(vm, kiosk, settings, onClose = { overlay = Overlay.None })
             Overlay.None -> {}
         }
     }
@@ -124,7 +137,7 @@ private fun PinPad(pin: String, onCancel: () -> Unit, onOk: () -> Unit) {
 }
 
 @Composable
-private fun OperatorMenu(vm: BoothViewModel, saved: Settings, onClose: () -> Unit) {
+private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settings, onClose: () -> Unit) {
     var s by remember(saved) { mutableStateOf(saved) }
     val controller by vm.controller.collectAsState()
     val alerts by controller.alerts.collectAsState()
@@ -150,6 +163,16 @@ private fun OperatorMenu(vm: BoothViewModel, saved: Settings, onClose: () -> Uni
                 Field("Event line (blank = today's date)", s.eventLine) { s = s.copy(eventLine = it) }
                 Toggle("White-label (no “by Scooch”)", s.whiteLabel) { s = s.copy(whiteLabel = it) }
                 Toggle("Free event (host pays)", s.freeEvent) { s = s.copy(freeEvent = it) }
+                Section("Camera")
+                Toggle("Use the tablet camera (off = fake camera)", s.realCamera) { s = s.copy(realCamera = it) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Brightness (exposure steps)", Modifier.weight(1f), style = body(22, Th.fg))
+                    Choice("−", false) { s = s.copy(exposureSteps = (s.exposureSteps - 1).coerceAtLeast(-12)) }
+                    Text(if (s.exposureSteps > 0) "+${s.exposureSteps}" else "${s.exposureSteps}", style = body(26, Th.fg, FontWeight.Bold))
+                    Choice("+", false) { s = s.copy(exposureSteps = (s.exposureSteps + 1).coerceAtMost(12)) }
+                }
+                Toggle("Lock exposure and white balance", s.lockAeAwb) { s = s.copy(lockAeAwb = it) }
+                Toggle("Mirror prints (match the screen)", s.mirrorPrints) { s = s.copy(mirrorPrints = it) }
                 Section("Fake hardware (until the real parts are connected)")
                 Toggle("Card is declined", s.fakeDecline) { s = s.copy(fakeDecline = it) }
                 Toggle("Camera fails", s.fakeCameraFail) { s = s.copy(fakeCameraFail = it) }
@@ -163,6 +186,7 @@ private fun OperatorMenu(vm: BoothViewModel, saved: Settings, onClose: () -> Uni
                     Cta("Cancel", ghost = true, size = 28, onClick = onClose)
                 }
                 Text("Saving restarts the booth at the attract screen.", style = body(18, Th.mut))
+                KioskSection(kiosk)
                 Section("Alerts")
                 val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.ENGLISH) }
                 if (alerts.isEmpty()) Text("None since start-up.", style = body(20, Th.mut))
@@ -170,6 +194,33 @@ private fun OperatorMenu(vm: BoothViewModel, saved: Settings, onClose: () -> Uni
                     for (a in alerts.reversed()) Text("${fmt.format(Date(a.at))}  ${a.reason}" + (a.sessionId?.let { "  ($it)" } ?: ""), style = body(18, Th.fg))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun KioskSection(kiosk: KioskControls) {
+    var st by remember { mutableStateOf(kiosk.status()) }
+    var note by remember { mutableStateOf("") }
+    var confirmRemove by remember { mutableStateOf(false) }
+    val camera = kiosk.cameraProblem()
+    Section("Kiosk and camera")
+    Text(
+        when {
+            !st.owner -> "Not Device Owner: the tablet isn't locked. See the provisioning steps in the README."
+            st.locked -> "Kiosk on: the tablet is locked to the booth."
+            else -> "Kiosk off: staff can use the tablet normally."
+        },
+        style = body(20, Th.fg),
+    )
+    Text(if (camera == null) "Camera: running" else "Camera: $camera", style = body(20, if (camera == null) Th.mut else Th.bad))
+    if (note.isNotEmpty()) Text(note, style = body(18, Th.acc))
+    if (st.owner) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (st.locked) Choice("Leave kiosk", false) { kiosk.exit(); st = kiosk.status(); note = "Kiosk off until you turn it on again." }
+        else Choice("Enter kiosk", false) { kiosk.enter(); st = kiosk.status(); note = "" }
+        Choice(if (confirmRemove) "Tap again to remove" else "Remove Device Owner", confirmRemove) {
+            if (!confirmRemove) confirmRemove = true
+            else { kiosk.removeOwner(); st = kiosk.status(); confirmRemove = false; note = "Device Owner removed. Re-provision with adb to lock again." }
         }
     }
 }
