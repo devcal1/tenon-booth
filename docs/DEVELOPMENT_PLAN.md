@@ -14,6 +14,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 | **Payments** | Card or tap payment at the booth, plus QR and phone payment, a free "host-paid event" mode and promo codes. |
 | **Operator portal** | Web dashboard for us and venue owners: fleet health, sales, templates, pricing and alerts. |
 | **Guest web** | QR-code gallery page to download and share photos. |
+| **Owner app** | Android app on the owner's phone: a notification when a booth is used, a warning when paper is likely to run low, a gallery of past sessions and usage stats. |
 
 ## 2. Biggest risks (tackled first, in Stage 0)
 
@@ -31,7 +32,8 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 - **Print server (if Option A):** Raspberry Pi OS + CUPS + Gutenprint, plus a small HTTP print agent we write (Python or Go) that exposes printer status and media remaining.
 - **Server (decided at the Stage 0 gate):** our own server on owner-run hardware. TypeScript: Fastify API + PostgreSQL + photos on local disk/MinIO, Docker Compose, exposed via a tunnel, encrypted off-site backups. Payments provider and webhooks: see `docs/DECISIONS.md`.
 - **Web (portal + guest gallery):** Next.js + TypeScript, served from the same server.
-- **Monorepo:** `apps/booth-android`, `apps/print-agent`, `apps/web`, `packages/shared` (API schema/types), `infra/`, `docs/`.
+- **Owner app:** Kotlin + Jetpack Compose (same toolchain as the booth app), push notifications from our server.
+- **Monorepo:** `apps/booth-android`, `apps/owner-android`, `apps/print-agent`, `apps/web`, `packages/shared` (API schema/types), `infra/`, `docs/`.
 
 ## 4. How we work
 
@@ -87,6 +89,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 - Booth app ↔ print agent protocol: submit job, progress, completion, and failure surfaced to the guest and operator.
 - div2 cutting for Twin Cards. Test print the templates: edge crop, cut position, colours, QR scan.
 - Low-media and fault alerts held locally until the cloud exists.
+- Media remaining reported after every job (feeds the owner app's low-paper forecast in Stage 6A).
 - Soak test: 200+ prints, power-cut recovery, printer unplug/replug.
 - **Gate:** soak test report + sample prints approved.
 
@@ -99,6 +102,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 - Config/template sync to booths, offline-first with eventual consistency.
 - Photo upload pipeline (background, resumable) + storage retention policy.
 - Telemetry: heartbeat, printer status, media level, app version, crash reports.
+- Session events with what the guest chose (product, look, template, retakes, extra copies, digital-only, price), so the owner app and portal can report usage.
 - API schema in `packages/shared`. Integration tests against a local Postgres (Docker). Server setup: tunnel, backups, UPS, monitoring.
 - **Gate:** a booth enrolled, syncing config, uploading photos and reporting health.
 
@@ -122,8 +126,23 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 - Venue/event management, pricing, booth assignment.
 - Template editor: upload venue artwork, place photo slots and text, preview at print size.
 - Sales and usage reports, CSV export. Roles: super-admin (us) vs venue owner (their booths only).
-- Alerting: email/push for offline booth, low media, printer fault.
+- Alerting: email/push for offline booth, low media, printer fault (phone push is the owner app, Stage 6A).
 - **Gate:** you run a mock venue end-to-end from the portal.
+
+⟲ **/clear**
+
+### Stage 6A: Owner phone app 🎨
+**Goal:** the owner knows what every booth is doing from their phone, without opening the portal.
+Needs Stage 3 (media count) and Stage 4 (sessions, photos and telemetry in the cloud). Uses the same API as the portal.
+- 🎨 Fable subagent: app look and notification style, matched to the booth brand and the portal.
+- **Booth used:** a push notification per session (booth, product, look, price), with options for a digest instead (hourly/daily) and quiet hours.
+- **Paper likely low:** forecast from media remaining and the recent print rate per booth ("about 40 prints left, likely out by Saturday 9 pm"). Warn when it's under a threshold or forecast to run out before the next restock window. Also: printer fault, ribbon/media out, booth offline.
+- **Gallery (bonus):** browse past sessions per booth and event (thumbnails, print sheet, look used), open the guest gallery link, share or delete a session.
+- **Usage stats (bonus):** sessions per day/hour and by weekday, busiest times, product mix, which looks and templates guests pick, retake rate, extra copies, takings, failed prints. Filter by booth, venue and date range.
+- Sign-in as an owner account (same roles as the portal), sessions kept on the phone, works with a weak signal.
+- Push delivery choice at the start of the stage: Firebase Cloud Messaging (most reliable on Android) or a self-hosted push service on our server. Recorded in `docs/DECISIONS.md`.
+- Install as a signed APK (sideloaded) for now; Play Store only if venue owners get the app too.
+- **Gate:** your phone gets a notification within a minute of a real session, a low-paper warning from a test booth, and shows the gallery and stats for a week of test data.
 
 ⟲ **/clear**
 
