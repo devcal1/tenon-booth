@@ -3,3 +3,9 @@
 | Date | Decision | Why |
 |---|---|---|
 | 2026-12-14 | Hardware baseline: Android 15 10" tablet + DNP DP-QW410 | Owner spec |
+| 2026-12-14 | Printing via Raspberry Pi 5 print box in the cabinet (CUPS + Gutenprint), tablet sends finished images over LAN/USB | No official DNP Android driver; Gutenprint supports QW410; lowest risk, gives printer status/media count |
+| 2026-12-14 | Tablet mounted landscape in the back wall | Suits seated groups on the bench; front camera usually centred on the long edge |
+| 2026-12-14 | Business model: support revenue share, outright sale and event hire. Revenue share built first, others layered on | Owner wants all three; staging keeps Stages 5/6 manageable |
+| 2026-12-14 | v1 products: base 2x6 strip pair + digital gallery, with extra copies and 4x6 upgrade offered on the review screen. Prices configurable per venue | Simple guest choice with an upsell; prices TBD per venue |
+| 2026-12-14 | Connectivity: venue Wi-Fi only (no 4G). Booth app must be offline-first: queue uploads/telemetry, clear "card payments unavailable" state when offline, captive-portal handling in setup | Lowest cost; offline resilience compensates |
+| 2026-12-14 | Branding is a per-venue portal setting: venue-led with small "by Tenon" mark by default; white-label as a paid option | Fits the mixed business model |
