@@ -39,7 +39,14 @@ data class CameraTuning(
     val lockAeAwb: Boolean = false,
     /** Flip prints left-right so they match the mirror the guests saw. */
     val mirrorPrints: Boolean = false,
-)
+    /**
+     * Mains frequency for anti-banding (50 in Australia), set explicitly rather than left to auto.
+     * (The stripes seen on early prints were not flicker: see PrintRenderer.shrinkByAveraging.)
+     */
+    val mainsHz: Int = 50,
+) {
+    val antibanding get() = if (mainsHz == 60) CaptureRequest.CONTROL_AE_ANTIBANDING_MODE_60HZ else CaptureRequest.CONTROL_AE_ANTIBANDING_MODE_50HZ
+}
 
 /**
  * The tablet's front camera through CameraX (Stage 0 decision: 1600x1200, Camera2 LIMITED).
@@ -92,6 +99,7 @@ class CameraXCamera(private val context: Context, var tuning: CameraTuning = Cam
         val c2 = Camera2CameraControl.from(c)
         withContext(Dispatchers.Main) {
             c2.captureRequestOptions = CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AE_ANTIBANDING_MODE, tuning.antibanding)
                 .setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, false)
                 .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, false).build()
             val range = info?.exposureState?.takeIf { it.isExposureCompensationSupported }?.exposureCompensationRange
@@ -101,6 +109,7 @@ class CameraXCamera(private val context: Context, var tuning: CameraTuning = Cam
         delay(1_500)
         withContext(Dispatchers.Main) {
             c2.captureRequestOptions = CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AE_ANTIBANDING_MODE, tuning.antibanding)
                 .setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true)
                 .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, true).build()
         }

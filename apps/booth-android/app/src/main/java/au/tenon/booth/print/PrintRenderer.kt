@@ -114,14 +114,69 @@ object PrintRenderer {
     private fun photo(c: Canvas, p: Placed, src: Bitmap, filter: ColorFilter?) {
         val crop = Layout.coverCrop(src.width, src.height, p.box.w, p.box.h, p.zone.focus)
         val dst = p.box.rectF()
+        val x = crop.x.toInt().coerceIn(0, src.width - 1)
+        val y = crop.y.toInt().coerceIn(0, src.height - 1)
+        val cropped = Bitmap.createBitmap(src, x, y, crop.w.toInt().coerceIn(1, src.width - x), crop.h.toInt().coerceIn(1, src.height - y))
+        val img = shrinkByAveraging(cropped, dst.width(), dst.height())
         val m = Matrix().apply {
-            setRectToRect(RectF(crop.x.toFloat(), crop.y.toFloat(), crop.right.toFloat(), crop.bottom.toFloat()), dst, Matrix.ScaleToFit.FILL)
+            setRectToRect(RectF(0f, 0f, img.width.toFloat(), img.height.toFloat()), dst, Matrix.ScaleToFit.FILL)
         }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(m) }
+            shader = BitmapShader(img, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(m) }
             colorFilter = filter
         }
         if (p.zone.r.isZero) c.drawRect(dst, paint) else c.drawPath(shape(p), paint)
+    }
+
+    /**
+     * Shrink [b] to about [w] x [h] by true area averaging: each output pixel is the weighted mean of
+     * exactly the source pixels it covers. Drawing a big photo straight into a small window only
+     * samples some rows, which turned the tablet camera's fine 4-row sensor pattern into visible
+     * stripes on the prints (2026-12-15). Photos already near the window size are left as they are.
+     */
+    internal fun shrinkByAveraging(b: Bitmap, w: Float, h: Float): Bitmap {
+        val dw = kotlin.math.ceil(w).toInt().coerceAtLeast(1)
+        val dh = kotlin.math.ceil(h).toInt().coerceAtLeast(1)
+        if (b.width < dw * 1.5 && b.height < dh * 1.5) return b
+        val sw = b.width; val sh = b.height
+        val src = IntArray(sw * sh).also { b.getPixels(it, 0, sw, 0, 0, sw, sh) }
+        // Horizontal pass: sw -> dw, per channel (a, r, g, b).
+        val tmp = FloatArray(dw * sh * 4)
+        val fx = sw.toFloat() / dw
+        for (x in 0 until dw) {
+            val x0 = x * fx; val x1 = x0 + fx
+            for (y in 0 until sh) {
+                var a = 0f; var r = 0f; var g = 0f; var bl = 0f
+                var sx = x0.toInt()
+                while (sx < x1 && sx < sw) {
+                    val wgt = minOf(x1, sx + 1f) - maxOf(x0, sx.toFloat())
+                    val p = src[y * sw + sx]
+                    a += wgt * (p ushr 24); r += wgt * ((p shr 16) and 0xFF); g += wgt * ((p shr 8) and 0xFF); bl += wgt * (p and 0xFF)
+                    sx++
+                }
+                val o = (y * dw + x) * 4
+                tmp[o] = a / fx; tmp[o + 1] = r / fx; tmp[o + 2] = g / fx; tmp[o + 3] = bl / fx
+            }
+        }
+        // Vertical pass: sh -> dh.
+        val out = IntArray(dw * dh)
+        val fy = sh.toFloat() / dh
+        for (y in 0 until dh) {
+            val y0 = y * fy; val y1 = y0 + fy
+            for (x in 0 until dw) {
+                var a = 0f; var r = 0f; var g = 0f; var bl = 0f
+                var sy = y0.toInt()
+                while (sy < y1 && sy < sh) {
+                    val wgt = minOf(y1, sy + 1f) - maxOf(y0, sy.toFloat())
+                    val o = (sy * dw + x) * 4
+                    a += wgt * tmp[o]; r += wgt * tmp[o + 1]; g += wgt * tmp[o + 2]; bl += wgt * tmp[o + 3]
+                    sy++
+                }
+                fun c(v: Float) = (v / fy + 0.5f).toInt().coerceIn(0, 255)
+                out[y * dw + x] = (c(a) shl 24) or (c(r) shl 16) or (c(g) shl 8) or c(bl)
+            }
+        }
+        return Bitmap.createBitmap(out, dw, dh, Bitmap.Config.ARGB_8888)
     }
 
     private fun logo(c: Canvas, box: Box, src: Bitmap) {

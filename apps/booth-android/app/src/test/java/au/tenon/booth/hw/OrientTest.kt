@@ -51,4 +51,9 @@ class OrientTest {
         val out = orient(frame(), 90, mirror = true)
         assertEquals(0 to 0, redAt(out))
     }
+
+    @Test fun antibandingDefaultsTo50HzForAustralia() {
+        assertEquals(android.hardware.camera2.CaptureRequest.CONTROL_AE_ANTIBANDING_MODE_50HZ, CameraTuning().antibanding)
+        assertEquals(android.hardware.camera2.CaptureRequest.CONTROL_AE_ANTIBANDING_MODE_60HZ, CameraTuning(mainsHz = 60).antibanding)
+    }
 }

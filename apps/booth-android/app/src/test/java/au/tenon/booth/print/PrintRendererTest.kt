@@ -84,6 +84,26 @@ class PrintRendererTest {
 
     private fun rgb(b: Bitmap, x: Int, y: Int) = b.getPixel(x, y) and 0xFFFFFF
 
+    /**
+     * The tablet camera has a fine 4-row brightness pattern. Shrunk into a small window it must stay
+     * invisible, not turn into stripes (seen on the first booth prints, 2026-12-15).
+     */
+    @Test fun finePhotoPatternDoesNotBecomeStripes() {
+        val striped = Bitmap.createBitmap(1600, 1200, Bitmap.Config.ARGB_8888)
+        val c = Canvas(striped)
+        val light = Paint().apply { color = 0xFFC8C8C8.toInt() }
+        val dark = Paint().apply { color = 0xFF646464.toInt() }
+        for (y in 0 until 1200) c.drawRect(0f, y.toFloat(), 1600f, y + 1f, if (y % 4 < 2) light else dark)
+        val sheet = PrintRenderer.render(PrintJob(door, "twin", Fill("Neon Numbat", "14 Dec 2026"), neon, List(3) { striped }, url))
+        // Row brightness down the middle of the small pose-2 window (x 45..399, y 597..855).
+        val rows = (640 until 820).map { y -> (150 until 300).sumOf { x -> sheet.getPixel(x, y) and 0xFF } / 150.0 }
+        val mean = rows.average()
+        val worst = rows.maxOf { kotlin.math.abs(it - mean) }
+        // The test stripes are 100 levels apart (the real camera's are ~10x fainter). Unfixed this is ~50;
+        // averaging leaves ~6, because a window row covers ~4.5 photo rows, not a whole number of repeats.
+        assertTrue(worst < 10, "rows vary by up to $worst levels: the pattern shows as stripes")
+    }
+
     @Test fun doorwayTwinCards() {
         val b = PrintRenderer.render(job(door, "twin", neon))
         save("door-twin-neon", b)
