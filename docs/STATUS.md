@@ -44,14 +44,13 @@
   - Booth app 0.3.3 (on the tablet): server address is https unless typed otherwise; plain http only on private networks. 79 app tests (+1 skipped) + 35 core.
   - **Domain:** the owner registered `scoochbooth.com.au` at GoDaddy. Added to the owner's Cloudflare account (free plan) and the name servers changed to `cruz`/`karl.ns.cloudflare.com` on 2026-12-15; active the same day.
   - **Booth 1 syncs through the public address (2026-12-15)**, with a new key. Always Use HTTPS is on in Cloudflare. Right after the name server change Google's DNS still had the old GoDaddy answers; the owner cleared them on Google's cache page.
-  - **Still to do:** one real session, to check a photo upload through the tunnel.
+  - **Photo upload through the tunnel checked (2026-12-15):** session `7BF02YF8Q0` (Postcard, 4 poses, 1 retake, 1 sheet printed): all 5 files (2.5 MB) arrived within 2 seconds and match the tablet's by sha256. Its template is recorded as `door`, so the 0.3.2 fix is confirmed.
 
 ### Still to do in Stage 4
 - Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
 - **Power button: done.** Owner checked at the tablet (2026-12-15): the real button and leaving kiosk both work. Left over:
   - On this PC's USB port the tablet runs down while in use (45% to 41% in about half an hour on 2026-12-15). Check it charges on its own supply: a flat tablet is an offline booth.
   - The cabinet should still cover the button.
-- Next real session on 0.3.2 or later: check its record has the template (`door`).
 - UPS, uptime monitoring (including an alert outside the portal when a backup is late).
 - Gate: a booth enrolled, syncing config, uploading photos and reporting health.
 
