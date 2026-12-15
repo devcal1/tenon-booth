@@ -24,8 +24,11 @@
 - **Found on the tablet:** pressing its power button turns the screen off, and Android then blocks the app's network, so the booth shows offline until it is woken (13:04 to 13:52 that day).
 
 - **Backups (2026-12-15):** built and rehearsed end to end in WSL; release 0.3.1 is in the Umbrel's registry. See `infra/README.md`. **Not running yet:** needs the store pushed, Update clicked, the NAS folder made and the set-up script run.
+- **Photos tab (2026-12-15):** built as Session roll (0.4.0 in the repo), checked with sample data only. **Not released:** the Umbrel still runs 0.2.0. Before pushing the store, run `infra/umbrel/release.sh` so it carries 0.4.0. Booths don't make or upload GIFs yet; the tab shows them once they do.
+- **Sample shoots (2026-12-15):** three invented shoots (Twin Cards, Postcard with an event, Digital only) in their own panel under the real photos, as the example for future layouts. Files in `data/photos/samples`, never database rows. `infra/umbrel/samples.sh` puts them on the server, `samples.sh remove` takes them off. The pictures stay out of git.
 
 ### Still to do in Stage 4
+- Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
 - Booth app: survive the power button (wake the screen again in kiosk, exempt the app from Doze) and cover the button in the cabinet.
 - Run one fresh guest session on the tablet and check its venue stamp and usage events on the server (old sessions predate both).
 - Local photo clean-up on the tablet after upload (disk is fine for now: 40 GB free).

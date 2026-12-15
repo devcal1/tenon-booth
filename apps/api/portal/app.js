@@ -251,6 +251,138 @@ function backupsPage() {
   if ($('#bk')) $('#bk').onclick = async () => { try { await api('POST', '/backup/run'); toast('Backup started.'); await refresh(); backupsPage(); } catch (e) { toast(e.message, true); } };
 }
 
+// ---------------------------------------------------------------- photos ("Session roll", review/stage4-photos)
+
+// Clear of the status colours, the pink accent and the lime button. A booth's place in the order
+// booths were added (`seq`) picks its colour for life; after eight they repeat as a hollow badge.
+const BOOTH_COLOURS = [['#1f6fd1', '#fff'], ['#94308f', '#fff'], ['#5fd0c5', '#15121f'], ['#27306f', '#fff'], ['#b7a3fb', '#15121f'], ['#0a7c99', '#fff'], ['#7cc8f2', '#15121f'], ['#6d3fd4', '#fff']];
+const RANGES = { 1: 'Today', 7: 'Last 7 days', 0: 'Everything kept' };
+const shots = { range: 7, days: 2, sel: new Set(), sessions: null, samples: [], more: false, raw: '', at: 0, asked: 0 };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const now = () => new Date(Date.now() + skew);
+const clock = (d, tz) => fmt(d, tz, { hour: 'numeric', minute: '2-digit' });
+const dayOf = (d) => new Date(d).toDateString(); // days are the viewer's, so one panel is one day for every booth
+const shortDay = (d) => fmt(d, null, { weekday: 'short', day: 'numeric', month: 'short' });
+function daysBack(n) { const d = now(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; }
+const dayTitle = (d) => `${dayOf(d) === dayOf(now()) ? 'Today · ' : dayOf(d) === dayOf(daysBack(1)) ? 'Yesterday · ' : ''}${shortDay(d)}`;
+
+const boothOf = (s) => s.booth ?? booths.find((b) => b.id === s.booth_id) ?? { id: s.booth_id, name: s.booth_id, seq: 1 };
+const boothColour = (b) => { const [c, f] = BOOTH_COLOURS[(b.seq - 1) % 8]; return `--bc:${c};--bf:${f}`; };
+const badge = (b) => html`<i class="bb${b.seq > 8 ? ' ho' : ''}" style="${boothColour(b)}">${b.name.match(/^Booth (\d{1,3})\b/i)?.[1] ?? b.name.match(/^(S)ample (\d)/)?.slice(1).join('') ?? b.seq}</i>`;
+const photoUrl = (s, p, size) => `/admin/${s.booth ? 'samples' : 'photos'}/${p.id}/${size}`; // only samples carry their own booth
+const boothTag = (b) => html`<span class="bt">${badge(b)}<span>${b.name}</span></span>`;
+const missing = (s) => Math.max(0, (s.expected ?? 0) - (s.arrived ?? 0));
+const photoCount = (ss) => ss.reduce((n, s) => n + s.photos.length, 0);
+function kindName(s, p) {
+  if (p.kind !== 'pose') return p.kind === 'gif' ? 'GIF' : s.product === 'TwinCards' ? 'Print card' : 'Print';
+  return `Pose ${p.pose}`;
+}
+const tile = (s, p, act, cur) => html`<button class="t${p.kind === 'sheet' && s.product === 'Postcard' ? ' pc' : ''}${cur ? ' cur' : ''}" data-act="${act}:${p.id}"${new Safe(cur ? ' aria-current="true"' : '')} aria-label="${kindName(s, p)}, ${boothOf(s).name}, ${shortDay(s.at)} ${clock(s.at)}"><img src="${photoUrl(s, p, 'thumb')}" alt="" loading="lazy">${p.kind === 'gif' ? html`<em>GIF</em>` : ''}</button>`;
+const gaps = (s) => Array.from({ length: missing(s) }, () => html`<span class="t wait" title="Not uploaded yet"></span>`);
+
+async function loadPhotos() {
+  const ask = ++shots.asked;
+  const r = await api('GET', '/photos' + (shots.range ? `?since=${daysBack(shots.range - 1).toISOString()}` : ''));
+  if (ask !== shots.asked) return false; // a newer request is on its way
+  const raw = JSON.stringify(r), changed = raw !== shots.raw;
+  Object.assign(shots, { raw, sessions: r.sessions, samples: r.samples, more: r.more, at: Date.now() });
+  return changed;
+}
+
+/** What the filter and the "show earlier" button let through right now. */
+function visibleSessions() {
+  const list = shots.sessions.filter((s) => !shots.sel.size || shots.sel.has(s.booth_id));
+  const days = [...new Set(list.map((s) => dayOf(s.at)))], open = days.slice(0, shots.days);
+  return { list, days: open.map((d) => list.filter((s) => dayOf(s.at) === d)), next: days[shots.days] };
+}
+
+function sessionRow(s) {
+  const b = boothOf(s), w = missing(s);
+  return html`<div class="sr" style="${boothColour(b)}"><div class="me"><b class="tm">${clock(s.at)}</b>${boothTag(b)}<span class="sub2">${[PRODUCTS[s.product], s.event_name].filter(Boolean).join(' · ')}</span>${w ? mark('off', `${s.arrived} of ${s.expected} uploaded`) : ''}</div>
+    <div class="st">${s.photos.map((p) => tile(s, p, 'open'))}${gaps(s)}</div></div>`;
+}
+/** Example shoots, below the real ones and never counted with them. */
+const shownSamples = () => shots.sel.size ? [] : shots.samples;
+
+function photosPage() {
+  const { list, days, next } = visibleSessions(), n = shots.sessions.length, wait = list.reduce((k, s) => k + missing(s), 0);
+  const perBooth = (b) => shots.sessions.filter((s) => s.booth_id === b.id).length;
+  const ordered = [...booths].sort((a, b) => a.seq - b.seq);
+  const late = ordered.filter((b) => b.last_seen_at && !b.online && b.pending_uploads > 0 && (!shots.sel.size || shots.sel.has(b.id)));
+  const wider = shots.range === 1 ? 7 : 0;
+  const widen = html`<button class="btn" data-act="range:${wider}">Show ${RANGES[wider].toLowerCase()}</button>`;
+  const focus = document.activeElement?.dataset?.act;
+  main.innerHTML = html`
+    <div class="top"><h1>Photos</h1><p>${list.length ? `${RANGES[shots.range]} · ${plural(list.length, 'session')} · ${plural(photoCount(list), 'photo')}${wait ? ` · ${wait} still to upload` : ''}` : 'Guest photos from every booth, newest first'}</p><span class="sp"></span>
+      <label class="rg">Show <select id="range">${[1, 7, 0].map((r) => html`<option value="${r}"${new Safe(r === shots.range ? ' selected' : '')}>${RANGES[r]}</option>`)}</select></label></div>
+    ${booths.length < 2 ? '' : html`<div class="fb" role="group" aria-label="Filter by booth"><button class="chip all" aria-pressed="${!shots.sel.size}" data-act="all">All booths <small>${n}</small></button>${ordered.map((b) =>
+      html`<button class="chip${shots.sel.size && !shots.sel.has(b.id) ? ' un' : ''}" aria-pressed="${shots.sel.has(b.id)}" data-act="booth:${b.id}">${badge(b)}<span>${b.name}</span><small>${perBooth(b)}</small></button>`)}</div>`}
+    ${late.map((b) => html`<div class="ban off">${mark('off', `${b.name} is offline`)}Last seen ${ago(b.last_seen_at)}. Photos of ${plural(b.pending_uploads, 'session')} will arrive when it is back online.</div>`)}
+    ${days.map((ss) => html`<div class="pn"><h3>${dayTitle(ss[0].at)} <small>${plural(ss.length, 'session')} · ${plural(photoCount(ss), 'photo')}</small></h3>${ss.map(sessionRow)}</div>`)}
+    ${next ? html`<p class="more"><button class="btn" data-act="more">Show earlier: ${shortDay(next)}</button></p>`
+      : !list.length ? html`<div class="pn"><div class="none"><b>${!n && !shots.range ? 'No photos yet' : `No photos ${shots.sel.size ? 'from the booths you picked ' : ''}${{ 1: 'today', 7: 'in the last 7 days', 0: 'on the server' }[shots.range]}`}</b>${shots.range ? html`There may be older ones.<br>${widen}` : 'Photos appear here as each booth uploads them, then delete themselves when the venue’s keep-for days are up.'}</div></div>`
+      : shots.range ? html`<p class="more">That is everything from ${shots.range === 1 ? 'today' : 'the last 7 days'}. ${widen}</p>`
+      : html`<p class="more">${shots.more ? `Showing the newest ${plural(n, 'session')}. Older ones are still kept.` : 'That is every photo on the server. They delete themselves when the venue’s keep-for days are up.'}</p>`}
+    ${shownSamples().length ? html`<div class="pn"><h3>Sample shoots <small>Invented people, to show the layout. Not counted above.</small></h3>${shownSamples().map(sessionRow)}</div>` : ''}`;
+  $('#range').onchange = (e) => setRange(+e.target.value);
+  if (focus) main.querySelector(`[data-act="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+async function setRange(r) {
+  Object.assign(shots, { range: r, days: firstDays() });
+  try { await loadPhotos(); } catch (e) { toast(e.message, true); }
+  if (here()[0] === 'photos') photosPage();
+}
+const firstDays = () => innerWidth <= 760 ? 1 : 2; // phones start with today only
+
+main.addEventListener('click', (e) => {
+  const [act, id] = e.target.closest('[data-act]')?.dataset.act.split(':') ?? [];
+  if (act === 'open') return openPhoto(id);
+  if (act === 'range') return setRange(+id);
+  if (act === 'all') shots.sel.clear();
+  else if (act === 'booth') { if (!shots.sel.delete(id)) shots.sel.add(id); if (shots.sel.size === booths.length) shots.sel.clear(); }
+  else if (act === 'more') shots.days++;
+  else return;
+  photosPage();
+});
+// A photo that can't load has usually just reached its delete date.
+for (const el of [main, $('#lb')]) el.addEventListener('error', (e) => { if (e.target.matches?.('.t img, .big')) e.target.parentElement.classList.add('gone'); }, true);
+
+const lb = $('#lb');
+let roll = [], at = 0; // every photo on the page, in order, and the one that is open
+function openPhoto(id) {
+  roll = [...visibleSessions().days.flat(), ...shownSamples()].flatMap((s) => s.photos.map((p) => ({ s, p })));
+  at = Math.max(0, roll.findIndex((x) => x.p.id === id));
+  drawPhoto(); lb.showModal(); $('[data-act=close]', lb).focus();
+}
+function drawPhoto(focus) {
+  const { s, p } = roll[at], b = boothOf(s), w = missing(s), left = Math.ceil((new Date(p.delete_after) - now()) / 864e5);
+  const inDays = left <= 0 ? 'within the hour' : left === 1 ? 'within a day' : `in ${left} days`;
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone, venueTime = s.timezone && clock(s.at, s.timezone) !== clock(s.at) ? `${clock(s.at, s.timezone)} at the venue` : '';
+  lb.setAttribute('aria-label', `${kindName(s, p)}, ${b.name}`);
+  lb.innerHTML = html`<div class="lbst"><img class="big" src="${photoUrl(s, p, 'large')}" alt="${kindName(s, p)} from ${b.name}, ${shortDay(s.at)} ${clock(s.at)}">
+      <button class="nv pv" data-act="prev" aria-label="Previous photo"${new Safe(at ? '' : ' disabled')}>←</button><button class="nv nx" data-act="next" aria-label="Next photo"${new Safe(at < roll.length - 1 ? '' : ' disabled')}>→</button><span class="ct">${at + 1} of ${roll.length}</span></div>
+    <div class="lbsd" style="${boothColour(b)}"><div class="hdr"><h2>${kindName(s, p)}</h2><button class="btn sm" data-act="close">Close ✕</button></div>
+      <dl>${[['Booth', boothTag(b)], ['Venue', s.venue_name ?? '–'], ['Taken', html`${day(s.at)}, ${clock(s.at)}<span class="sub2">${venueTime || here.replace('_', ' ')}</span>`], ['Product', PRODUCTS[s.product] ?? '–'], s.event_name && ['Event', s.event_name],
+        s.booth ? ['Sample', 'Not a real shoot'] : ['Deletes', html`${left <= 3 ? mark('warn', day(p.delete_after)) : day(p.delete_after)}<span class="sub2">${inDays}</span>`]].filter(Boolean).map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>
+      <h4>This session · ${plural(s.photos.length, 'photo')}</h4><div class="fs">${s.photos.map((x) => tile(s, x, 'go', x === p))}${gaps(s)}</div>
+      ${w ? html`<p class="sub2">${plural(w, 'photo')} not uploaded yet.</p>` : ''}<p class="hint keys">← → move between photos. Esc closes.</p></div>`;
+  if (focus) ($(`[data-act="${focus}"]:not(:disabled)`, lb) ?? $('[data-act=close]', lb)).focus();
+}
+function step(d, focus) { if (roll[at + d]) { at += d; drawPhoto(focus); } }
+lb.addEventListener('click', (e) => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'close' || e.target === lb) lb.close();
+  else if (act === 'prev') step(-1, act);
+  else if (act === 'next') step(1, act);
+  else if (act?.startsWith('go:')) { at = roll.findIndex((x) => x.p.id === act.slice(3)); drawPhoto(act); }
+});
+lb.addEventListener('keydown', (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); step(d, d < 0 ? 'prev' : 'next'); } });
+lb.addEventListener('close', () => {
+  if (lb.open) return; // this event comes late: another photo may already be open
+  lb.innerHTML = ''; // stops a GIF, and lets go of the photo
+  if (here()[0] === 'photos') main.querySelector(`[data-act="open:${roll[at].p.id}"]`)?.focus();
+});
+
 // ---------------------------------------------------------------- dialogs
 
 function open(content) {
@@ -347,6 +479,7 @@ async function route() {
   try {
     if (page === 'venues') await venuesPage(id);
     else if (page === 'backups') backupsPage();
+    else if (page === 'photos') { shots.days = firstDays(); await loadPhotos(); if (here()[0] === 'photos') photosPage(); }
     else if (page === 'booths' && id) await boothPage(id);
     else fleetPage();
   } catch (e) { main.innerHTML = html`<div class="ban bad">${mark('bad', 'That didn’t load')}${e.message}</div>`; }
@@ -361,10 +494,13 @@ async function tick() {
       const [b, beats] = await loadBooth(id);
       if (here()[1] === id && $('#live')) $('#live').innerHTML = boothLive(b, beats);
     } else if (page === 'backups') backupsPage();
+    else if (page === 'photos') { // once a minute, and only redrawn when something arrived or was deleted
+      if (!lb.open && shots.sessions && Date.now() - shots.at > 55_000 && await loadPhotos() && here()[0] === 'photos' && !lb.open) photosPage();
+    }
     else if (page !== 'venues') fleetPage();
   } catch (e) { $('#foot').innerHTML = html`<b class="bad">${e.message}</b>`; }
 }
-addEventListener('hashchange', () => { if (here()[0] !== 'booths') dlg.close(); scrollTo(0, 0); route(); });
+addEventListener('hashchange', () => { if (here()[0] !== 'booths') dlg.close(); lb.close(); scrollTo(0, 0); route(); });
 setInterval(tick, 15_000);
 document.addEventListener('visibilitychange', tick);
 try { await refresh(); await route(); } catch (e) { main.innerHTML = html`<div class="ban bad">${mark('bad', 'Can’t load')}${e.message}</div>`; }

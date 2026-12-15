@@ -4,6 +4,9 @@ import { Cents } from '@tenon/shared';
 import { HttpError, parse } from '../app.ts';
 import { newEnrolmentCode, newId, normaliseCode, sha256 } from '../ids.ts';
 import { hashPin, validPin } from '../pin.ts';
+import { portalImage } from '../images.ts';
+import { readSamples, SampleFile, samplePath } from '../samples.ts';
+import { readFile } from 'node:fs/promises';
 import pkg from '../../package.json' with { type: 'json' };
 
 const version = pkg.version;
@@ -175,6 +178,59 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.get('/templates', async () => sql`select id, org_id, family, name, version, created_at from templates order by family, version desc`);
 
+  // ---- guest photos (view only) ----
+
+  /**
+   * Sessions that still have photos on the server, newest first, from `since` on. `expected` is how
+   * many files the booth will send once it has caught up; null when a session broke off early.
+   */
+  app.get('/photos', async (req) => {
+    const { since } = parse(z.object({ since: z.iso.datetime({ offset: true }).default('2000-01-01T00:00:00Z') }), req.query);
+    const limit = 5000;
+    const sessions = await sql`
+      select p.session_id as id, p.booth_id, coalesce(s.started_at, min(p.created_at)) as at, s.product,
+        v.name as venue_name, v.timezone, e.name as event_name,
+        case when s.outcome in ('ok', 'print_failed') then s.poses + (s.product <> 'DigitalOnly')::int end as expected,
+        (count(*) filter (where p.completed_at is not null))::int as arrived,
+        json_agg(json_build_object('id', p.id, 'kind', p.kind, 'pose', p.pose, 'completed_at', p.completed_at, 'delete_after', p.delete_after)
+          order by array_position(array['sheet', 'pose', 'gif'], p.kind), p.pose)
+          filter (where p.completed_at is not null and p.deleted_at is null) as photos
+      from photos p
+        left join sessions s on s.id = p.session_id and s.booth_id = p.booth_id
+        left join venues v on v.id = s.venue_id left join events e on e.id = s.event_id
+      where p.session_id in (select session_id from photos where deleted_at is null and completed_at is not null)
+      group by p.session_id, p.booth_id, s.id, v.id, e.id
+      having coalesce(s.started_at, min(p.created_at)) >= ${since}
+      order by at desc, p.session_id limit ${limit + 1}`;
+    const samples = await readSamples(app.opts.photoDir).catch((e) => { req.log.warn(e, 'samples.json is not usable'); return []; });
+    return { sessions: sessions.slice(0, limit), more: sessions.length > limit, samples };
+  });
+
+  app.get('/samples/:file/:size', async (req, reply) => {
+    const { file, size } = parse(z.object({ file: SampleFile, size: z.enum(['thumb', 'large']) }), req.params);
+    const body = await portalImage(samplePath(app.opts.photoDir, file), size).catch(() => { throw new HttpError(404, 'unknown_photo'); });
+    return reply.header('cache-control', 'private, max-age=3600').header('x-content-type-options', 'nosniff').type('image/webp').send(body);
+  });
+
+  app.get('/photos/:id/:size', async (req, reply) => {
+    const { id, size } = parse(z.object({ id: z.string(), size: z.enum(['thumb', 'large']) }), req.params);
+    const [p] = await sql`select p.*, s.product from photos p left join sessions s on s.id = p.session_id and s.booth_id = p.booth_id
+      where p.id = ${id} and p.completed_at is not null and p.deleted_at is null`;
+    if (!p) throw new HttpError(404, 'unknown_photo', 'That photo has been deleted.');
+    const path = app.photos.final(p.booth_id, p.session_id, p.id, p.content_type);
+    const moving = p.content_type === 'image/gif' && size === 'large';
+    let body: Buffer;
+    try {
+      body = moving ? await readFile(path) : await portalImage(path, size, p.kind === 'sheet' && p.product === 'TwinCards');
+    } catch (e) {
+      req.log.warn(e, `photo ${id} can't be shown`);
+      throw new HttpError(404, 'unreadable_photo', 'That photo can’t be shown.');
+    }
+    // Guest photos: this browser only, for an hour, and no other site may embed them.
+    return reply.header('cache-control', 'private, max-age=3600').header('cross-origin-resource-policy', 'same-origin')
+      .header('x-content-type-options', 'nosniff').type(moving ? 'image/gif' : 'image/webp').send(body);
+  });
+
   // ---- booths ----
 
   app.post('/booths', async (req) => {
@@ -187,7 +243,8 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.get('/booths', async () => {
-    const rows = await sql`select b.*, v.name as venue_name,
+    // `seq` is the order booths were added, so it never changes: the portal picks colours by it.
+    const rows = await sql`select b.*, v.name as venue_name, (row_number() over (order by b.created_at, b.id))::int as seq,
         coalesce(b.last_seen_at > now() - make_interval(secs => ${app.opts.heartbeatSeconds * 3}), false) as online,
         (select count(*)::int from booth_keys k where k.booth_id = b.id and k.revoked_at is null) as live_keys
       from booths b left join venues v on v.id = b.venue_id order by b.name`;

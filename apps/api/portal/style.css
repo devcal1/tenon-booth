@@ -52,13 +52,45 @@ dialog h2{font-size:17px;margin-bottom:4px}dialog p{color:var(--mu);margin-botto
 .adr{font:600 16px var(--mono);text-align:center;overflow-wrap:anywhere}.ctr{text-align:center}
 .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:9px 16px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}#toast.on{opacity:1}#toast.bad{background:var(--bad)}
+/* Photos: one row per guest session. --bc/--bf are the booth's colour; it never appears without the booth's number. */
+.rg{display:flex;align-items:center;gap:6px;margin:0}.rg select{width:auto;font-weight:600;color:var(--ink)}
+.bb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:6px;background:var(--bc);color:var(--bf);font:800 12px/1 var(--sans);flex:none}
+.bb.ho{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 3px var(--bc)}
+.bt{display:inline-flex;align-items:center;gap:6px;font-weight:600;min-width:0}.bt>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb{position:sticky;top:0;z-index:3;background:#f6f5f9;padding:8px 0;margin:-8px 0 6px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);background:#fff;border-radius:7px;padding:4px 9px 4px 5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip small{color:var(--mu);font-weight:400;font-size:12px}.chip.all{padding-left:10px}.chip:hover{border-color:#8d86a0}.chip.un>span{color:var(--mu);font-weight:400}
+.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.chip[aria-pressed=true]:not(.all)::after{content:"✓";font-weight:800;font-size:12px}
+.chip.all[aria-pressed=true]{background:var(--ink);color:#fff}.chip.all[aria-pressed=true] small{color:#fff}
+.sr{display:grid;grid-template-columns:232px minmax(0,1fr);gap:12px;padding:9px 14px 9px 16px;border-bottom:1px solid #efedf4;box-shadow:inset 4px 0 0 var(--bc)}.sr:last-child{border-bottom:0}
+.sr .me{min-width:0;display:flex;flex-direction:column;gap:2px}.sr .tm{font-size:15px}.sr .me .s{font-size:12px;margin-top:2px}.sr .st{display:flex;gap:5px;flex-wrap:wrap}
+.t{height:var(--h,72px);aspect-ratio:4/3;flex:none;position:relative;display:block;padding:0;border:0;border-radius:4px;overflow:hidden;background:#e7e4ee;cursor:pointer}.t.pc{aspect-ratio:2/3}
+.t img{width:100%;height:100%;object-fit:cover;display:block}.t em{position:absolute;right:3px;bottom:3px;background:rgba(21,18,31,.85);color:#fff;font:700 10px/1 var(--sans);padding:3px 5px;border-radius:3px}
+.t.wait{cursor:default;background:repeating-linear-gradient(-45deg,#f4f2f8 0 6px,#e4e0ec 6px 12px);box-shadow:inset 0 0 0 1px #8d86a0}
+.t.gone img,.lbst.gone .big{visibility:hidden}.lbst.gone::before{content:"This photo can’t be shown. It may have just been deleted.";color:#fff;position:absolute;padding:0 60px;text-align:center}
+.more{text-align:center;color:var(--mu);padding:4px 0 6px}.more .btn{color:var(--ink);margin:0 6px}
+.none{padding:26px 18px;color:var(--mu);text-align:center}.none b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}.none .btn{color:var(--ink);margin-top:12px}
+#lb{width:min(1300px,96vw);height:min(820px,94vh);max-width:none;max-height:none;padding:0;overflow:hidden}#lb[open]{display:flex}
+.lbst{flex:1;min-width:0;min-height:0;background:#15121f;position:relative;display:flex;align-items:center;justify-content:center;padding:16px}
+.lbst .big{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
+.nv{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:20px;line-height:1;cursor:pointer}.nv:disabled{opacity:.3;cursor:default}.pv{left:10px}.nx{right:10px}
+.ct{position:absolute;left:12px;bottom:10px;color:#fff;font-size:12px;background:rgba(21,18,31,.8);padding:2px 8px;border-radius:999px}
+.lbsd{width:300px;flex:none;padding:14px 18px 16px;overflow:auto;border-top:5px solid var(--bc);display:flex;flex-direction:column;gap:10px}
+.lbsd .hdr{display:flex;justify-content:space-between;align-items:center;gap:8px}.lbsd h2{margin:0}.lbsd p{margin:0}
+.lbsd dl{grid-template-columns:70px minmax(0,1fr);gap:7px 10px}.lbsd dt{padding-top:3px}.lbsd dd{margin:0;min-width:0}.lbsd dd .bt{align-items:flex-start}.lbsd dd .bt>span{white-space:normal}.lbsd dd .sub2{display:block}
+.lbsd h4{margin:4px 0 0;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);font-weight:600}
+.fs{display:flex;gap:4px;flex-wrap:wrap;--h:42px}.fs .cur{outline:2px solid var(--ink);outline-offset:1px}.lbsd .keys{margin-top:auto}
 @media (max-width:1000px){.g2,.g2.eq{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
   body{display:block}
   aside{position:sticky;top:0;z-index:5;width:auto;height:auto;flex-direction:row;align-items:center;padding:8px 12px;border-right:0;border-bottom:1px solid var(--ln);flex-wrap:wrap}
-  .logo{padding:0 8px 0 0}.logo small,.foot{display:none}nav{display:flex;margin-left:auto}nav a{gap:6px;padding:7px 9px}nav a.on{box-shadow:inset 0 -3px 0 #ff3d7f}
+  .logo{padding:0 8px 0 0}.logo small,.foot{display:none}nav{display:flex;flex-basis:100%;justify-content:space-between;margin-top:4px;overflow-x:auto}nav a{gap:5px;padding:6px 7px;font-size:13px;white-space:nowrap}nav a.on{box-shadow:inset 0 -3px 0 #ff3d7f}
   main{padding:12px}
   input,select{font-size:16px}
+  .fb{top:78px;flex-wrap:nowrap;overflow-x:auto;margin:-4px -12px 6px;padding:8px 12px}
+  .sr{display:block;padding:10px 12px 10px 14px}.sr .me{flex-direction:row;flex-wrap:wrap;gap:2px 8px;align-items:center;margin-bottom:7px}.sr .me .sub2{flex-basis:100%}
+  .sr .st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.sr .st .t{width:100%;height:auto;aspect-ratio:4/3}.sr .st .pc img{object-fit:contain}
+  #lb{width:100vw;height:100dvh;border-radius:0}#lb[open]{flex-direction:column}.lbst{flex:none;height:42%;padding:10px}.lbsd{width:auto;flex:1;padding:10px 14px 14px;gap:8px}.lbsd .keys{display:none}
   /* The fleet table becomes one card per booth. */
   .fleet thead{display:none}.fleet table,.fleet tbody{display:block}
   .fleet{background:none;border:0}.fleet>h3{display:none}

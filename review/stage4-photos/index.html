@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Stage 4 · Photos tab layouts · Scooch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--page:#f4efe8;--card:#fffdf9;--muted:#665d54;--line:#e2d8cb;--warm:#a4561f;--good:#2f7d57;--badc:#b0433a;
+  --sans:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;--mono:Consolas,ui-monospace,Menlo,monospace;--blk:"Arial Black","Arial Bold",Impact,sans-serif}
+*{box-sizing:border-box}
+html{overflow-x:hidden}
+body{margin:0;background:var(--page);color:#2a2622;font:15px/1.5 var(--sans)}
+header.top{background:var(--card);border-bottom:1px solid var(--line);padding:28px 40px 22px}
+header.top h1{margin:0 0 4px;font-size:28px;letter-spacing:-.01em}
+header.top p{margin:0;color:var(--muted);max-width:1000px}
+.arch{display:inline-block;width:22px;height:26px;border:3px solid var(--warm);border-bottom:0;border-radius:12px 12px 0 0;vertical-align:-3px;margin-right:10px}
+.bar{position:sticky;top:0;z-index:50;background:rgba(255,253,249,.97);border-bottom:1px solid var(--line);padding:10px 40px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:14px}
+.bar nav{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+.bar a{color:var(--warm);text-decoration:none;font-weight:600}
+.bar a:hover{text-decoration:underline}
+main.pg{padding:26px 24px 80px;max-width:1440px;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 26px;margin-bottom:26px;scroll-margin-top:60px}
+.panel h2{margin:0 0 8px;font-size:18px}
+.panel p{margin:0 0 8px;max-width:1000px}
+.panel ol{margin:0;padding-left:20px;max-width:1000px}.panel ol li{margin:8px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 34px}
+.cols ul,.panel>ul{margin:0;padding-left:18px} .cols li,.panel>ul li{margin:3px 0}
+section.dir{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:24px 20px 28px;margin-bottom:30px;scroll-margin-top:60px}
+.dirhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:4px}
+.dirhead .n{font-size:13px;font-weight:700;color:#fff;background:var(--warm);border-radius:14px 14px 4px 4px;padding:5px 11px 3px}
+.dirhead h2{margin:0;font-size:25px;letter-spacing:-.01em}
+.tag{font-size:12px;font-weight:700;border-radius:999px;padding:5px 11px;background:#efe6d9}
+.rec{color:#fff;background:var(--good)}
+.pitch{font-size:17px;color:var(--muted);margin:2px 0 18px;max-width:1000px}
+h3.sub{margin:26px 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.pc2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pc2 h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.07em}
+.pc2 .pro h3{color:var(--good)} .pc2 .con h3{color:var(--badc)}
+.pc2 ul{margin:0;padding-left:18px} .pc2 li{margin:4px 0}
+.note{color:var(--muted);font-size:13.5px}
+table.cmp{border-collapse:collapse;width:100%;font-size:14px;min-width:760px}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.cmp thead th{font-size:13px} table.cmp .pick{background:#eef6f0}
+.lapwrap{overflow-x:auto;padding:4px 4px 14px}
+.lap{min-width:1120px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #1b1917,0 12px 30px rgba(60,40,20,.22);background:#1b1917}
+.chrome{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#2b2826;color:#cfc8c0;font-size:12px}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#5a5450}
+.chrome .url{flex:1;background:#1b1917;border-radius:999px;padding:4px 14px;font-family:var(--mono);margin:0 8px}
+.vp{position:relative;height:var(--vh,740px);background:#fff}
+.scroll{height:100%;overflow:auto}
+.ov{position:absolute;inset:0;z-index:20;display:none}.ov.on{display:block}
+.phone{width:375px;max-width:100%;flex:none;border-radius:38px;padding:12px;background:#1b1917;box-shadow:0 12px 30px rgba(60,40,20,.28)}
+.phone .vp{--vh:720px;border-radius:28px;overflow:hidden}
+.below{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start;margin-top:22px}
+.below .txt{flex:1;min-width:300px}
+.below figcaption{font-size:13px;color:var(--muted);margin-top:10px;text-align:center;max-width:375px}
+figure{margin:0;max-width:100%;min-width:0}
+.pal{display:flex;flex-wrap:wrap;gap:8px 10px;margin:10px 0 12px}
+.sw{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px 5px 6px;font-size:13px}
+.sw code{font:12px var(--mono);color:var(--muted)}
+.sw u{width:16px;height:16px;border-radius:4px;text-decoration:none;display:inline-block}
+@media (max-width:700px){.pc2{grid-template-columns:1fr}main.pg,header.top,.bar{padding-left:16px;padding-right:16px}section.dir{padding:18px 12px}.panel{padding:18px 16px}}
+
+/* ================= the mockup: live portal tokens and parts ================= */
+.mk{--ln:#e3e0ea;--ink:#15121f;--mu:#5f5a6e;--ok:#1b7a4b;--warn:#8f5400;--bad:#b3261e;--off:#5f5a6e;color:var(--ink);font:14px/1.45 var(--sans);text-align:left}
+.mk a{text-decoration:none;color:inherit}
+.mk button,.mk select{font:inherit;color:inherit}
+.mk h1,.mk h2,.mk h3,.mk h4,.mk p,.mk dl,.mk dd{margin:0}
+.mk :focus-visible{outline:2px solid #ff3d7f;outline-offset:2px}
+.wm{font-family:var(--blk);font-weight:900;letter-spacing:-.05em}
+.A{display:flex;min-height:100%;background:#f6f5f9}
+.A aside{width:196px;flex:none;background:#fff;border-right:1px solid var(--ln);padding:16px 10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:var(--vh,740px);align-self:flex-start}
+.A .logo{display:flex;align-items:center;gap:7px;padding:0 8px 16px;font-size:17px}
+.A .logo small{font:600 10px var(--sans);letter-spacing:.06em;color:var(--mu);text-transform:uppercase}
+.A nav a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:7px;font-weight:600;white-space:nowrap}
+.A nav a.on{background:#f1eef7;box-shadow:inset 3px 0 0 #ff3d7f}
+.A nav a span{color:var(--mu);font-weight:400}
+.A .foot{margin-top:auto;font-size:12px;color:var(--mu);padding:8px}
+.A .mn{flex:1;min-width:0;padding:18px 22px 30px}
+.A h1{font-size:20px}
+.A .top{display:flex;align-items:center;gap:8px 14px;margin-bottom:10px;flex-wrap:wrap}
+.A .top p{color:var(--mu)} .A .sp{flex:1}
+.mk .btn{border:1px solid #cfcbd9;background:#fff;border-radius:7px;padding:6px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.mk .btn:hover{border-color:#8d86a0}.mk .btn:disabled{opacity:.5;cursor:default}
+.mk .btn.sm{padding:2px 8px;font-size:12px}
+.mk select{border:1px solid #cfcbd9;border-radius:7px;padding:6px 9px;background:#fff;font-weight:600}
+.A .rg{color:var(--mu);font-size:12px;display:flex;align-items:center;gap:6px}
+.A .pn{background:#fff;border:1px solid var(--ln);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.A .pn>h3{padding:9px 14px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.A .pn>h3 small{text-transform:none;letter-spacing:0;font-weight:400;font-size:12px}
+.mk .sub2{font-size:12px;color:var(--mu)}
+.mk .s{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.mk .g{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:currentColor;font:800 10px/1 var(--sans);font-style:normal;flex:none}.mk .g b{color:#fff}
+.mk .warn{color:var(--warn)}.mk .off{color:var(--off)}
+.A .ban{border-radius:8px;padding:9px 14px;margin-bottom:12px;border:1px solid}
+.A .ban.off{background:#f1eff5;border-color:#d6d2e0}.A .ban p{color:var(--ink)}.A .ban .s{margin-right:6px}
+.A .empty{padding:26px 18px;color:var(--mu);text-align:center}
+.A .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.A .empty .btn{margin-top:12px}
+.A .more{text-align:center;color:var(--mu);padding:4px 0 6px}.A .more .btn{margin:0 6px}
+
+/* booth colour: badge + name, always together */
+.bb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:6px;background:var(--bc);color:var(--bf);font:800 12px/1 var(--sans);font-style:normal;flex:none}
+.bb.ho{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 3px var(--bc)}
+.bt{display:inline-flex;align-items:center;gap:6px;font-weight:600;min-width:0}
+.bt>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* filter chips = legend */
+.fb{position:sticky;top:0;z-index:3;background:#f6f5f9;padding:8px 0;margin:0 0 4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);background:#fff;border-radius:7px;padding:4px 9px 4px 5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip small{color:var(--mu);font-weight:400;font-size:12px}
+.chip.all{padding-left:10px}
+.chip:hover{border-color:#8d86a0}
+.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.chip.all[aria-pressed=true]{background:var(--ink);color:#fff}.chip.all[aria-pressed=true] small{color:#fff}
+.chip.un>span{color:var(--mu);font-weight:400}
+.chip[aria-pressed=true]:not(.all)::after{content:"✓";font-weight:800;font-size:12px}
+.ph .fb{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px 4px;padding:8px 12px}
+
+/* tiles */
+.t{height:var(--h,72px);aspect-ratio:4/3;flex:none;position:relative;display:block;padding:0;border:0;border-radius:4px;overflow:hidden;background:#e7e4ee;cursor:pointer}
+.t.pc{aspect-ratio:2/3}
+.t>img{width:100%;height:100%;object-fit:cover;display:block}
+.t>em{position:absolute;right:3px;bottom:3px;background:rgba(21,18,31,.85);color:#fff;font:700 10px/1 var(--sans);font-style:normal;padding:3px 5px;border-radius:3px}
+.t.wait{cursor:default;background:repeating-linear-gradient(-45deg,#f4f2f8 0 6px,#e4e0ec 6px 12px);box-shadow:inset 0 0 0 1px #8d86a0}
+.t>.sheet{position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%}
+.sheet{display:block;container-type:inline-size;aspect-ratio:4/3}
+.sheet.pc{aspect-ratio:2/3}
+.sheet>.in{display:grid;width:100%;height:100%;background:#fff;box-shadow:inset 0 0 0 1px #cfcbd9;padding:3cqw;gap:2cqw;grid-template:minmax(0,1fr) minmax(0,1fr) auto/2fr 1fr}
+.sheet.pc>.in{padding:4.5cqw;gap:3cqw;grid-template:minmax(0,1fr) minmax(0,1fr) auto/1fr}
+.sheet img{width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;display:block}
+.sheet.tw img:first-child{grid-row:1/3}
+.sheet .ft{grid-column:1/-1;background:var(--vc);color:var(--vf);display:flex;justify-content:space-between;align-items:center;gap:2cqw;padding:2cqw 3cqw;font:900 4.4cqw/1.1 var(--blk);letter-spacing:-.03em;white-space:nowrap;overflow:hidden}
+.sheet .ft i{font:600 3.2cqw var(--sans);font-style:normal;letter-spacing:0}
+.sheet.pc .ft{font-size:6.4cqw;padding:3.4cqw 4cqw}.sheet.pc .ft i{font-size:4.6cqw}
+
+/* ---- 1 · Session roll ---- */
+.sr{display:grid;grid-template-columns:232px minmax(0,1fr);gap:12px;padding:9px 14px 9px 16px;border-bottom:1px solid #efedf4;box-shadow:inset 4px 0 0 var(--bc)}
+.sr:last-child{border-bottom:0}
+.sr .me{min-width:0;display:flex;flex-direction:column;gap:2px}
+.sr .tm{font-size:15px}
+.sr .st{display:flex;gap:5px;flex-wrap:wrap;align-content:flex-start}
+.sr .pt{font-size:12px;margin-top:2px}
+.ph .sr{display:block;padding:10px 12px 10px 14px}
+.ph .sr .me{flex-direction:row;flex-wrap:wrap;gap:2px 8px;align-items:center;margin-bottom:7px}
+.ph .sr .me .sub2{flex-basis:100%}
+.ph .sr .st,.cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ph .sr .st .t,.cg .t{width:100%;height:auto;aspect-ratio:4/3}
+
+/* ---- 2 · Contact sheet ---- */
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);font-weight:600;padding:8px 2px 6px;border-bottom:1px solid var(--ln);margin-bottom:8px}
+.dh small{text-transform:none;letter-spacing:0;font-weight:400;font-size:12px}
+.wl{display:flex;flex-wrap:wrap;gap:6px 2px;margin:0 0 16px;--h:70px}
+.wl .t:has(+ .g0){margin-right:8px}
+.wl .t{border-radius:0}
+.wl .t::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--bc)}
+.wl .t>em{bottom:8px}
+.g0{display:inline-flex;gap:2px;flex:none}
+.tab{height:var(--h);width:52px;flex:none;border-radius:7px 0 0 7px;background:var(--bc);color:var(--bf);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;line-height:1.25;text-align:center}
+.tab b{font:800 18px/1 var(--sans)}
+.tab.ho{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 3px var(--bc)}
+.ph .wl{--h:57px}.ph .tab{width:46px;font-size:10px}
+
+/* ---- 3 · Booth lanes ---- */
+.lg{display:grid;background:#fff;border:1px solid var(--ln);border-radius:10px;margin-bottom:14px}
+.lh0,.lh{position:sticky;top:0;z-index:2;background:#fff;border:0;border-bottom:1px solid var(--ln)}
+.lh0{border-radius:10px 0 0 0}
+.lh{border-top:4px solid var(--bc);border-left:1px solid #efedf4;padding:7px 8px 8px;text-align:left;cursor:pointer;display:flex;gap:7px;align-items:flex-start;min-width:0}
+.lh .nm{min-width:0;flex:1;line-height:1.25}.lh .nm b,.lh .nm span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lh .nm span{font-size:12px;color:var(--mu)}
+.lh .ey{font-size:11px;color:var(--mu);border:1px solid var(--ln);border-radius:5px;padding:0 5px;white-space:nowrap}
+.lh:hover .ey{border-color:#8d86a0}
+.lh.hid{justify-content:center;padding:7px 2px;background:#f6f5f9}
+.ld{grid-column:1/-1;padding:7px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);font-weight:600;background:#f6f5f9;border-bottom:1px solid var(--ln)}
+.ld small{text-transform:none;letter-spacing:0;font-weight:400;font-size:12px;margin-left:8px}
+.lt{padding:9px 7px 0 4px;font-size:12px;color:var(--mu);text-align:right;border-bottom:1px solid #efedf4;white-space:nowrap}
+.lc{min-width:0;padding:5px;border-left:1px solid #efedf4;border-bottom:1px solid #efedf4;background:color-mix(in srgb,var(--bc) 9%,#fff);display:flex;flex-direction:column;gap:5px}
+.lc.hid{background:#f6f5f9}
+.cd{background:#fff;border:1px solid var(--ln);border-radius:7px;padding:5px 6px 6px 8px;box-shadow:inset 3px 0 0 var(--bc);min-width:0}
+.cd .hd{display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline;font-size:12px;margin-bottom:4px;min-width:0}
+.cd .hd .pt{flex-basis:100%;margin:0 0 2px}
+.cd .hd b{white-space:nowrap}.cd .hd>span:not(.pt):not(.bt){color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cd .cg{gap:3px}
+.ph .cd{padding:8px 10px 10px 12px;margin-bottom:8px;border-radius:10px}
+.ph .cd .hd{font-size:13px;flex-wrap:wrap;margin-bottom:6px}
+.ph .hrh{font-size:12px;color:var(--mu);margin:10px 2px 5px}
+
+/* phone shell (the portal's 760px breakpoint) */
+.A.ph{display:block}
+.A.ph aside{position:sticky;top:0;z-index:5;width:auto;height:auto;flex-direction:row;align-items:center;padding:8px 12px;border-right:0;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+.A.ph .logo{padding:0 8px 0 0}.A.ph .logo small,.A.ph .foot{display:none}
+.A.ph nav{display:flex;flex-basis:100%;justify-content:space-between;margin-top:4px;overflow-x:auto}.A.ph nav a{gap:5px;padding:6px 7px;font-size:13px}.A.ph nav a.on{box-shadow:inset 0 -3px 0 #ff3d7f}
+.A.ph .mn{padding:12px}
+.A.ph .fb{top:78px}
+.A.ph .top{margin-bottom:4px}
+.A.ph select{font-size:16px}
+
+/* lightbox: the portal dialog, widened */
+.lb{position:absolute;inset:0;background:rgba(21,18,31,.62);display:flex;padding:22px}
+.lb .box{flex:1;display:flex;min-height:0;min-width:0;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.lbst{flex:1;min-width:0;min-height:0;background:#15121f;position:relative;container-type:size;display:flex;align-items:center;justify-content:center}
+.lbst .big{display:block;width:min(86cqw,calc(92cqh*4/3));height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:4px}
+.lbst .big.pc{width:min(86cqw,calc(92cqh*2/3));aspect-ratio:2/3}
+.lbst .nv{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#15121f;font-size:20px;line-height:1;cursor:pointer}
+.lbst .nv:disabled{opacity:.3;cursor:default}
+.lbst .pv{left:10px}.lbst .nx{right:10px}
+.lbst .ct{position:absolute;left:12px;bottom:10px;color:#fff;font-size:12px;background:rgba(21,18,31,.8);padding:2px 8px;border-radius:999px}
+.lbsd{width:300px;flex:none;padding:14px 18px 16px;overflow:auto;border-top:5px solid var(--bc);display:flex;flex-direction:column;gap:10px}
+.lbsd .hdr{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lbsd h2{font-size:17px}
+.lbsd dl{display:grid;grid-template-columns:70px minmax(0,1fr);gap:7px 10px}
+.lbsd dt{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);padding-top:3px}
+.lbsd dd{font-weight:600;min-width:0}.lbsd dd .bt{display:flex;align-items:flex-start}.lbsd dd .bt>span{white-space:normal}.lbsd dd .sub2{display:block;font-weight:400}
+.lbsd h4{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);font-weight:600;margin-top:4px}
+.lbsd .fs{display:flex;gap:4px;flex-wrap:wrap;--h:42px}
+.lbsd .fs .t.cur{outline:2px solid var(--ink);outline-offset:1px}
+.lbsd .hint{font-size:12px;color:var(--mu);margin-top:auto;padding-top:6px}
+.phone .lb{padding:0}.phone .lb .box{flex-direction:column;border-radius:0}
+.phone .lbst{flex:none;height:42%}.phone .lbsd{width:auto;flex:1;padding:10px 14px 14px;gap:8px}
+.phone .lbsd .hint{display:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><span class="arch"></span>Stage 4 · Photos tab layouts</h1>
+  <p>Three ways the new Photos tab could be laid out. Every mockup works: filter by booth, change the range, load earlier days, and click any photo to open it large (arrow keys move, Esc closes). Sample data only: five booths, three venues, invented AI-made people, and "now" is Tue 15 Dec 2026, 3:42 pm Sydney time. Nothing here talks to the server.</p>
+</header>
+<div class="bar"><span>Pick one, or mix parts. The designer's pick and three questions are at the bottom.</span><nav id="nav"></nav></div>
+<main class="pg">
+<div class="panel">
+  <h2>What all three share</h2>
+  <div class="cols">
+    <ul><li>Photos is the third item in the sidebar, after Booths and Venues and prices. Same Control Desk look: same panels, buttons, type and colours as the live portal.</li><li>Newest first, in Sydney time. The tab opens on the <b>last 7 days</b> and loads today and yesterday first. "Show earlier" adds a day at a time, and the Show menu switches between Today, Last 7 days and Everything kept.</li><li>One booth, one colour, everywhere. The colour never appears without the booth's number or name beside it.</li></ul>
+    <ul><li>The booth filter is also the colour legend. Pick one booth or several; "All booths" clears it.</li><li>Click a photo to open it large, with booth, venue, time, product, event and the date it deletes itself. Previous and next walk through everything on screen, across sessions.</li><li>Sessions that are only partly uploaded (booth offline) show hatched gaps where the missing photos will land, and a grey notice names the booth.</li><li>View only. Nothing on this tab deletes, downloads or shares a photo.</li></ul>
+  </div>
+</div>
+
+<div class="panel" id="palette">
+  <h2>Booth colours</h2>
+  <p>The portal already uses green, amber and red for status, pink for "you are here" and lime for the main button. Booth colours stay out of all of those: they are blues, purples and blue-greens only, alternating dark and light so neighbours differ in brightness as well as hue (that is what helps colour-blind eyes). Each booth gets the next colour when it is added and keeps it for life, on every screen.</p>
+  <div class="pal mk" id="pal8"></div>
+  <p><b>After eight:</b> the same eight colours come round again as a hollow badge (white with a coloured ring), so booth 9 is a blue ring where booth 1 is solid blue. That gives 16 distinct badges. Past eight the number is what really tells booths apart, which is why it is always there.</p>
+  <div class="pal mk" id="pal12"></div>
+  <p class="note">For comparison, the colours already taken: <span class="sw"><u style="background:#1b7a4b"></u>OK</span> <span class="sw"><u style="background:#8f5400"></u>Warning</span> <span class="sw"><u style="background:#b3261e"></u>Problem</span> <span class="sw"><u style="background:#ff3d7f"></u>Pink accent</span> <span class="sw"><u style="background:#c8f542"></u>Lime button</span></p>
+</div>
+
+<div id="dirs"></div>
+
+<div class="panel" id="states">
+  <h2>Other states, shown for direction 1</h2>
+  <p>The same layout with one booth (what you have today), with no photos at all, and with twelve booths.</p>
+  <h3 class="sub">One booth · today's fleet</h3>
+  <p class="note">With a single booth there is nothing to filter, so the filter row is left out. The booth keeps its badge on every row so nothing moves when booth 2 arrives.</p>
+  <div id="st1"></div>
+  <h3 class="sub">Empty · no photos yet, or all past their keep-until date</h3>
+  <div id="st0"></div>
+  <h3 class="sub">Twelve booths</h3>
+  <p class="note">The legend wraps to two or three lines. Booths 9 to 12 use the hollow badges.</p>
+  <div id="st12"></div>
+</div>
+
+<div class="panel" id="compare">
+  <h2>Side by side</h2>
+  <div style="overflow:auto"><table class="cmp">
+    <thead><tr><th></th><th class="pick">1 · Session roll</th><th>2 · Contact sheet</th><th>3 · Booth lanes</th></tr></thead>
+    <tbody>
+      <tr><th>Organised by</th><td class="pick">Guest session, one row each, under day headings</td><td>Single photo, packed edge to edge, under day headings</td><td>Booth across, time of day down</td></tr>
+      <tr><th>Answers first</th><td class="pick">"What came out of each session?"</td><td>"What do the photos look like lately?"</td><td>"Which booths were busy, and when?"</td></tr>
+      <tr><th>Photos on a laptop screen</th><td class="pick">About 35 (6 sessions)</td><td>About 65</td><td>20 to 40, depending on how busy the hour was</td></tr>
+      <tr><th>Where the booth shows</th><td class="pick">Badge and full name on every row, colour edge</td><td>Coloured tab with number and time at the start of each session, colour bar under each photo</td><td>The lane itself, with a named header</td></tr>
+      <tr><th>Part-uploaded sessions</th><td class="pick">Clear: gaps in the row and a note beside it</td><td>Gaps only</td><td>Gaps in the card</td></tr>
+      <tr><th>Phone</th><td class="pick">Same rows, stacked</td><td>Same wall, smaller tiles</td><td>Lanes do not fit: one booth at a time, or a merged list</td></tr>
+      <tr><th>At 12 booths</th><td class="pick">Works; the legend wraps</td><td>Works; relies most on colour</td><td>Needs sideways scrolling or picking lanes</td></tr>
+      <tr><th>Build effort</th><td class="pick">Low</td><td>Low</td><td>Highest</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="panel" id="rec">
+  <h2>Designer's pick: 1 · Session roll</h2>
+  <p>A booth does not make loose photos, it makes sessions: a print, up to four poses and a GIF that upload together. Laying the tab out the same way means every row reads on its own (which booth, when, what was bought, what came out) and a late upload is obvious instead of looking like a missing photo. It is also the layout that leans least on colour, so it holds up at twelve booths and for colour-blind eyes, and it is the same rows on a phone.</p>
+  <p><b>Mix and match.</b> Contact sheet is the most literal reading of "all the recent images in order" and shows nearly twice as many per screen. If that density matters more than the labels, it is a sound second choice, and its coloured session tab could replace the colour edge in Session roll. Booth lanes answers a different question (how busy each booth was) that the Booths tab may be a better home for later.</p>
+</div>
+
+<div class="panel" id="questions">
+  <h2>Questions for the owner</h2>
+  <ol>
+    <li><b>Should the portal be able to delete a session's photos before the 30 days are up?</b> A guest or a venue may ask for photos to be removed. <br><span class="note">Recommendation: yes, but as a follow-up job, not part of this tab's first build. One "Delete this session's photos" button in the large view with a confirmation, nothing in bulk. Until then the tab stays view only, as drawn.</span></li>
+    <li><b>Booth colours: handed out automatically, or chosen by you?</b> <br><span class="note">Recommendation: automatic. Each new booth takes the next colour in the list above and keeps it. No colour picker to build, and no risk of picking one that clashes with a status colour.</span></li>
+    <li><b>Should GIFs move in the list, or only once opened?</b> <br><span class="note">Recommendation: only once opened (as in these mockups, where the list shows a still with a GIF label). A page of moving tiles is tiring and slow over Tailscale. Booths don’t upload GIFs yet, only poses and the print, so GIF tiles would appear once they do.</span></li>
+  </ol>
+</div>
+</main>
+
+<script>
+/* ---------- sample data (invented) ---------- */
+var P='../stage1/photos/',GR=['a','b','c','d','f','g'];
+var PAL=[['#1f6fd1','#fff','Blue'],['#94308f','#fff','Plum'],['#5fd0c5','#15121f','Aqua'],['#27306f','#fff','Navy'],['#b7a3fb','#15121f','Lavender'],['#0a7c99','#fff','Petrol'],['#7cc8f2','#15121f','Sky'],['#6d3fd4','#fff','Violet']];
+var V=[{n:'Scooch HQ',c:'#ff3d7f',f:'#15121f',ret:30},{n:'Harbour Putt Club',c:'#1b2a6b',f:'#fff',ret:30},{n:'Starlight Cinema',c:'#7a1f2b',f:'#fff8ec',ret:14}];
+var BN=[['Booth 1 · Scooch HQ',0,21],['Booth 2 · Harbour Putt Club',1,11],['Booth 3 · Starlight Cinema',2,13],['Booth 4 · Harbour Putt Club bar',1,6],['Booth 5 · Arcade kiosk',0,3],
+ ['Booth 6 · Starlight Cinema foyer',2,13],['Booth 7 · Harbour Putt Club deck',1,10],['Booth 8 · Eastgate kiosk',0,8],['Booth 9 · Starlight Cinema bar',2,7],['Booth 10 · Night market',0,5],['Booth 11 · Harbour Putt Club green',1,4],['Booth 12 · Scooch van',0,2]];
+var PN={T:'Twin Cards',P:'Postcard',D:'Digital only'};
+var DAYS=[[0,16],[1,13],[2,11],[3,14],[4,9],[5,6],[6,6],[7,4],[8,3],[10,4],[13,3],[17,2],[21,2]];
+function gen(nb,scale,offline){
+  var r=11+nb*7,S=[],used={};
+  function rnd(){r=(r*1103515245+12345)%2147483648;return r/2147483648}
+  var B=BN.slice(0,nb).map(function(x,i){return {i:i,n:x[0],v:x[1],since:x[2],c:PAL[i%8][0],f:PAL[i%8][1]}});
+  DAYS.forEach(function(dc){
+    var off=dc[0],n=Math.max(1,Math.round(dc[1]*scale)),live=B.filter(function(b){return b.since>=off});
+    if(!live.length)return;
+    for(var k=0;k<n;k++){
+      var b=live[Math.floor(rnd()*live.length)],max=off===0?(offline&&b.i===3?13*60:15*60+36):21*60+50;
+      var m=600+Math.floor(rnd()*(max-600)),key=b.i+':'+off+':'+Math.floor(m/6);
+      if(used[key]){k--;continue}used[key]=1;S.push({off:off,m:m,b:b.i});
+    }
+  });
+  if(offline&&nb>=4)S.push({off:0,m:13*60+31,b:3,upn:2},{off:0,m:13*60+14,b:3,upn:4});
+  S.sort(function(a,b){return a.off-b.off||b.m-a.m});
+  var lastG=[],lastB={};
+  S.forEach(function(s,id){
+    var g;do{g=GR[Math.floor(rnd()*6)]}while(lastG.indexOf(g)>=0||g===lastB[s.b]);
+    lastG=[g,lastG[0],lastG[1]];lastB[s.b]=g;s.id=id;s.g=g;
+    var x=rnd();s.prod=x<.5?'T':x<.78?'P':'D';s.np=rnd()<.1?3:4;
+    s.ev=s.b===0&&s.off===0&&s.m<1020?'Bench test day':(s.b===1||s.b===3)&&s.off===3&&s.m>=1080?'Putt Club social night':'';
+    s.items=[];if(s.prod!=='D')s.items.push({k:'sheet'});
+    for(var p=1;p<=s.np;p++)s.items.push({k:'pose',n:p});
+    s.items.push({k:'gif',n:1});
+    s.items.forEach(function(it,j){it.up=s.upn==null||j<s.upn});
+  });
+  return {B:B,S:S,offline:offline};
+}
+var D5=gen(5,1,1),D1=gen(1,.4,0),D0={B:gen(1,1,0).B,S:[]},D12=gen(12,1.6,1);
+
+/* ---------- helpers ---------- */
+var DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function mm(m){var h=Math.floor(m/60),x=m%60;return (h%12||12)+':'+(x<10?'0':'')+x+(h<12?' am':' pm')}
+function hr(m){var h=Math.floor(m/60);return (h%12||12)+(h<12?' am':' pm')}
+function dstr(off,yr){var d=new Date(Date.UTC(2026,11,15-off));return DN[d.getUTCDay()]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()]+(yr?' '+d.getUTCFullYear():'')}
+function dayName(off){return (off===0?'Today · ':off===1?'Yesterday · ':'')+dstr(off)}
+function pl(n,w){return n+' '+w+(n===1?'':'s')}
+function mark(h){return '<svg viewBox="0 0 64 72" height="'+h+'" aria-hidden="true"><path d="M6 70V38a26 26 0 0 1 52 0v32z" fill="#ff3d7f"/><circle cx="20" cy="54" r="11" fill="#15121f"/><circle cx="44" cy="54" r="11" fill="#15121f"/><circle cx="32" cy="41" r="11" fill="#c8f542" stroke="#ff3d7f" stroke-width="3.5"/></svg>'}
+var WM='<span class="wm">SC<span style="margin-right:-.2em">O</span>OCH</span>';
+function bcs(b){return '--bc:'+b.c+';--bf:'+b.f}
+function badge(b){return '<i class="bb'+(b.i>=8?' ho':'')+'" style="'+bcs(b)+'">'+(b.i+1)+'</i>'}
+function btag(b){return '<span class="bt">'+badge(b)+'<span>'+b.n+'</span></span>'}
+function nup(ss){var n=0;ss.forEach(function(s){s.items.forEach(function(it){if(it.up)n++})});return n}
+function nwait(ss){var n=0;ss.forEach(function(s){s.items.forEach(function(it){if(!it.up)n++})});return n}
+function kind(s,it){return it.k==='sheet'?'Print sheet':it.k==='gif'?'GIF':'Pose '+it.n+' of '+s.np}
+function sub(s){return PN[s.prod]+(s.ev?' · '+s.ev:'')}
+function sheet(f,s,cls){var v=V[f.data.B[s.b].v],pc=s.prod==='P';
+  return '<span class="sheet '+(pc?'pc':'tw')+(cls?' '+cls:'')+'" style="--vc:'+v.c+';--vf:'+v.f+'"><span class="in"><img src="'+P+s.g+'1.jpg" alt=""><img src="'+P+s.g+'2.jpg" alt="">'+(pc?'':'<img src="'+P+s.g+'3.jpg" alt="">')+'<span class="ft"><b>'+(s.ev||v.n)+'</b><i>'+dstr(s.off,1).slice(4)+'</i></span></span></span>'}
+function tile(f,s,k,act,cur){var it=s.items[k],b=f.data.B[s.b],pc=it.k==='sheet'&&s.prod==='P'?' pc':'';
+  if(!it.up)return '<span class="t wait'+pc+'" style="'+bcs(b)+'" title="Not uploaded yet" role="img" aria-label="'+kind(s,it)+', not uploaded yet"></span>';
+  return '<button class="t'+pc+(cur?' cur':'')+'" style="'+bcs(b)+'" data-act="'+(act||'open:'+s.id+':'+k)+'"'+(cur?' aria-current="true"':'')+' aria-label="'+kind(s,it)+', '+b.n+', '+dayName(s.off)+' '+mm(s.m)+'">'
+    +(it.k==='sheet'?sheet(f,s):'<img src="'+P+s.g+it.n+'.jpg" alt="">'+(it.k==='gif'?'<em>GIF</em>':''))+'</button>'}
+function tiles(f,s){return s.items.map(function(it,k){return tile(f,s,k)}).join('')}
+function part(s){var w=nwait([s]);return w?'<span class="s off pt"><i class="g"><b>–</b></i>'+(s.items.length-w)+' of '+s.items.length+' uploaded</span>':''}
+
+/* ---------- state per frame ---------- */
+var F={},ACT=null,RL={1:'Today',7:'Last 7 days',31:'Everything kept'};
+function calc(f){
+  var st=f.st,any=Object.keys(st.sel).length;
+  var inR=f.data.S.filter(function(s){return s.off<st.range}),list=inR.filter(function(s){return !any||st.sel[s.b]}),days=[];
+  list.forEach(function(s){if(days[days.length-1]!==s.off)days.push(s.off)});
+  var vis=days.slice(0,st.nd),last=vis.length?vis[vis.length-1]:-1;
+  return {any:any,inR:inR,list:list,days:days,vis:vis,next:days[st.nd],shown:list.filter(function(s){return s.off<=last})};
+}
+function shell(f,inner){
+  return '<div class="A'+(f.ph?' ph':'')+'"><aside><div class="logo">'+mark(22)+WM+'<small>admin</small></div><nav aria-label="Sections"><a>Booths <span>'+f.data.B.length+'</span></a><a>Venues and prices <span>3</span></a><a class="on" aria-current="page">Photos</a><a>Backups</a></nav><div class="foot">Server OK · API 0.4.2<br>Tue 15 Dec, 3:42 pm</div></aside><div class="mn">'+inner+'</div></div>';
+}
+function head(f,c,extra){
+  var w=nwait(c.list),sum=f.data.S.length?RL[f.st.range]+' · '+pl(c.list.length,'session')+' · '+pl(nup(c.list),'photo')+(w&&!f.ph?' · '+w+' still to upload':''):'Guest photos from every booth, newest first';
+  return '<div class="top"><h1>Photos</h1><p>'+sum+'</p><span class="sp"></span>'+(extra||'')+'<label class="rg">Show <select data-ch="range" aria-label="How far back to show">'+[1,7,31].map(function(n){return '<option value="'+n+'"'+(n===f.st.range?' selected':'')+'>'+RL[n]+'</option>'}).join('')+'</select></label></div>';
+}
+function chips(f,c){
+  if(f.data.B.length<2)return '';
+  var cn={};c.inR.forEach(function(s){cn[s.b]=(cn[s.b]||0)+1});
+  return '<div class="fb" role="group" aria-label="Filter by booth"><button class="chip all" aria-pressed="'+!c.any+'" data-act="all">All booths <small>'+c.inR.length+'</small></button>'
+    +f.data.B.map(function(b){var on=!!f.st.sel[b.i];return '<button class="chip'+(c.any&&!on?' un':'')+'" aria-pressed="'+on+'" data-act="b:'+b.i+'" title="'+pl(cn[b.i]||0,'session')+'">'+badge(b)+'<span>'+b.n+'</span><small>'+(cn[b.i]||0)+'</small></button>'}).join('')+'</div>';
+}
+function banner(f,c){
+  var w=c.shown.filter(function(s){return nwait([s])});if(!w.length)return '';
+  var b=f.data.B[w[0].b];
+  return '<div class="ban off"><p><span class="s off"><i class="g"><b>–</b></i>'+b.n+' is offline</span> Last seen 1:38 pm. '+pl(nwait(w),'photo')+' from '+pl(w.length,'session')+' will arrive when it is back online.</p></div>';
+}
+function names(f){return f.data.B.filter(function(b){return f.st.sel[b.i]}).map(function(b){return b.n}).join(', ')}
+function empty(f,c){
+  if(!f.data.S.length)return '<div class="pn"><div class="empty"><b>No photos yet</b>Photos appear here as each booth uploads them, usually within a minute of a session finishing. They are deleted 30 days after they arrive, unless the venue is set to a different number of days.</div></div>';
+  var wider=f.st.range<7?7:31;
+  return '<div class="pn"><div class="empty"><b>No photos '+(c.any?'from '+names(f)+' ':'')+(f.st.range===1?'today':f.st.range===7?'in the last 7 days':'on the server')+'</b>'+(f.st.range<31?'There may be older ones.<br><button class="btn" data-act="range:'+wider+'">Show '+RL[wider].toLowerCase()+'</button>':'Photos are deleted when the venue’s keep-for period ends.')+'</div></div>';
+}
+function foot(f,c){
+  if(c.next!=null)return '<p class="more"><button class="btn" data-act="more">Show earlier: '+dstr(c.next)+'</button></p>';
+  if(f.st.range<31)return '<p class="more">That is everything from '+(f.st.range===1?'today':'the last 7 days')+'. <button class="btn" data-act="range:'+(f.st.range===1?7:31)+'">Show '+RL[f.st.range===1?7:31].toLowerCase()+'</button></p>';
+  return '<p class="more">That is everything on the server. Photos are deleted 30 days after they are taken (14 days at Starlight Cinema).</p>';
+}
+function dsum(ss){return pl(ss.length,'session')+' · '+pl(nup(ss),'photo')}
+function byDay(c,off){return c.shown.filter(function(s){return s.off===off})}
+
+/* =================== 1 · SESSION ROLL =================== */
+function viewA(f){
+  var c=calc(f),h=head(f,c)+chips(f,c);
+  if(!c.list.length)return shell(f,h+empty(f,c));
+  h+=banner(f,c)+c.vis.map(function(off){var ss=byDay(c,off);
+    return '<div class="pn"><h3>'+dayName(off)+' <small>'+dsum(ss)+'</small></h3>'+ss.map(function(s){var b=f.data.B[s.b];
+      return '<div class="sr" style="'+bcs(b)+'"><div class="me"><b class="tm">'+mm(s.m)+'</b>'+btag(b)+'<span class="sub2">'+sub(s)+'</span>'+part(s)+'</div><div class="st">'+tiles(f,s)+'</div></div>'}).join('')+'</div>'}).join('');
+  return shell(f,h+foot(f,c));
+}
+
+/* =================== 2 · CONTACT SHEET =================== */
+function viewB(f){
+  var c=calc(f),h=head(f,c)+chips(f,c);
+  if(!c.list.length)return shell(f,h+empty(f,c));
+  h+=banner(f,c)+c.vis.map(function(off){var ss=byDay(c,off);
+    return '<h3 class="dh">'+dayName(off)+' <small>'+dsum(ss)+'</small></h3><div class="wl">'+ss.map(function(s){var b=f.data.B[s.b];
+      return '<span class="g0"><span class="tab'+(b.i>=8?' ho':'')+'" style="'+bcs(b)+'" title="'+b.n+' · '+sub(s)+'"><b>'+(b.i+1)+'</b>'+mm(s.m)+'</span>'+tile(f,s,0)+'</span>'+s.items.slice(1).map(function(it,k){return tile(f,s,k+1)}).join('')}).join('')+'</div>'}).join('');
+  return shell(f,h+foot(f,c));
+}
+
+/* =================== 3 · BOOTH LANES =================== */
+function card(f,s,tag){var b=f.data.B[s.b];
+  return '<div class="cd" style="'+bcs(b)+'"><div class="hd"><b>'+mm(s.m)+'</b>'+(tag?btag(b):'')+'<span>'+sub(s)+'</span>'+part(s)+'</div><div class="cg">'+tiles(f,s)+'</div></div>'}
+function viewC(f){
+  var c=calc(f),B=f.data.B,h;
+  if(f.ph){
+    h=head(f,c)+chips(f,c);
+    if(!c.list.length)return shell(f,h+empty(f,c));
+    h+=banner(f,c)+c.vis.map(function(off){var ss=byDay(c,off),lastH=-1;
+      return '<h3 class="dh">'+dayName(off)+' <small>'+dsum(ss)+'</small></h3>'+ss.map(function(s){var hh=Math.floor(s.m/60),o=hh!==lastH?'<p class="hrh">'+hr(s.m)+'</p>':'';lastH=hh;return o+card(f,s,!c.any)}).join('')}).join('');
+    return shell(f,h+foot(f,c));
+  }
+  h=head(f,c,c.any?'<button class="btn" data-act="all">Show all lanes</button>':'');
+  if(!c.list.length)return shell(f,h+empty(f,c));
+  var cn={};c.inR.forEach(function(s){cn[s.b]=(cn[s.b]||0)+1});
+  function shown(b){return !c.any||f.st.sel[b.i]}
+  h+=banner(f,c)+'<div class="lg" style="grid-template-columns:52px '+B.map(function(b){return shown(b)?'minmax(0,1fr)':'40px'}).join(' ')+'"><div class="lh0"></div>'
+    +B.map(function(b){var on=shown(b);return '<button class="lh'+(on?'':' hid')+'" style="'+bcs(b)+'" aria-pressed="'+on+'" data-act="b:'+b.i+'" title="'+(on?'Hide':'Show')+' '+b.n+'" aria-label="'+b.n+', '+pl(cn[b.i]||0,'session')+', lane '+(on?'shown':'hidden')+'">'+badge(b)+(on?'<span class="nm"><b>'+b.n.split(' · ')[0]+'</b><span>'+b.n.split(' · ')[1]+'</span></span><span class="ey">Hide</span>':'')+'</button>'}).join('')
+    +c.vis.map(function(off){var ss=byDay(c,off),hrs=[];
+      ss.forEach(function(s){var hh=Math.floor(s.m/60);if(hrs[hrs.length-1]!==hh)hrs.push(hh)});
+      return '<div class="ld">'+dayName(off)+'<small>'+dsum(ss)+'</small></div>'+hrs.map(function(hh){
+        return '<div class="lt">'+hr(hh*60)+'</div>'+B.map(function(b){
+          return '<div class="lc'+(shown(b)?'':' hid')+'" style="'+bcs(b)+'">'+(shown(b)?ss.filter(function(s){return s.b===b.i&&Math.floor(s.m/60)===hh}).map(function(s){return card(f,s)}).join(''):'')+'</div>'}).join('')}).join('')}).join('')+'</div>';
+  return shell(f,h+foot(f,c));
+}
+var VIEW={a:viewA,b:viewB,c:viewC};
+
+/* ---------- lightbox ---------- */
+function delInfo(f,s){var left=V[f.data.B[s.b].v].ret-s.off,when=left<=0?'today':left===1?'tomorrow':'in '+left+' days';
+  return (left<=3?'<span class="s warn"><i class="g"><b>!</b></i>'+dstr(-left,1)+'</span>':dstr(-left,1))+'<span class="sub2">'+when+' · this venue keeps photos '+V[f.data.B[s.b].v].ret+' days</span>'}
+function lbHTML(f){
+  var L=f.lb,x=L.list[L.i],s=x.s,it=s.items[x.k],b=f.data.B[s.b],v=V[b.v],alt=kind(s,it)+', '+b.n+', '+dstr(s.off)+' '+mm(s.m);
+  var media=it.k==='sheet'?sheet(f,s,'big'):'<img class="big" src="'+P+s.g+it.n+'.jpg" alt="'+alt+'"'+(it.k==='gif'?' data-gif="'+s.g+'" data-n="'+s.np+'"':'')+'>';
+  var base=L.i-s.items.slice(0,x.k).filter(function(y){return y.up}).length,u=-1;
+  var strip=s.items.map(function(y,j){if(y.up)u++;return tile(f,s,j,'lb:go:'+(base+u),j===x.k)}).join(''),w=nwait([s]);
+  return '<div class="lb"><div class="box" role="dialog" aria-modal="true" aria-label="'+alt+'">'
+   +'<div class="lbst">'+media+'<button class="nv pv" data-act="lb:prev" aria-label="Previous photo"'+(L.i?'':' disabled')+'>←</button><button class="nv nx" data-act="lb:next" aria-label="Next photo"'+(L.i<L.list.length-1?'':' disabled')+'>→</button><span class="ct">'+(L.i+1)+' of '+L.list.length+'</span></div>'
+   +'<div class="lbsd" style="'+bcs(b)+'"><div class="hdr"><h2>'+kind(s,it)+'</h2><button class="btn sm" data-act="lb:close">Close ✕</button></div>'
+   +'<dl><dt>Booth</dt><dd>'+btag(b)+'</dd><dt>Venue</dt><dd>'+v.n+'</dd><dt>Taken</dt><dd>'+dstr(s.off,1)+', '+mm(s.m)+'<span class="sub2">Sydney time</span></dd><dt>Product</dt><dd>'+PN[s.prod]+(s.prod==='D'?'<span class="sub2">No print sheet</span>':'')+'</dd>'+(s.ev?'<dt>Event</dt><dd>'+s.ev+'</dd>':'')+'<dt>Deletes</dt><dd>'+delInfo(f,s)+'</dd></dl>'
+   +'<h4>This session · '+pl(s.items.length-w,'photo')+'</h4><div class="fs">'+strip+'</div>'
+   +(w?'<p class="sub2">'+pl(w,'photo')+' not uploaded yet. '+b.n.split(' · ')[0]+' is offline.</p>':'')
+   +'<p class="hint">← → move between photos. Esc closes.</p></div></div></div>';
+}
+function drawLb(f){var o=f.el.querySelector('.ov'),sc=f.el.querySelector('.scroll');sc.inert=!!f.lb;if(!f.lb){o.innerHTML='';o.classList.remove('on');return}o.innerHTML=lbHTML(f);o.classList.add('on')}
+function fo(el){if(el)el.focus({preventScroll:true})}
+function refocus(f,act){fo(f.el.querySelector('[data-act="'+act+'"]:not(:disabled)')||f.el.querySelector('[data-act="lb:close"]'))}
+function openLb(f,sid,k){
+  if(ACT&&ACT!==f){ACT.lb=null;drawLb(ACT)}
+  var list=[];calc(f).shown.forEach(function(s){s.items.forEach(function(it,j){if(it.up)list.push({s:s,k:j})})});
+  var i=0;list.forEach(function(x,n){if(x.s.id===sid&&x.k===k)i=n});
+  f.lb={list:list,i:i,from:'open:'+sid+':'+k};ACT=f;drawLb(f);refocus(f,'lb:close');
+}
+function closeLb(f){var from=f.lb.from;f.lb=null;ACT=null;drawLb(f);refocus(f,from)}
+function step(f,d,act){var n=f.lb.i+d;if(n<0||n>=f.lb.list.length)return;f.lb.i=n;drawLb(f);refocus(f,act)}
+
+/* ---------- actions ---------- */
+function toggle(f,i){
+  var st=f.st,s=st.sel,n=f.data.B.length,mode=f.dir==='c'?(f.ph?'solo':'hide'):'add';
+  if(mode==='solo'){st.sel={};st.sel[i]=1;return}
+  if(mode==='hide'&&!Object.keys(s).length){f.data.B.forEach(function(b){if(b.i!==i)s[b.i]=1});return}
+  if(s[i])delete s[i];else s[i]=1;
+  if(mode==='hide'&&!Object.keys(s).length)s[i]=1;
+  if(Object.keys(s).length===n)st.sel={};
+}
+function draw(f,keep){var sc=f.el.querySelector('.scroll'),y=sc.scrollTop;sc.innerHTML=VIEW[f.dir](f);sc.scrollTop=keep?y:0;drawLb(f)}
+function run(f,act){
+  var p=act.split(':'),st=f.st;
+  if(p[0]==='open')return openLb(f,+p[1],+p[2]);
+  if(p[0]==='lb'){if(p[1]==='close')closeLb(f);else if(p[1]==='go'){f.lb.i=+p[2];drawLb(f);refocus(f,act)}else step(f,p[1]==='next'?1:-1,act);return}
+  if(p[0]==='all')st.sel={};
+  else if(p[0]==='b')toggle(f,+p[1]);
+  else if(p[0]==='range'){st.range=+p[1];st.nd=f.ph?1:2}
+  else if(p[0]==='more')st.nd++;
+  draw(f,p[0]!=='range');
+  if(p[0]==='range')fo(f.el.querySelector('select'));else refocus(f,act);
+}
+function frameOf(t){var e=t.closest('[data-f]');return e&&F[e.getAttribute('data-f')]}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]'),f=frameOf(e.target);if(!f)return;
+  if(!t){if(f.lb&&e.target.classList.contains('lb'))closeLb(f);return}
+  if(t.disabled)return;run(f,t.getAttribute('data-act'));
+});
+document.addEventListener('change',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-ch')==='range')run(frameOf(t),'range:'+t.value)});
+document.addEventListener('keydown',function(e){
+  var f=ACT;if(!f||!f.lb)return;
+  if(e.key==='Escape'){e.preventDefault();closeLb(f)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();step(f,-1,'lb:prev')}
+  else if(e.key==='ArrowRight'){e.preventDefault();step(f,1,'lb:next')}
+  else if(e.key==='Tab'){
+    var q=[].slice.call(f.el.querySelectorAll('.ov button:not(:disabled)')),i=q.indexOf(document.activeElement);
+    e.preventDefault();fo(q[(i+(e.shiftKey?-1:1)+q.length)%q.length]);
+  }
+});
+setInterval(function(){[].forEach.call(document.querySelectorAll('img[data-gif]'),function(im){var n=(+(im.getAttribute('data-i')||1))%(+im.getAttribute('data-n'))+1;im.setAttribute('data-i',n);im.src=P+im.getAttribute('data-gif')+n+'.jpg'})},420);
+
+/* ---------- page ---------- */
+function lap(id,vh){return '<div class="lapwrap"><div class="lap" data-f="'+id+'"><div class="chrome"><i></i><i></i><i></i><span class="url">umbrel.local:8640/#/photos</span><span>Scooch · opened from Umbrel</span></div><div class="vp"'+(vh?' style="--vh:'+vh+'px"':'')+'><div class="scroll mk"></div><div class="ov mk"></div></div></div></div>'}
+function phone(id,cap){return '<figure><div class="phone" data-f="'+id+'"><div class="vp"><div class="scroll mk"></div><div class="ov mk"></div></div></div><figcaption>'+cap+'</figcaption></figure>'}
+function mk(id,dir,ph,data){var f=F[id]={id:id,dir:dir,ph:ph,data:data,st:{sel:{},range:7,nd:ph?1:2},lb:null,el:document.querySelector('[data-f="'+id+'"]')};draw(f)}
+var D=[
+ {id:'d1',k:'a',name:'Session roll',tag:'One row per guest session',rec:1,
+  pitch:'Each guest session is one row: the time, the booth and what was bought on the left, then everything that session produced laid out left to right (the print, the poses, the GIF). Days are panels, the same panels the rest of the portal uses. The booth’s colour runs down the edge of the row and sits behind its number.',
+  cap:'Phone, 375 px wide. Same rows, stacked: details on top, photos in a three-across grid. The booth filter scrolls sideways. This one works too.',
+  pros:['Photos that belong together stay together, so a row reads as one visit to the booth.','Booth name, time, product and event are written on every row. Colour helps but is never the only clue.','A part-uploaded session is obvious: hatched gaps and "2 of 6 uploaded".','Same rows on the phone. Built from parts the portal already has, so least to build.'],
+  cons:['Fewer photos per screen than the Contact sheet: about 6 sessions (35 photos) on a laptop.','A busy day is a long scroll. The booth filter and the Show menu do the narrowing.','Does not show at a glance how busy one booth was against another.']},
+ {id:'d2',k:'b',name:'Contact sheet',tag:'Every photo, packed tight',
+  pitch:'One continuous wall of photos under day headings, like a photographer’s contact sheet. Each session starts with a small coloured tab carrying the booth number and the time, and every photo has a bar of its booth’s colour along the bottom. Details wait in the large view.',
+  cap:'Phone, 375 px wide. The same wall with smaller tiles, four or five across.',
+  pros:['Most photos per screen, nearly twice the Session roll. Good for a quick "are the photos looking right?" check.','The most literal reading of "all the recent images in chronological order".','Booth colour is at its strongest here: runs of one colour show a booth having a busy spell.'],
+  cons:['Leans hardest on colour. The number and time are on the tab only, so the middle of a long session row carries just a colour bar.','Product, event and venue are hidden until a photo is opened.','Prints, poses and GIFs of different shapes sit jumbled together, and sessions break across lines.','Part-uploaded sessions are easy to miss.']},
+ {id:'d3',k:'c',name:'Booth lanes',tag:'A column per booth, time down the page',
+  pitch:'Every booth gets its own lane in its own colour, and all lanes share one clock running down the left. Sessions sit in the hour they happened, so you can see which booths were busy when, and a gap in a lane is a quiet or offline booth. The lane headers are the legend and the filter: click one to fold that lane away.',
+  cap:'Phone, 375 px wide. Lanes cannot fit, so it becomes one list: tap a booth to see only that booth, or All booths for everything merged.',
+  pros:['Shows the pattern of the day: who was busy, who was quiet, who dropped offline.','A booth’s colour fills its whole lane, and its name is pinned at the top, so there is never doubt whose photo it is.','Comparing two booths side by side is easy: fold the others away.'],
+  cons:['Smallest photos of the three, and the fewest per screen when booths are quiet.','Past about six booths the lanes get too narrow. At twelve it needs sideways scrolling or choosing which lanes to show.','The phone cannot show lanes, so it is a second layout to build and keep in step.','Quiet booths leave a lot of empty space. Most to build.']}];
+document.getElementById('dirs').innerHTML=D.map(function(d,i){
+  return '<section class="dir" id="'+d.id+'"><div class="dirhead"><span class="n">'+(i+1)+'</span><h2>'+d.name+'</h2><span class="tag">'+d.tag+'</span>'+(d.rec?'<span class="tag rec">Designer’s pick</span>':'')+'</div><p class="pitch">'+d.pitch+'</p>'
+   +'<h3 class="sub">Laptop · filter, scroll and open photos inside the frame</h3>'+lap(d.k)
+   +'<div class="below">'+phone(d.k+'p',d.cap)+'<div class="txt"><h3 class="sub" style="margin-top:0">Honest trade-offs</h3><div class="pc2"><div class="pro"><h3>For</h3><ul>'+d.pros.map(function(p){return '<li>'+p+'</li>'}).join('')+'</ul></div><div class="con"><h3>Against</h3><ul>'+d.cons.map(function(p){return '<li>'+p+'</li>'}).join('')+'</ul></div></div></div></div></section>'}).join('');
+document.getElementById('nav').innerHTML='<a href="#palette">Colours</a>'+D.map(function(d,i){return '<a href="#'+d.id+'">'+(i+1)+' '+d.name+'</a>'}).join('')+'<a href="#states">Other states</a><a href="#compare">Compare</a><a href="#rec">Designer’s pick</a><a href="#questions">Questions</a>';
+document.getElementById('st1').innerHTML=lap('s1',430);
+document.getElementById('st0').innerHTML=lap('s0',300);
+document.getElementById('st12').innerHTML=lap('s12',560);
+document.getElementById('pal8').innerHTML=PAL.map(function(p,i){return '<span class="sw"><i class="bb" style="--bc:'+p[0]+';--bf:'+p[1]+'">'+(i+1)+'</i>'+p[2]+' <code>'+p[0]+'</code></span>'}).join('');
+document.getElementById('pal12').innerHTML=D12.B.map(function(b){return '<span class="sw">'+badge(b)+b.n+'</span>'}).join('');
+mk('a','a',0,D5);mk('ap','a',1,D5);mk('b','b',0,D5);mk('bp','b',1,D5);mk('c','c',0,D5);mk('cp','c',1,D5);
+mk('s1','a',0,D1);mk('s0','a',0,D0);mk('s12','a',0,D12);
+</script>
+</body>
+</html>

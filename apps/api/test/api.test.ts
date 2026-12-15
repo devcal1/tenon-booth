@@ -1,11 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BoothConfig } from '@tenon/shared';
 import { checkPin } from '../src/pin.ts';
 import { housekeeping } from '../src/housekeeping.ts';
-import { device, enrolledBooth, setup, type Ctx } from './helpers.ts';
+import { ADMIN, device, enrolledBooth, setup, type Ctx } from './helpers.ts';
 
 let ctx: Ctx;
 beforeEach(async () => { if (ctx) await ctx.close(); ctx = await setup(); });
@@ -253,6 +254,80 @@ describe('photo upload (resumable) and retention', () => {
     expect((await housekeeping(ctx.sql, ctx.app.photos, later)).photosDeleted).toBe(1);
     expect(existsSync(path)).toBe(false);
     expect((await ctx.sql`select deleted_at from photos`)[0].deleted_at).not.toBeNull();
+  });
+});
+
+describe('photos in the portal', () => {
+  const image = (width: number, height: number, colour: string) => sharp({ create: { width, height, channels: 3, background: colour } });
+  const send = async (b: { auth: Record<string, string> }, sessionId: string, kind: string, pose: number | null, body: Buffer, contentType = 'image/jpeg') => {
+    const r = await ctx.app.inject({ method: 'POST', url: '/v1/booth/uploads', headers: b.auth, payload: { sessionId, kind, pose, contentType, bytes: body.length, sha256: createHash('sha256').update(body).digest('hex') } });
+    const { uploadId } = r.json();
+    await ctx.app.inject({ method: 'PATCH', url: `/v1/booth/uploads/${uploadId}`, headers: { ...b.auth, 'content-type': 'application/offset+octet-stream', 'upload-offset': '0' }, payload: body });
+    return uploadId as string;
+  };
+  const session = (b: { auth: Record<string, string>; venue: { id: string } }, id: string, startedAt: string, over: object = {}) => ctx.app.inject({ method: 'PUT', url: `/v1/booth/sessions/${id}`, headers: b.auth, payload: {
+    id, venueId: b.venue.id, eventId: null, product: 'TwinCards', templateId: null, look: 0, poses: 2, retakes: 0, paidCents: 500, extraCopies: 0, extrasPaidCents: 0, refundedCents: 0, sheetsPrinted: 1, freeEvent: false, startedAt, closedAt: startedAt, outcome: 'ok', ...over } });
+  const get = (url: string, headers: Record<string, string> = { authorization: `Bearer ${ADMIN}` }) => ctx.app.inject({ method: 'GET', url: `/admin${url}`, headers });
+
+  it('lists sessions from every booth, newest first, and says what is still to come', async () => {
+    const a = await enrolledBooth(ctx, 'Booth 1'), b = await enrolledBooth(ctx, 'Booth 2');
+    const jpg = await image(160, 120, '#c33').jpeg().toBuffer();
+    await session(a, 'AAAAAAAAAA', '2026-12-14T01:00:00Z');
+    await session(b, 'BBBBBBBBBB', '2026-12-15T01:00:00Z', { product: 'DigitalOnly' });
+    await session(a, 'CCCCCCCCCC', '2026-12-15T02:00:00Z', { outcome: 'abandoned' });
+    await session(a, 'DDDDDDDDDD', '2026-12-15T03:00:00Z'); // nothing uploaded: not listed
+    await send(a, 'AAAAAAAAAA', 'pose', 2, jpg); await send(a, 'AAAAAAAAAA', 'sheet', null, jpg);
+    for (const p of [1, 2]) await send(b, 'BBBBBBBBBB', 'pose', p, jpg);
+    await send(a, 'CCCCCCCCCC', 'pose', 1, jpg);
+    const { sessions, more } = await ctx.admin('GET', '/photos');
+    expect(more).toBe(false);
+    expect(sessions.map((s: { id: string; expected: number; arrived: number }) => [s.id[0], s.expected, s.arrived])).toEqual([['C', null, 1], ['B', 2, 2], ['A', 3, 2]]);
+    expect(sessions[2]).toMatchObject({ booth_id: a.boothId, venue_name: 'Holey Moley Sydney', product: 'TwinCards' });
+    expect(sessions[2].photos.map((p: { kind: string }) => p.kind)).toEqual(['sheet', 'pose']);
+    expect((await ctx.admin('GET', '/photos?since=2026-12-15T00:00:00Z')).sessions).toHaveLength(2);
+  });
+
+  it('serves small copies, one card of a Twin Cards sheet, and nothing once deleted', async () => {
+    const b = await enrolledBooth(ctx);
+    await session(b, 'AAAAAAAAAA', '2026-12-15T01:00:00Z');
+    const pose = await send(b, 'AAAAAAAAAA', 'pose', 1, await image(1600, 1200, '#c33').jpeg().toBuffer());
+    const sheet = await send(b, 'AAAAAAAAAA', 'sheet', null, await image(1200, 1800, '#36c').png().toBuffer(), 'image/png');
+    const broken = await send(b, 'AAAAAAAAAA', 'pose', 2, Buffer.from('not a picture'));
+    const thumb = await get(`/photos/${pose}/thumb`);
+    expect(thumb.headers).toMatchObject({ 'content-type': 'image/webp', 'cache-control': 'private, max-age=3600', 'cross-origin-resource-policy': 'same-origin' });
+    expect(await sharp(thumb.rawPayload).metadata()).toMatchObject({ width: 288, height: 216 });
+    expect(await sharp((await get(`/photos/${sheet}/large`)).rawPayload).metadata()).toMatchObject({ width: 1200, height: 900 });
+    expect((await get(`/photos/${broken}/thumb`)).statusCode).toBe(404);
+    expect((await get(`/photos/${pose}/original`)).statusCode).toBe(400);
+    expect((await get(`/photos/${pose}/thumb`, {})).statusCode).toBe(401);
+    expect((await get(`/photos/${pose}/thumb`, b.auth)).statusCode).toBe(401); // a booth key is not enough
+    await housekeeping(ctx.sql, ctx.app.photos, new Date(Date.now() + 8 * 86400_000));
+    expect((await get(`/photos/${pose}/thumb`)).statusCode).toBe(404);
+    expect((await ctx.admin('GET', '/photos')).sessions).toEqual([]);
+  });
+
+  it('shows sample shoots beside the real ones without storing them', async () => {
+    expect((await ctx.admin('GET', '/photos')).samples).toEqual([]);
+    mkdirSync(join(ctx.photoDir, 'samples'));
+    const write = (v: unknown) => writeFileSync(join(ctx.photoDir, 'samples', 'samples.json'), JSON.stringify(v));
+    const one = { id: 'sample-1', booth: { id: 'sample-1', name: 'Sample 1', seq: 6 }, at: '2026-12-15T09:00:00Z', product: 'TwinCards', venue_name: 'Scooch', event_name: null, photos: [{ id: 'sample-1-pose1.jpg', kind: 'pose', pose: 1 }] };
+    write([one]);
+    writeFileSync(join(ctx.photoDir, 'samples', 'sample-1-pose1.jpg'), await image(1152, 864, '#c33').jpeg().toBuffer());
+    expect(await ctx.admin('GET', '/photos')).toMatchObject({ sessions: [], samples: [one] });
+    expect((await ctx.sql`select count(*)::int as n from sessions`)[0].n).toBe(0);
+    expect((await get('/samples/sample-1-pose1.jpg/thumb')).headers['content-type']).toBe('image/webp');
+    expect((await get('/samples/sample-1-pose9.jpg/thumb')).statusCode).toBe(404);
+    for (const bad of ['samples.json', '..%2Fphotos%2Fx.jpg', '..%5Cx.jpg']) expect((await get(`/samples/${bad}/thumb`)).statusCode).toBe(400);
+    expect((await get('/samples/sample-1-pose1.jpg/thumb', {})).statusCode).toBe(401);
+    write([{ nonsense: true }]); // a broken list must not take the tab down
+    expect((await ctx.admin('GET', '/photos')).samples).toEqual([]);
+  });
+
+  it('a booth keeps its place in the colour order when others are added or renamed', async () => {
+    const z = await ctx.admin('POST', '/booths', { name: 'Zed' });
+    await ctx.admin('POST', '/booths', { name: 'Alpha' });
+    await ctx.admin('PATCH', `/booths/${z.id}`, { name: 'Middle' });
+    expect((await ctx.admin('GET', '/booths')).map((b: { name: string; seq: number }) => [b.name, b.seq])).toEqual([['Alpha', 2], ['Middle', 1]]);
   });
 });
 

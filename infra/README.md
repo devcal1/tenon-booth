@@ -40,6 +40,10 @@ Nightly at 02:45 Sydney time (hourly retries unless the NAS refuses the login, c
 
 Rehearsed in WSL on 2026-12-15 (wrong password, NAS off, damaged and missing files, total loss, fresh install).
 
+## Sample shoots
+
+`infra/umbrel/samples.sh` copies three invented shoots into the portal's Photos tab; `infra/umbrel/samples.sh remove` deletes them. It needs the mockup photos and soak-test prints, which exist only on the dev PC. Run it again after a reinstall: samples are not backed up.
+
 ## Local
 
 `pnpm db:up` (repo root) starts Postgres 17 in WSL Docker on 127.0.0.1:55432, data in memory. Then `pnpm test` in `apps/api`, or `pnpm --filter @tenon/api portal:dev` for the portal with sample data on http://localhost:8641.
