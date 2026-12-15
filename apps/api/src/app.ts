@@ -5,6 +5,8 @@ import { sha256, sameHash } from './ids.ts';
 import { deviceRoutes } from './routes/device.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { PhotoStore } from './storage.ts';
+import fastifyStatic from '@fastify/static';
+import { existsSync } from 'node:fs';
 
 export interface AppOptions {
   sql: Sql;
@@ -16,11 +18,19 @@ export interface AppOptions {
   logger?: boolean;
   /** Proxies we sit behind (the tunnel); lets rate limits see the guest's real address. */
   trustProxy?: boolean | string;
+  /**
+   * 'token': /admin needs `Bearer ADMIN_TOKEN` (dev, scripts).
+   * 'umbrel': Umbrel's app proxy already made the user log in, and the app sits on a private network
+   * only that proxy can reach, so /admin needs no token. Only for the Umbrel app (see infra/umbrel).
+   */
+  adminAuth?: 'token' | 'umbrel';
+  /** Folder with the admin portal's static files, served at /. */
+  portalDir?: string | null;
 }
 
 declare module 'fastify' {
   interface FastifyRequest { boothId?: string }
-  interface FastifyInstance { opts: Required<Omit<AppOptions, 'logger' | 'trustProxy'>>; photos: PhotoStore }
+  interface FastifyInstance { opts: Required<Omit<AppOptions, 'logger' | 'trustProxy' | 'adminAuth' | 'portalDir'>>; photos: PhotoStore }
 }
 
 export class HttpError extends Error {
@@ -37,7 +47,8 @@ export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T
 }
 
 export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
-  if (o.adminToken.length < 24) throw new Error('ADMIN_TOKEN must be at least 24 characters');
+  const adminMode = o.adminAuth ?? 'token';
+  if (adminMode === 'token' && o.adminToken.length < 24) throw new Error('ADMIN_TOKEN must be at least 24 characters');
   const app = Fastify({ logger: o.logger ?? false, trustProxy: o.trustProxy ?? false, bodyLimit: 2 * 1024 * 1024 });
   app.decorate('opts', {
     sql: o.sql, adminToken: o.adminToken, photoDir: o.photoDir,
@@ -48,6 +59,10 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   app.setErrorHandler((err: Error & { statusCode?: number; code?: string }, req, reply) => {
     if (err instanceof HttpError) return reply.code(err.status).send({ error: err.code, message: err.message });
     if (err.statusCode && err.statusCode < 500) return reply.code(err.statusCode).send({ error: err.code ?? 'bad_request', message: err.message });
+    // Postgres: duplicate, unknown id, broken rule (e.g. an event that ends before it starts).
+    if (err.code === '23505') return reply.code(409).send({ error: 'already_exists', message: 'That already exists.' });
+    if (err.code === '23503') return reply.code(400).send({ error: 'unknown_reference', message: 'That venue, organisation or template does not exist.' });
+    if (err.code === '23514') return reply.code(400).send({ error: 'not_allowed', message: 'Those values are not allowed together (check the start and end times).' });
     req.log.error(err);
     return reply.code(500).send({ error: 'server_error' });
   });
@@ -59,6 +74,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   const adminHash = sha256(o.adminToken);
   const adminAuth = async (req: FastifyRequest) => {
+    if (adminMode === 'umbrel') {
+      // The Umbrel login is a cookie, so another website could make the owner's browser send a
+      // write. A custom header can't be sent cross-site without CORS, which we never allow.
+      if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers['x-scooch'] !== '1') throw new HttpError(403, 'portal_only');
+      return;
+    }
     const token = bearer(req);
     if (!token || !sameHash(sha256(token), adminHash)) throw new HttpError(401, 'unauthorised');
   };
@@ -81,6 +102,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   await app.register(async (r) => { r.addHook('onRequest', adminAuth); await adminRoutes(r); }, { prefix: '/admin' });
   await app.register(async (r) => { await deviceRoutes(r, boothAuth); }, { prefix: '/v1' });
+  if (o.portalDir && existsSync(o.portalDir)) {
+    await app.register(fastifyStatic, {
+      root: o.portalDir, prefix: '/', index: ['index.html'], cacheControl: false,
+      setHeaders: (res) => {
+        res.header('cache-control', 'no-cache');
+        res.header('content-security-policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+        res.header('x-content-type-options', 'nosniff');
+      },
+    });
+  }
   return app;
 }
 

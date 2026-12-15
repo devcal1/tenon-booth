@@ -255,3 +255,41 @@ describe('photo upload (resumable) and retention', () => {
     expect((await ctx.sql`select deleted_at from photos`)[0].deleted_at).not.toBeNull();
   });
 });
+
+describe('Umbrel mode and the portal', () => {
+  it('admin needs no token behind the Umbrel proxy, and lists venues with prices', async () => {
+    const { buildApp } = await import('../src/app.ts');
+    const { mkdtempSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const portal = mkdtempSync(join(tmpdir(), 'portal-'));
+    writeFileSync(join(portal, 'index.html'), '<!doctype html><title>Scooch admin</title>');
+    const app = await buildApp({ sql: ctx.sql, adminToken: '', adminAuth: 'umbrel', photoDir: ctx.photoDir, portalDir: portal });
+    const headers = { 'x-scooch': '1' };
+    // A write without the portal's own header (another website using the Umbrel cookie) is refused.
+    expect((await app.inject({ method: 'POST', url: '/admin/orgs', payload: { name: 'Us', kind: 'operator' } })).statusCode).toBe(403);
+    const org = (await app.inject({ method: 'POST', url: '/admin/orgs', headers, payload: { name: 'Us', kind: 'operator' } })).json();
+    const v = (await app.inject({ method: 'POST', url: '/admin/venues', headers, payload: { orgId: org.id, name: 'Scooch HQ' } })).json();
+    await app.inject({ method: 'PUT', url: `/admin/venues/${v.id}/prices`, headers, payload: { twinCards: 600, postcard: 800, digitalOnly: 300, extraCopy: 250 } });
+    const venues = (await app.inject({ method: 'GET', url: '/admin/venues' })).json();
+    expect(venues[0]).toMatchObject({ name: 'Scooch HQ', org_name: 'Us', booths: 0, prices: { twin_cards: 600 } });
+    const iso = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+    const event = async (from: number, to: number) => app.inject({ method: 'POST', url: '/admin/events', headers, payload: { venueId: v.id, name: 'Party', startsAt: iso(from), endsAt: iso(to) } });
+    expect((await event(2, 1)).statusCode).toBe(400);
+    const future = (await event(1, 2)).json(), running = (await event(-1, 2)).json();
+    expect((await app.inject({ method: 'DELETE', url: `/admin/events/${future.id}`, headers })).json()).toEqual({ removed: true });
+    expect((await app.inject({ method: 'DELETE', url: `/admin/events/${running.id}`, headers })).json()).toEqual({ ended: true });
+    const promo = () => app.inject({ method: 'POST', url: '/admin/promo-codes', headers, payload: { code: 'MATES', kind: 'free' } });
+    expect((await promo()).statusCode).toBe(200);
+    expect((await promo()).statusCode).toBe(409);
+    const put = (url: string) => app.inject({ method: 'PUT', url: '/admin/settings/booth-server-url', headers, payload: { url } });
+    expect((await put('not an address')).statusCode).toBe(400);
+    expect((await put('http://192.168.1.20:8640/')).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/admin/status' })).json()).toMatchObject({ boothServerUrl: 'http://192.168.1.20:8640' });
+    const page = await app.inject({ method: 'GET', url: '/' });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Scooch admin');
+    // Booth API still needs a booth key.
+    expect((await app.inject({ method: 'GET', url: '/v1/booth/config' })).statusCode).toBe(401);
+    await app.close();
+  });
+});

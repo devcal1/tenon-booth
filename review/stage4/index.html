@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Stage 4 · Admin portal directions · Scooch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--page:#f4efe8;--card:#fffdf9;--ink:#2a2622;--muted:#6f665d;--line:#e2d8cb;--warm:#c8743c;--good:#2f7d57;--bad:#b0433a;
+  --sans:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;--mono:Consolas,ui-monospace,Menlo,monospace;--blk:"Arial Black","Arial Bold",Impact,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 var(--sans)}
+header.top{background:var(--card);border-bottom:1px solid var(--line);padding:28px 40px 22px}
+header.top h1{margin:0 0 4px;font-size:28px;letter-spacing:-.01em}
+header.top p{margin:0;color:var(--muted);max-width:1000px}
+.arch{display:inline-block;width:22px;height:26px;border:3px solid var(--warm);border-bottom:0;border-radius:12px 12px 0 0;vertical-align:-3px;margin-right:10px}
+.bar{position:sticky;top:0;z-index:50;background:rgba(255,253,249,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 40px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:14px}
+.bar nav{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+.bar a{color:var(--warm);text-decoration:none;font-weight:600}
+.bar a:hover{text-decoration:underline}
+main{padding:26px 40px 80px;max-width:1440px;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 26px;margin-bottom:26px;scroll-margin-top:60px}
+.panel h2{margin:0 0 8px;font-size:18px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 34px}
+.cols ul{margin:0;padding-left:18px} .cols li{margin:3px 0}
+section.dir{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:26px 30px 30px;margin-bottom:30px;scroll-margin-top:60px}
+.dirhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:4px}
+.dirhead .n{font-size:13px;font-weight:700;color:#fff;background:var(--warm);border-radius:14px 14px 4px 4px;padding:5px 11px 3px}
+.dirhead h2{margin:0;font-size:25px;letter-spacing:-.01em}
+.tag{font-size:12px;font-weight:700;border-radius:999px;padding:5px 11px;background:#efe6d9}
+.rec{color:#fff;background:var(--good)}
+.pitch{font-size:17px;color:var(--muted);margin:2px 0 18px;max-width:1000px}
+h3.sub{margin:26px 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:700px){.pc{grid-template-columns:1fr}main,header.top,.bar{padding-left:16px;padding-right:16px}}
+.pc h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.07em}
+.pc .pro h3{color:var(--good)} .pc .con h3{color:var(--bad)}
+.pc ul{margin:0;padding-left:18px} .pc li{margin:4px 0}
+.note{color:var(--muted);font-size:13.5px}
+table.cmp{border-collapse:collapse;width:100%;font-size:14px}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.cmp thead th{font-size:13px} table.cmp .pick{background:#eef6f0}
+
+/* frames */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:center}
+.chips span{font-size:13px;color:var(--muted);margin-right:4px}
+.chips button{font:600 13px var(--sans);border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--ink)}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.lapwrap{overflow-x:auto;padding:4px 4px 14px}
+.lap{min-width:1180px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #1b1917,0 12px 30px rgba(60,40,20,.22);background:#1b1917}
+.chrome{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#2b2826;color:#cfc8c0;font-size:12px}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#5a5450}
+.chrome .url{flex:1;background:#1b1917;border-radius:999px;padding:4px 14px;font-family:var(--mono);margin:0 8px}
+.vp{position:relative;height:690px;background:#fff}
+.scroll{height:100%;overflow:auto}
+.ov{position:absolute;inset:0;display:none}.ov.on{display:flex}
+.phone{width:375px;max-width:100%;flex:none;border-radius:38px;padding:12px;background:#1b1917;box-shadow:0 12px 30px rgba(60,40,20,.28)}
+.phone .vp{height:720px;border-radius:28px;overflow:hidden}
+.below{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start;margin-top:22px}
+.below .txt{flex:1;min-width:300px}
+.below figcaption{font-size:13px;color:var(--muted);margin-top:10px;text-align:center;max-width:375px}
+figure{margin:0}
+
+/* shared mockup bits */
+.mk{font:13px/1.45 var(--sans);text-align:left}
+.mk a{text-decoration:none;color:inherit}
+.mk button,.mk input,.mk select{font:inherit;color:inherit}
+.mk [data-a]{cursor:pointer}
+.mk h1,.mk h2,.mk h3,.mk h4,.mk p{margin:0}
+.wm{font-family:var(--blk);font-weight:900;letter-spacing:-.05em}
+.s{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.g{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:currentColor;font:800 10px/1 var(--sans);font-style:normal;flex:none}
+.g b{color:#fff}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.off{color:var(--off)}
+.pb{display:inline-block;width:64px;height:7px;border-radius:4px;background:rgba(120,110,150,.22);vertical-align:middle;overflow:hidden;margin-right:7px}
+.pb i{display:block;height:100%;background:currentColor;border-radius:4px}
+.mono{font-family:var(--mono)}
+
+/* ---------- 1 · Control Desk ---------- */
+.A,.Ao{--ln:#e3e0ea;--ink:#15121f;--mu:#5f5a6e;--ok:#1b7a4b;--warn:#8f5400;--bad:#b3261e;--off:#5f5a6e;color:var(--ink)}
+.A{display:flex;min-height:100%;background:#f6f5f9}
+.A aside{width:172px;flex:none;background:#fff;border-right:1px solid var(--ln);padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+.A .logo{display:flex;align-items:center;gap:7px;padding:0 8px 16px;font-size:17px}
+.A .logo small{font:600 10px var(--sans);letter-spacing:.06em;color:var(--mu);text-transform:uppercase}
+.A nav a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:7px;font-weight:600}
+.A nav a.on{background:#f1eef7;box-shadow:inset 3px 0 0 #ff3d7f}
+.A nav a span{color:var(--mu);font-weight:400}
+.A .foot{margin-top:auto;font-size:11.5px;color:var(--mu);padding:8px}
+.A .mn{flex:1;min-width:0;padding:18px 22px 30px}
+.A h1{font-size:20px}
+.A .top{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.A .top p{color:var(--mu)} .A .sp{flex:1}
+.A .btn,.Ao .btn{border:1px solid #cfcbd9;background:#fff;border-radius:7px;padding:6px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.A .btn.pri,.Ao .btn.pri{background:#c8f542;border-color:#9fc928}
+.A .btn.dng{color:var(--bad);border-color:#e3b1ad}
+.Ao .btn.dngf{background:var(--bad);border-color:var(--bad);color:#fff}
+.A .pn{background:#fff;border:1px solid var(--ln);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.A .pn>h3{padding:9px 14px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center}
+.A .pn>h3 small{text-transform:none;letter-spacing:0;font-weight:400}
+.A .bd{padding:12px 14px}
+.A table{width:100%;border-collapse:collapse;font-size:12.5px}
+.A th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);font-weight:600;padding:8px 9px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.A td{padding:8px 9px;border-bottom:1px solid #efedf4;vertical-align:middle}
+.A tr:last-child td{border-bottom:0}
+.A tr.row:hover td{background:#faf9fd}
+.A tr.t-bad td:first-child{box-shadow:inset 3px 0 0 var(--bad)}.A tr.t-off td:first-child{box-shadow:inset 3px 0 0 var(--off)}.A tr.t-warn td:first-child{box-shadow:inset 3px 0 0 #d08a14}
+.A .id{font:11.5px var(--mono);color:var(--mu)}
+.A td:first-child{min-width:210px}.A .sub2{white-space:nowrap}
+.A .sub2{font-size:11.5px;color:var(--mu)}
+.A .ban{border-radius:8px;padding:9px 14px;margin-bottom:14px;font-weight:600;border:1px solid}
+.A .ban.bad{background:#fdf0ef;border-color:#eec3bf}.A .ban.warn{background:#fff6e5;border-color:#ecd29b}.A .ban.off{background:#f1eff5;border-color:#d6d2e0}.A .ban.ok{background:#eef8f2;border-color:#bfe0cd}
+.A .g2{display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start}
+.A .g2.eq{grid-template-columns:1fr 1fr}
+.A dl{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 14px;margin:0}
+.A dt{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)} .A dd{margin:1px 0 0;font-weight:600}
+.A label,.Ao label{display:block;font-size:11.5px;color:var(--mu);margin:8px 0 3px}
+.A label:first-child,.Ao label:first-child{margin-top:0}
+.A input,.A select,.Ao input,.Ao select{width:100%;border:1px solid #cfcbd9;border-radius:7px;padding:6px 9px;background:#fff}
+.A input.sm{width:84px;text-align:right}
+.A .hint{font-size:11.5px;color:var(--mu);margin:6px 0 8px}
+.A .hist{font-size:11.5px;color:var(--mu);margin-top:10px;border-top:1px solid #efedf4;padding-top:8px}
+.A .vt{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.A .vt a{border:1px solid var(--ln);background:#fff;border-radius:7px;padding:6px 12px;font-weight:600}
+.A .vt a.on{background:#15121f;color:#fff;border-color:#15121f}
+.A .sw i{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid rgba(0,0,0,.15);margin-right:5px;vertical-align:middle}
+.A .pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#efedf4}
+.A .pill.free{background:#e7f6c0}
+.Ao{position:absolute;inset:0;background:rgba(21,18,31,.5);display:flex;align-items:center;justify-content:center}
+.Ao .dlg{background:#fff;border-radius:12px;padding:22px 24px;width:480px;max-width:92%;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.Ao h2{font-size:17px;margin-bottom:4px} .Ao p{color:var(--mu);margin-bottom:10px}
+.Ao .code{font:700 44px/1.1 var(--mono);letter-spacing:.06em;text-align:center;background:#f6f5f9;border:1px solid var(--ln);border-radius:10px;padding:16px;margin:12px 0 6px;color:#15121f}
+.Ao .adr{font:600 15px var(--mono);text-align:center;margin-bottom:12px}
+.Ao .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.Ao ol{margin:0 0 8px;padding-left:18px;color:var(--ink)}
+/* A phone */
+.A.ph{display:block;background:#f6f5f9}
+.A.ph .hd{display:flex;align-items:center;gap:8px;background:#fff;border-bottom:1px solid var(--ln);padding:10px 14px;font-size:17px}
+.A.ph .mn{padding:12px}
+.A.ph .r{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.A.ph .r.t-bad{box-shadow:inset 3px 0 0 var(--bad)}.A.ph .r.t-off{box-shadow:inset 3px 0 0 var(--off)}.A.ph .r.t-warn{box-shadow:inset 3px 0 0 #d08a14}
+.A.ph .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:8px;font-size:12px}
+.A.ph .kv span{color:var(--mu)}
+
+/* ---------- 2 · Marquee ---------- */
+.B,.Bo{--ok:#5fe0a0;--warn:#ffc24d;--bad:#ff7b7b;--off:#a9a3c0;--mu:#c4bddb;color:#fff}
+.B{min-height:100%;background:#15121f;padding-bottom:30px}
+.B .g b{color:#15121f}
+.B header{display:flex;align-items:center;gap:14px;padding:16px 26px}
+.B header .wm{font-size:26px;display:flex;align-items:center;gap:10px}
+.B .pl{font:900 12px var(--blk);letter-spacing:.04em;border-radius:999px;padding:8px 16px;background:rgba(255,255,255,.1)}
+.B .pl.on{background:#ff3d7f}.B .pl.dim{opacity:.55;cursor:default}
+.B .lime,.Bo .lime{font:900 13px var(--blk);letter-spacing:.03em;border:0;border-radius:999px;padding:10px 20px;background:#c8f542;color:#15121f;cursor:pointer}
+.B .ghost,.Bo .ghost{font:900 13px var(--blk);letter-spacing:.03em;border:2px solid currentColor;border-radius:999px;padding:8px 18px;background:transparent;cursor:pointer}
+.B .hero{padding:10px 26px 20px;display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.B .hero h1{font:900 46px/1 var(--blk);letter-spacing:-.04em;text-transform:uppercase}
+.B .hero h1 em{font-style:normal;color:#ff3d7f}
+.B .hero p{color:var(--mu);font-size:14px;padding-bottom:4px}
+.B .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 26px}
+.B .cd{display:flex;gap:18px;background:rgba(255,255,255,.07);border:2px solid transparent;border-radius:26px 26px 10px 10px;padding:18px 20px;align-items:center}
+.B .cd:hover{border-color:#b9a4ff}
+.B .cd.t-off{border:2px dashed rgba(255,255,255,.3);background:transparent}
+.B .cd small{font:900 11px var(--blk);letter-spacing:.06em;color:#b9a4ff;text-transform:uppercase}
+.B .cd h2{font:900 28px/1.05 var(--blk);letter-spacing:-.04em}
+.B .big{font:900 20px/1.15 var(--blk);letter-spacing:-.02em;text-transform:uppercase;margin-top:6px}
+.B .ln{color:var(--mu);margin-top:2px}
+.B .tg{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.B .tg span{font-size:11.5px;font-weight:600;background:rgba(255,255,255,.1);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.B .tg span.warn{color:var(--warn)}
+.B .dh{margin:0 26px 16px;background:#241f33;border-radius:30px 30px 12px 12px;padding:22px 26px;display:flex;gap:24px;align-items:center}
+.B .dh h1{font:900 40px/1 var(--blk);letter-spacing:-.04em}
+.B .dh .cta{margin-left:auto;display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center}
+.B .back{display:inline-block;margin:0 26px 12px;font:900 12px var(--blk);color:#b9a4ff;letter-spacing:.04em}
+.B .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 26px;margin-bottom:18px}
+.B .tile{background:rgba(255,255,255,.07);border-radius:14px;padding:10px 14px}
+.B .tile small{color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.B .tile b{display:block;font:900 18px/1.2 var(--blk);letter-spacing:-.02em}
+.B .g2{display:grid;grid-template-columns:1fr 340px;gap:18px;padding:0 26px;align-items:start}
+.B h3{font:900 13px var(--blk);letter-spacing:.05em;color:#b9a4ff;margin:0 0 8px;text-transform:uppercase}
+.B .tk{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.07);border-radius:12px;padding:9px 14px;margin-bottom:6px}
+.B .tk .t{font:900 13px var(--blk);width:70px;flex:none}
+.B .tk .p{flex:1} .B .tk .p span{color:var(--mu)}
+.B .tk .m{font:900 15px var(--blk);text-align:right}
+.B .tk .m span{display:block;font:600 11px var(--sans);color:var(--mu)}
+.B .fm{background:rgba(255,255,255,.07);border-radius:18px;padding:16px 18px;margin-bottom:14px}
+.B label{display:block;font-size:11.5px;color:var(--mu);margin:8px 0 3px;font-weight:600}
+.B input,.B select{width:100%;border:2px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 11px;background:#15121f;color:#fff}
+.B .hint{font-size:11.5px;color:var(--mu);margin:6px 0 10px}
+.B table{width:100%;border-collapse:collapse;font-size:12px;color:var(--mu)} .B td,.B th{text-align:left;padding:4px 8px 4px 0}
+.B .add{padding:6px 26px;max-width:860px}
+.B .add h1{font:900 46px/1 var(--blk);letter-spacing:-.04em}
+.B .add .stp{font:900 12px var(--blk);color:#c8f542;letter-spacing:.06em;margin-bottom:6px}
+.B .add input{font-size:20px;font-weight:700;padding:12px 16px}
+.B .vts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 22px}
+.B .vtile{border-radius:22px 22px 8px 8px;padding:42px 14px 12px;font:900 15px/1.15 var(--blk);border:3px solid transparent;position:relative}
+.B .vtile span{display:block;font:600 11.5px var(--sans);opacity:.85;margin-top:3px}
+.B .vtile.on{border-color:#c8f542;box-shadow:0 0 0 3px #15121f inset}
+.B .vtile.on:after{content:"✓";position:absolute;top:10px;right:12px;width:24px;height:24px;border-radius:50%;background:#c8f542;color:#15121f;display:grid;place-items:center;font-size:14px}
+.tko{background:#c8f542;color:#15121f;padding:30px 34px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.Bo.tko{position:absolute;inset:0}
+.B .tko{margin:0 26px;border-radius:30px 30px 12px 12px}
+.tko h1{font:900 34px/1.02 var(--blk);letter-spacing:-.04em;text-transform:uppercase;margin:0}
+.tko p{margin:0;font-size:14.5px;max-width:560px}
+.tko .cs{display:flex;gap:7px;align-items:center;justify-content:center;margin:8px 0}
+.tko .cs b{font:900 50px/1 var(--blk);background:#15121f;color:#c8f542;border-radius:12px 12px 5px 5px;width:62px;padding:12px 0 10px}
+.tko .cs i{width:16px;height:7px;background:#15121f;border-radius:4px}
+.tko .adr{font:700 19px var(--mono);background:#fff;border-radius:10px;padding:8px 18px}
+.tko .nt{font:900 13px var(--blk);border:0;border-radius:999px;padding:11px 22px;background:#15121f;color:#fff;cursor:pointer;margin-top:8px}
+.Bo.cut{position:absolute;inset:0;background:rgba(10,8,16,.8);display:flex;align-items:center;justify-content:center}
+.Bo.cut .dlg{background:#241f33;border:3px solid var(--bad);border-radius:26px 26px 10px 10px;padding:26px 30px;width:520px;max-width:92%}
+.Bo.cut h2{font:900 28px/1.05 var(--blk);letter-spacing:-.03em;margin:0 0 8px}
+.Bo.cut p{color:var(--mu);margin:0 0 16px;font-size:14px}
+.Bo .red{font:900 13px var(--blk);border:0;border-radius:999px;padding:10px 20px;background:#ff5d5d;color:#15121f;cursor:pointer;margin-right:8px}
+/* B phone */
+.B.ph header{padding:14px 16px}.B.ph header .wm{font-size:22px}
+.B.ph .hero{padding:4px 16px 14px}.B.ph .hero h1{font-size:32px}
+.B.ph .grid{grid-template-columns:1fr;padding:0 12px;gap:10px}
+.B.ph .cd{padding:14px;gap:14px}.B.ph .cd h2{font-size:22px}.B.ph .big{font-size:16px}
+.B.ph .stk{position:sticky;bottom:0;padding:12px;background:linear-gradient(transparent,#15121f 40%);text-align:center;margin-top:8px}
+.B.ph .stk .lime{width:100%;padding:14px}
+
+/* ---------- 3 · Roll Call ---------- */
+.C{--ink:#15121f;--mu:#5d5870;--ln:#e2dcf0;--ok:#1b7a4b;--warn:#8f5400;--bad:#b3261e;--off:#5d5870;height:100%;display:flex;flex-direction:column;background:#f3f0fa;color:var(--ink);font-size:14px}
+.C .tb{display:flex;align-items:center;gap:14px;padding:9px 16px;background:#15121f;color:#fff;flex:none}
+.C .tb .wm{font-size:18px;display:flex;gap:8px;align-items:center}
+.C .tb small{color:#c4bddb;margin-left:auto}
+.C .seg{display:flex;background:rgba(255,255,255,.12);border-radius:999px;padding:3px}
+.C .seg a{padding:5px 16px;border-radius:999px;font-weight:600}
+.C .seg a.on{background:#c8f542;color:#15121f}
+.C .panes{flex:1;display:flex;min-height:0}
+.C .l{width:400px;flex:none;overflow:auto;border-right:1px solid var(--ln);padding:6px 14px 20px}
+.C .d{flex:1;overflow:auto;padding:18px 26px 30px;min-width:0}
+.C .d>.in{max-width:640px;margin:0 auto}
+.C.ph .l{width:auto;flex:1;border:0;padding:4px 12px 16px}
+.C.ph .d{padding:12px}
+.C .tabs{display:flex;background:#fff;border-top:1px solid var(--ln);flex:none}
+.C .tabs a{flex:1;text-align:center;padding:10px 0 12px;font-size:12px;font-weight:600;color:var(--mu)}
+.C .tabs a.on{color:var(--ink);box-shadow:inset 0 3px 0 #ff3d7f}
+.C h4{margin:14px 4px 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
+.C .it{display:flex;gap:12px;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:8px;align-items:flex-start}
+.C .it.on{border-color:#15121f;box-shadow:0 0 0 1px #15121f}
+.C .it .x{flex:1;min-width:0}
+.C .it p{margin-top:2px;color:#3a3548}
+.C .it small{color:var(--mu);display:block;margin-top:5px;font-size:12px}
+.C .it>em{font-style:normal;color:var(--mu);font-size:20px;line-height:1;align-self:center}
+.C .bdg{width:30px;height:32px;flex:none;border-radius:15px 15px 5px 5px;display:grid;place-items:center;font-weight:800;font-size:15px;background:currentColor}
+.C .bdg b{color:#fff}
+.C .addr{display:block;text-align:center;border:2px dashed #b9a4ff;border-radius:14px;padding:12px;font-weight:700;margin-top:14px}
+.C .bk{display:inline-block;font-weight:700;margin-bottom:8px;color:#4a3fb0}
+.C h2{font-size:21px;line-height:1.2}
+.C .say{background:#fff;border:1px solid var(--ln);border-left:5px solid currentColor;border-radius:12px;padding:12px 14px;margin:12px 0 16px}
+.C .say p{color:var(--ink);font-size:15px}.C .say small{display:block;color:var(--mu);margin-top:4px;font-size:13px}
+.C .grp{background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:hidden;margin-bottom:6px}
+.C .rw{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid #efebf7;min-height:44px;align-items:center}
+.C .grp>:last-child{border-bottom:0}
+.C .rw>span:first-child{color:var(--mu)} .C .rw>b{text-align:right}
+.C .rw.act>span:first-child{color:var(--ink);font-weight:600}
+.C .rw.act.dng>span:first-child{color:var(--bad)}
+.C .rw em{font-style:normal;color:var(--mu);font-size:18px}
+.C .rw .o{display:block;font-weight:400;font-size:12px;color:var(--mu)}
+.C .ex{padding:12px 14px 14px;background:#faf8fe;border-bottom:1px solid #efebf7}
+.C .ex p{color:var(--mu);font-size:13px;margin-bottom:8px}
+.C input,.C select{width:100%;border:1px solid #cbc4de;border-radius:10px;padding:10px 12px;background:#fff;font-size:15px;margin-bottom:8px}
+.C .btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;background:#15121f;color:#c8f542;cursor:pointer;min-height:44px}
+.C .btn.sec{background:#fff;color:var(--ink);border:1px solid #cbc4de}
+.C .btn.red{background:var(--bad);color:#fff}
+.C .btn.w{width:100%}
+.C .code{font:700 40px/1.1 var(--mono);letter-spacing:.05em;text-align:center;background:#15121f;color:#c8f542;border-radius:14px;padding:18px 6px;margin-bottom:8px}
+.C.ph .code{font-size:34px}
+.C .adr{font:600 15px var(--mono);text-align:center;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:9px;margin-bottom:8px}
+.C .stp{display:inline-flex;align-items:center;gap:10px}
+.C .stp button{width:32px;height:32px;border-radius:50%;border:1px solid #cbc4de;background:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.C .pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#e7f6c0;margin-left:6px}
+.C .sw i{display:inline-block;width:20px;height:20px;border-radius:6px;border:1px solid rgba(0,0,0,.15);margin-left:4px;vertical-align:middle}
+.C .rad{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid #efebf7;min-height:44px}
+.C .rad i{width:18px;height:18px;border-radius:50%;border:2px solid #8d86a6;flex:none}
+.C .rad.on i{border:6px solid #15121f}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><span class="arch"></span>Stage 4 · Admin portal directions</h1>
+  <p>Three ways the Scooch admin portal could look and work. Every mockup is clickable: open a booth, make a connection code, cut a booth off, add a booth. Sample data only: four made-up booth states, three venues, and "now" is Tue 15 Dec 2026, 3:42 pm. Nothing here talks to the server.</p>
+</header>
+<div class="bar"><span>Pick one, or mix parts. The designer's pick is at the bottom.</span><nav id="nav"></nav></div>
+<main>
+<div class="panel">
+  <h2>What all three share</h2>
+  <div class="cols">
+    <ul><li>No login screen. Umbrel's own login sits in front; the portal opens in a browser tab from the Umbrel dashboard.</li><li>Only what the Stage 4 API can do today: booths and health, rename and move, staff PIN, connection codes, cut off a key, venues, prices, events, promo codes.</li><li>Everything is labelled by the booth's name; the fixed id (<code>bth_…</code>) is shown small.</li></ul>
+    <ul><li>Problems appear in staff words ("Out of paper"), never as codes. Status is never colour alone: each state has its own symbol and word.</li><li>Plain admin copy. The Scooch voice stays on the guest screens.</li><li>System fonts only, so it loads fast over Tailscale. Arial Black appears only in the wordmark (and in direction 2's headings).</li></ul>
+  </div>
+</div>
+<div id="dirs"></div>
+
+<div class="panel" id="compare">
+  <h2>Side by side</h2>
+  <div style="overflow:auto"><table class="cmp">
+    <thead><tr><th></th><th>1 · Control Desk</th><th>2 · Marquee</th><th class="pick">3 · Roll Call</th></tr></thead>
+    <tbody>
+      <tr><th>Answers first</th><td>"What is the state of everything?"</td><td>"How does the fleet feel?"</td><td class="pick">"Does anything need me?"</td></tr>
+      <tr><th>Booths on a laptop screen</th><td>About 14 rows</td><td>4 cards</td><td class="pick">6 to 8 in the list, with one open beside it</td></tr>
+      <tr><th>Phone</th><td>A second layout (table becomes cards)</td><td>Same cards, stacked; long scroll</td><td class="pick">The same layout; it was drawn for the phone first</td></tr>
+      <tr><th>Brand presence</th><td>Low</td><td>High</td><td class="pick">Medium</td></tr>
+      <tr><th>Grows into the Stage 6 operator portal</th><td>Best: tables suit roles, reports, many venues</td><td>Weakest: loud look under white-label venues</td><td class="pick">Good, but needs a table view once there are 15+ booths</td></tr>
+      <tr><th>Build effort</th><td>Low</td><td>Highest (custom gauges, takeovers)</td><td class="pick">Low to medium (the sentences need writing per problem)</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="panel" id="rec">
+  <h2>Designer's pick: 3 · Roll Call, with two borrowed parts</h2>
+  <p>With one to four booths, the job of this tool is to tell the owner in five seconds whether anything needs doing, often on a phone. Roll Call does that in sentences and puts the next step beside the problem. It is one layout for phone and laptop, so it is also the cheapest to keep working. Control Desk is the better tool for thirty booths, and that day is not here yet.</p>
+  <p><b>Mix and match.</b> The parts are separable:</p>
+  <ul>
+    <li><b>Take Marquee's connection code screen</b> into whichever direction wins. One character per tile and the server address underneath is the easiest thing to read from a laptop while typing on the tablet.</li>
+    <li><b>Take Control Desk's table as a second view</b> ("All booths") inside Roll Call when the fleet passes about 15 booths, and use its venue and prices page on laptops, where a form with a table beats steppers.</li>
+    <li><b>Marquee's arch paper gauge</b> would work as the small status badge in Roll Call if more brand is wanted.</li>
+    <li>If more Scooch is wanted without the dark theme: Roll Call's Night top bar and lime-on-Night buttons can go onto Control Desk unchanged.</li>
+  </ul>
+  <p class="note">Not drawn in any direction because the API does not have them yet: sales totals, alerts, accounts and roles, refunds from the portal. The booth-detail and venue screens leave room for them.</p>
+</div>
+</main>
+
+<script>
+/* ---------- sample data (invented) ---------- */
+var ADDR='http://umbrel.local:8640',CODE='WF7P-QYBB',NEWCODE='K3MD-8TXN',EXP='Wed 16 Dec, 3:42 pm';
+var V=[
+ {n:'Scooch HQ',tag:'Scooch in. Room for one more.',tz:'Australia/Perth',col:['#ff3d7f','#c8f542','#15121f'],fg:'#fff',wl:0,ret:30,p:[500,700,300,300],max:3},
+ {n:'Holey Moley Sydney',tag:'Putt. Sip. Pose.',tz:'Australia/Sydney',col:['#1b2a6b','#ff6a13','#ffd23f'],fg:'#fff',wl:0,ret:30,p:[600,800,300,300],max:3},
+ {n:'Cinema Paradiso Leederville',tag:'Now showing: you.',tz:'Australia/Perth',col:['#7a1f2b','#e9c46a','#fff8ec'],fg:'#fff',wl:1,ret:14,p:[500,700,300,300],max:2}];
+var PN=['Twin Cards','Postcard','Digital only','Extra copy'];
+var B=[
+ {n:'Booth 1 · Scooch HQ',v:0,id:'bth_ZP23M94M1D',st:'ok',seen:'20 s ago',ver:'0.4.2',pr:'Ready',prob:'',paper:114,mode:'Normal',kiosk:1,bat:100,disk:'41.2 GB',wait:0,head:'All good',line:'Printer ready. Seen 20 s ago.',say:'is running normally.',next:'Nothing to do.'},
+ {n:'Booth 2 · Holey Moley Sydney',v:1,id:'bth_K7QW3T8RXA',st:'bad',seen:'45 s ago',ver:'0.4.2',pr:'Needs staff',prob:'Out of paper',paper:0,mode:'Digital only today',kiosk:1,bat:96,disk:'38.7 GB',wait:0,head:'Out of paper',line:'Printer needs staff. Selling Digital only today.',say:'is out of paper. It is selling Digital only until someone loads a new roll.',next:'Next step: ask the venue to load a new roll.'},
+ {n:'Booth 3 · Cinema Paradiso Leederville',v:2,id:'bth_D4HN9C2VEM',st:'warn',seen:'12 s ago',ver:'0.4.2',pr:'Ready',prob:'',paper:18,mode:'Normal',kiosk:1,bat:88,disk:'22.4 GB',wait:3,head:'Paper low',line:'18 prints left on the roll. Printer ready.',say:'has 18 prints left on the roll.',next:'Next step: get a new roll to the venue soon.'},
+ {n:'Booth 4 · Holey Moley Sydney bar',v:1,id:'bth_R8YB5L6JQS',st:'off',seen:'2 h 4 min ago',ver:'0.4.1',pr:'Offline',prob:'',paper:67,mode:'Normal',kiosk:1,bat:23,disk:'35.1 GB',wait:12,head:'Offline for 2 h 4 min',line:'Last seen 1:38 pm. 12 photos waiting on the tablet.',say:'has been offline for 2 h 4 min (last seen 1:38 pm). 12 photos are waiting on the tablet.',next:'Next step: ask the venue to check the tablet has power and Wi-Fi.'}];
+var ORDER=[1,3,2,0];
+var SES=[
+ [['3:31 pm',0,'Pop',500,1,''],['3:12 pm',1,'Noir',1000,2,'1 extra copy'],['2:47 pm',2,'Disco',300,0,''],['2:20 pm',0,'Straight up',0,1,'Promo code MATES'],['1:58 pm',0,'Golden',500,1,'']],
+ [['3:36 pm',2,'Pop',300,0,''],['3:20 pm',2,'Golden',300,0,''],['2:54 pm',0,'Disco',900,1,'Paper ran out. $3.00 refunded'],['2:41 pm',1,'Straight up',800,1,''],['2:15 pm',0,'Noir',600,1,'']],
+ [['3:38 pm',1,'Noir',700,1,''],['3:22 pm',0,'Golden',1100,3,'2 extra copies'],['3:05 pm',1,'Straight up',700,1,''],['2:44 pm',0,'Pop',500,1,''],['2:30 pm',2,'Noir',300,0,'']],
+ [['1:31 pm',0,'Disco',600,1,''],['1:14 pm',0,'Pop',600,1,''],['12:52 pm',1,'Golden',800,1,''],['12:40 pm',0,'Straight up',600,0,'Camera failed. Refunded in full'],['12:11 pm',2,'Pop',300,0,'']]];
+var EV=[{v:0,n:'Bench test day',w:'Tue 15 Dec, 9:00 am to 5:00 pm',free:1},{v:1,n:'Harbour Putt Club end-of-year party',w:'Fri 18 Dec, 6:00 pm to 11:00 pm',free:1},{v:1,n:'New Year’s Eve',w:'Thu 31 Dec, 5:00 pm to 1:00 am',free:0},{v:2,n:'Summer Shorts opening night',w:'Sat 9 Jan 2027, 5:30 pm to 10:00 pm',free:0}];
+var PR=[['MATES','Free session','7 of 20','31 Dec 2026'],['SUMMER20','20% off','41 of 200','28 Feb 2027'],['TWOBUCKS','$2.00 off','3 of 50','31 Jan 2027'],['LAUNCH','Free session','10 of 10','Ended 30 Nov 2026']];
+var HIST=[['Booth 1 · Scooch HQ','since 24 Nov 2026'],['Booth 2 · Holey Moley Sydney','since 4 Dec 2026'],['Booth 3 · Cinema Paradiso Leederville','since 2 Dec 2026'],['Booth 4 · Holey Moley Sydney bar','since 9 Dec 2026']];
+
+/* ---------- helpers ---------- */
+function $(c){return '$'+(c/100).toFixed(2)}
+function act(d,s){return ' data-a="'+d+':'+s+'"'}
+function on(t,c){return ' class="'+(c||'')+(t?' on':'')+'"'}
+var GL={ok:'✓',warn:'!',bad:'✕',off:'–'};
+function g(st){return '<i class="g"><b>'+GL[st]+'</b></i>'}
+function ps(b){return b.st==='off'?'off':b.paper<=0?'bad':b.paper<=25?'warn':'ok'}
+function paper(b,txt){return '<span class="s '+ps(b)+'"><span class="pb"><i style="width:'+(b.paper/150*100)+'%"></i></span></span>'+(txt===0?'':'<b>'+b.paper+'</b> of 150')}
+function mark(h,m,a,k){return '<svg viewBox="0 0 64 72" height="'+h+'" aria-hidden="true"><path d="M6 70V38a26 26 0 0 1 52 0v32z" fill="'+m+'"/><circle cx="20" cy="54" r="11" fill="'+k+'"/><circle cx="44" cy="54" r="11" fill="'+k+'"/><circle cx="32" cy="41" r="11" fill="'+a+'" stroke="'+m+'" stroke-width="3.5"/></svg>'}
+var WM='<span class="wm">SC<span style="margin-right:-.2em">O</span>OCH</span>';
+function vopts(sel){return V.map(function(v,i){return '<option'+(i===sel?' selected':'')+'>'+v.n+'</option>'}).join('')}
+function hb(b){var t=b.st==='off'?['1:38','1:37','1:36','1:35','1:34']:['3:41','3:40','3:39','3:38','3:37'];return t.map(function(x,i){return [x+' pm',b.st==='off'?'Ready':b.pr+(b.prob?': '+b.prob.toLowerCase():''),b.paper,b.bat+(b.st==='off'&&i>2?1:0)+'%',b.wait]})}
+function hist(i){var h=[HIST[i]];if(i)h.push(['Booth '+(i+1)+' · Scooch HQ (bench test)','24 Nov to '+HIST[i][1].replace('since ','')]);return h}
+function keyTxt(s,i){return s.rev[i]?'<span class="s bad">'+g('bad')+'Cut off</span>':'<span class="s ok">'+g('ok')+'Live</span>'}
+function connTxt(b){return b.st==='off'?'<span class="s off">'+g('off')+'Offline</span>':'<span class="s ok">'+g('ok')+'Online</span>'}
+function prTxt(b){return b.st==='off'?'<span class="s off">'+g('off')+'Offline</span>':b.prob?'<span class="s bad">'+g('bad')+b.pr+'</span>':'<span class="s ok">'+g('ok')+b.pr+'</span>'}
+function nBooths(v){return B.filter(function(b){return b.v===v}).length}
+function sheets(n){return n+(n===1?' sheet':' sheets')}
+
+/* =================== 1 · CONTROL DESK =================== */
+function viewA(s){
+  var b=B[s.b],v=V[s.v],url='/booths',h='<div class="A"><aside><div class="logo">'+mark(22,'#ff3d7f','#c8f542','#15121f')+WM+'<small>admin</small></div><nav>'
+   +'<a'+act('a','scr=fleet,add=0,code=0,cut=0')+on(s.scr!=='venues')+'>Booths <span>4</span></a>'
+   +'<a'+act('a','scr=venues,add=0,code=0,cut=0')+on(s.scr==='venues')+'>Venues and prices <span>3</span></a>'
+   +'</nav><div class="foot">Server OK · API 0.4.2<br>Tue 15 Dec, 3:42 pm</div></aside><div class="mn">';
+  if(s.scr==='fleet'){
+    h+='<div class="top"><h1>Booths</h1><p>4 booths · 3 online · 2 need attention · 15 photos waiting to upload</p><span class="sp"></span><button class="btn pri"'+act('a','add=1')+'>Add a booth</button></div>'
+     +'<div class="pn"><h3>All booths <small>Sorted: needs attention first</small></h3><table><thead><tr><th>Booth</th><th>Connection</th><th>Printer</th><th>Paper</th><th>Mode</th><th>Kiosk</th><th>Battery</th><th>Free disk</th><th>Waiting</th><th>App</th><th>Key</th></tr></thead><tbody>'
+     +ORDER.map(function(i){var x=B[i];return '<tr class="row t-'+x.st+'"'+act('a','scr=booth,b='+i+',code=0,cut=0')+'><td><b>'+x.n+'</b><div class="id">'+x.id+'</div></td>'
+       +'<td>'+connTxt(x)+'<div class="sub2">seen '+x.seen+'</div></td>'
+       +'<td>'+prTxt(x)+'<div class="sub2">'+(x.prob||(x.st==='off'?'last known: ready':'&nbsp;'))+'</div></td>'
+       +'<td style="white-space:nowrap">'+paper(x)+'</td><td>'+x.mode+'</td><td>'+(x.kiosk?'On':'Off')+'</td>'
+       +'<td'+(x.bat<30?' class="warn"><b>'+x.bat+'%</b>':'>'+x.bat+'%')+'</td><td>'+x.disk+'</td><td>'+(x.wait?'<b>'+x.wait+'</b>':'0')+'</td><td>'+x.ver+'</td><td>'+keyTxt(s,i)+'</td></tr>'}).join('')
+     +'</tbody></table></div><p class="sub2">Booth 4’s figures are the last ones it sent, at 1:38 pm. Click a row to open the booth.</p>';
+  } else if(s.scr==='booth'){
+    url='/booths/'+b.id;
+    h+='<div class="top"><a class="sub2"'+act('a','scr=fleet')+'>Booths /</a><h1>'+b.n+'</h1><span class="id">'+b.id+'</span><span class="sp"></span><button class="btn pri"'+act('a','code=1')+'>Make a connection code</button></div>'
+     +'<div class="ban '+b.st+'"><span class="s '+b.st+'">'+g(b.st)+b.head+'</span> &nbsp;'+b.n.split(' · ')[0]+' '+b.say+'</div>'
+     +'<div class="g2"><div><div class="pn"><h3>Health <small>'+(b.st==='off'?'Last known, from 1:38 pm':'Updated '+b.seen)+'</small></h3><div class="bd"><dl>'
+     +[['Connection',connTxt(b)],['Printer',prTxt(b)+(b.prob?'<div class="sub2">'+b.prob+'</div>':'')],['Paper left',paper(b)],['Mode',b.mode],['Kiosk lock',b.kiosk?'On':'Off'],['Battery',b.bat+'%'],['Free disk',b.disk],['Photos waiting',b.wait],['App version',b.ver],['Key',keyTxt(s,s.b)]].map(function(r){return '<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>'}).join('')
+     +'</dl></div></div>'
+     +'<div class="pn"><h3>Recent sessions <small>Times shown in Perth time</small></h3><table><thead><tr><th>Time</th><th>Product</th><th>Look</th><th style="text-align:right">Paid</th><th>Sheets</th><th>Outcome</th></tr></thead><tbody>'
+     +SES[s.b].map(function(r){return '<tr><td>'+r[0]+'</td><td>'+PN[r[1]]+'</td><td>'+r[2]+'</td><td style="text-align:right">'+$(r[3])+'</td><td>'+r[4]+'</td><td>'+(r[5]?(/efund/.test(r[5])?'<span class="bad"><b>'+r[5]+'</b></span>':'Done · '+r[5]):'Done')+'</td></tr>'}).join('')
+     +'</tbody></table></div>'
+     +'<div class="pn"><h3>Recent heartbeats</h3><table><thead><tr><th>Time</th><th>Printer</th><th>Paper</th><th>Battery</th><th>Waiting</th></tr></thead><tbody>'
+     +hb(b).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td></tr>'}).join('')+'</tbody></table></div></div>'
+     +'<div><div class="pn"><h3>Name and venue</h3><div class="bd"><label>Booth name</label><input value="'+b.n+'"><label>Venue</label><select>'+vopts(b.v)+'</select><p class="hint">Moving a booth keeps its id, sessions and history.</p><button class="btn">Save</button>'
+     +'<div class="hist"><b>History</b><br>'+hist(s.b).map(function(x){return x[0]+', '+x[1]}).join('<br>')+'</div></div></div>'
+     +'<div class="pn"><h3>Staff PIN</h3><div class="bd"><label>New PIN</label><input inputmode="numeric" placeholder="4 to 8 digits"><p class="hint">Not 2580. The booth picks it up at its next sync. Last changed 2 Dec.</p><button class="btn">Set PIN</button></div></div>'
+     +'<div class="pn"><h3>Cut this booth off</h3><div class="bd">'+(s.rev[s.b]?'<p class="hint"><b class="bad">Key cut off today at 3:42 pm.</b> Make a connection code to bring the booth back.</p>':'<p class="hint">Stops the booth’s key straight away. Use if a tablet is lost or stolen.</p><button class="btn dng"'+act('a','cut=1')+'>Cut it off…</button>')+'</div></div></div></div>';
+  } else {
+    url='/venues/'+v.n.toLowerCase().replace(/ /g,'-');
+    h+='<div class="top"><h1>Venues and prices</h1><p>Org: Scooch · 3 venues</p><span class="sp"></span><button class="btn">Add a venue</button></div><div class="vt">'
+     +V.map(function(x,i){return '<a'+act('a','v='+i)+on(i===s.v)+'>'+x.n+'</a>'}).join('')+'</div><div class="g2 eq"><div>'
+     +'<div class="pn"><h3>Details</h3><div class="bd"><label>Name</label><input value="'+v.n+'"><label>Tagline</label><input value="'+v.tag+'"><label>Timezone</label><select><option>'+v.tz+'</option></select>'
+     +'<label>Colours</label><div class="sw">'+v.col.map(function(c){return '<i style="background:'+c+'"></i>'}).join('')+'<span class="id">'+v.col.join(' ')+'</span></div>'
+     +'<label>Branding</label><div><input type="checkbox" style="width:auto"'+(v.wl?' checked':'')+'> White-label (no "by Scooch" mark)</div>'
+     +'<label>Keep guest photos for</label><div><input class="sm" value="'+v.ret+'"> days</div><p class="hint">'+nBooths(s.v)+(nBooths(s.v)===1?' booth':' booths')+' at this venue.</p><button class="btn pri">Save details</button></div></div></div><div>'
+     +'<div class="pn"><h3>Prices <small>AUD, GST included</small></h3><table><tbody>'+PN.map(function(p,i){return '<tr><td>'+p+'</td><td style="text-align:right">$ <input class="sm" value="'+(v.p[i]/100).toFixed(2)+'"></td></tr>'}).join('')
+     +'<tr><td>Most extra copies per session</td><td style="text-align:right"><input class="sm" value="'+v.max+'"></td></tr></tbody></table><div class="bd" style="border-top:1px solid var(--ln)"><button class="btn pri">Save prices</button> <span class="sub2">Booths pick up new prices at their next sync.</span></div></div>'
+     +'<div class="pn"><h3>Events <button class="btn">Add an event</button></h3><table><tbody>'+(EV.filter(function(e){return e.v===s.v}).map(function(e){return '<tr><td><b>'+e.n+'</b><div class="sub2">'+e.w+'</div></td><td style="text-align:right">'+(e.free?'<span class="pill free">Free · host pays</span>':'<span class="pill">Guests pay</span>')+'</td></tr>'}).join(''))+'</tbody></table></div>'
+     +'<div class="pn"><h3>Promo codes <button class="btn">Add a code</button></h3><table><thead><tr><th>Code</th><th>Gives</th><th>Used</th><th>Expires</th></tr></thead><tbody>'+PR.map(function(p){return '<tr><td class="mono"><b>'+p[0]+'</b></td><td>'+p[1]+'</td><td>'+p[2]+'</td><td>'+p[3]+'</td></tr>'}).join('')+'</tbody></table></div></div></div>';
+  }
+  h+='</div></div>';
+  var o='';
+  function codeDlg(name,code,close){return '<div class="Ao"><div class="dlg"><h2>Connection code for '+name+'</h2><p>On the tablet’s setup screen, type the server address and this code.</p><div class="adr">'+ADDR+'</div><div class="code">'+code+'</div><p style="text-align:center">Works once. Valid for 24 hours, until '+EXP+'.</p><div class="acts"><button class="btn">Copy both</button><button class="btn pri"'+act('a',close)+'>Done</button></div></div></div>'}
+  if(s.code)o=codeDlg(b.n,CODE,'code=0');
+  else if(s.cut)o='<div class="Ao"><div class="dlg"><h2>Cut off '+b.n+'?</h2><p>Its key stops working straight away, so it can no longer sync with the server. Sessions and photos already here are kept. To bring it back you make a new connection code and type it on the tablet.</p><div class="acts"><button class="btn"'+act('a','cut=0')+'>Cancel</button><button class="btn dngf"'+act('a','cut=0,rev=1')+'>Cut it off</button></div></div></div>';
+  else if(s.add===1)o='<div class="Ao"><div class="dlg"><h2>Add a booth</h2><p>Give it a name and a venue. You get its connection code next.</p><label>Booth name</label><input value="Booth 5 · Cinema Paradiso Leederville"><label>Venue</label><select>'+vopts(2)+'</select><div class="acts"><button class="btn"'+act('a','add=0')+'>Cancel</button><button class="btn pri"'+act('a','add=2')+'>Add booth and make code</button></div></div></div>';
+  else if(s.add===2)o=codeDlg('Booth 5 · Cinema Paradiso Leederville',NEWCODE,'add=0');
+  return [h,o,url];
+}
+function viewAp(){
+  return ['<div class="A ph"><div class="hd">'+mark(22,'#ff3d7f','#c8f542','#15121f')+WM+'<span class="sp" style="flex:1"></span><span style="font-size:20px">☰</span></div><div class="mn"><div class="top" style="margin-bottom:10px"><h1>Booths</h1><span class="sp"></span><button class="btn pri">Add a booth</button></div><p class="sub2" style="margin-bottom:10px">4 booths · 3 online · 2 need attention</p>'
+   +ORDER.map(function(i){var x=B[i];return '<div class="r t-'+x.st+'"><b>'+x.n+'</b><div class="id">'+x.id+'</div><div class="kv"><div><span>Connection</span><br>'+connTxt(x)+'</div><div><span>Printer</span><br>'+prTxt(x)+'</div><div><span>Paper</span><br>'+paper(x)+'</div><div><span>Mode</span><br><b>'+x.mode+'</b></div><div><span>Battery · disk</span><br><b>'+x.bat+'% · '+x.disk+'</b></div><div><span>Waiting · app</span><br><b>'+x.wait+' · '+x.ver+'</b></div></div>'+(x.prob?'<div class="bad" style="margin-top:6px"><b>'+x.prob+'</b></div>':'')+(x.st==='off'?'<div class="sub2" style="margin-top:6px">Last seen '+x.seen+'</div>':'')+'</div>'}).join('')+'</div></div>'];
+}
+
+/* =================== 2 · MARQUEE =================== */
+var gid=0,CB={ok:'#5fe0a0',warn:'#ffc24d',bad:'#ff7b7b',off:'#a9a3c0'};
+function archG(b,w){var id='ag'+(gid++),p=Math.max(0,Math.min(1,b.paper/150)),c=CB[ps(b)],d='M4 74V34a28 28 0 0 1 56 0v40z';
+  return '<svg viewBox="0 0 64 78" width="'+w+'" style="flex:none" role="img" aria-label="Paper: '+b.paper+' of 150 prints left"><defs><clipPath id="'+id+'"><path d="'+d+'"/></clipPath></defs><g clip-path="url(#'+id+')"><rect width="64" height="78" fill="rgba(255,255,255,.1)"/><rect y="'+(74-68*p)+'" width="64" height="78" fill="'+c+'"/></g><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="3"'+(b.st==='off'?' stroke-dasharray="5 4"':'')+'/><text x="32" y="50" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="20" fill="#fff" stroke="#15121f" stroke-width="4" paint-order="stroke">'+b.paper+'</text><text x="32" y="63" text-anchor="middle" font-family="Segoe UI,Arial" font-weight="700" font-size="8.5" fill="#fff" stroke="#15121f" stroke-width="3" paint-order="stroke">of 150</text></svg>'}
+function bHead(ph){return '<header><span class="wm">'+mark(ph?26:30,'#ff3d7f','#c8f542','#15121f')+'<span>SC<span style="margin-right:-.2em">O</span>OCH</span></span>'}
+function bCard(x,i,s,ph){var nm=x.n.split(' · ');return '<div class="cd t-'+x.st+'"'+(ph?'':act('b','scr=booth,b='+i+',code=0,cut=0'))+'>'+archG(x,ph?64:84)+'<div><small>'+nm[1]+'</small><h2>'+nm[0].toUpperCase()+'</h2><p class="big '+x.st+'"><span class="s">'+g(x.st)+'</span> '+x.head+'</p><p class="ln">'+x.line+'</p><div class="tg"><span>'+x.mode+'</span><span>Kiosk '+(x.kiosk?'on':'off')+'</span><span'+(x.bat<30?' class="warn"':'')+'>Battery '+x.bat+'%</span>'+(ph?'':'<span>'+x.disk+' free</span>')+'<span>'+x.wait+' waiting</span>'+(ph?'':'<span>App '+x.ver+'</span><span>Key '+(s.rev[i]?'cut off':'live')+'</span>')+'</div></div></div>'}
+function takeover(title,sub,code,btn,a,cls){return '<div class="tko '+(cls||'')+'"><h1>'+title+'</h1><p>'+sub+'</p><div class="adr">'+ADDR+'</div><div class="cs">'+code.split('').map(function(c){return c==='-'?'<i></i>':'<b>'+c+'</b>'}).join('')+'</div><p><b>Works once. Valid for 24 hours</b>, until '+EXP+'.</p><button class="nt"'+act('b',a)+'>'+btn+'</button></div>'}
+function viewB(s){
+  var b=B[s.b],nm=b.n.split(' · '),url='/booths',h='<div class="B">'+bHead()+'<span style="flex:1"></span><a'+act('b','scr=fleet,code=0,cut=0')+on(s.scr!=='add','pl')+'>BOOTHS</a><a class="pl dim" title="Not drawn in this direction">VENUES</a><button class="lime"'+act('b','scr=add,step=1,code=0,cut=0')+'>+ ADD A BOOTH</button></header>';
+  if(s.scr==='fleet'){
+    h+='<div class="hero"><h1><em>2 booths</em> need a hand</h1><p>1 to watch · 1 all good · 3 of 4 online · 15 photos waiting</p></div><div class="grid">'+ORDER.map(function(i){return bCard(B[i],i,s)}).join('')+'</div>';
+  } else if(s.scr==='booth'){
+    url='/booths/'+b.id;
+    h+='<a class="back"'+act('b','scr=fleet')+'>← ALL BOOTHS</a><div class="dh">'+archG(b,112)+'<div><small style="font:900 12px var(--blk);color:#b9a4ff;letter-spacing:.06em">'+nm[1].toUpperCase()+'</small><h1>'+nm[0].toUpperCase()+'</h1><p class="big '+b.st+'"><span class="s">'+g(b.st)+'</span> '+b.head+'</p><p class="ln">'+b.line+' &nbsp;<span class="mono">'+b.id+'</span></p></div>'
+     +'<div class="cta"><button class="lime"'+act('b','code=1')+'>CONNECTION CODE</button>'+(s.rev[s.b]?'<span class="bad" style="font-weight:700">Key cut off, 3:42 pm</span>':'<button class="ghost bad"'+act('b','cut=1')+'>CUT IT OFF</button>')+'</div></div>'
+     +'<div class="tiles">'+[['Printer',b.st==='off'?'Offline':b.prob||b.pr],['Mode',b.mode],['Kiosk lock',b.kiosk?'On':'Off'],['Battery',b.bat+'%'],['Free disk',b.disk],['Photos waiting',b.wait],['App version',b.ver],['Last seen',b.seen]].map(function(t){return '<div class="tile"><small>'+t[0]+'</small><b>'+t[1]+'</b></div>'}).join('')+'</div>'
+     +'<div class="g2"><div><h3>Last 5 sessions</h3>'+SES[s.b].map(function(r){return '<div class="tk"><span class="t">'+r[0]+'</span><span class="p"><b>'+PN[r[1]]+'</b> <span>· '+r[2]+(r[5]?' · </span>'+(/efund/.test(r[5])?'<b class="bad">'+r[5]+'</b>':'<span>'+r[5]+'</span>'):'</span>')+'</span><span class="m">'+$(r[3])+'<span>'+sheets(r[4])+'</span></span></div>'}).join('')
+     +'<h3 style="margin-top:16px">Heartbeats</h3><div class="fm" style="padding:10px 16px"><table><tr><th>Time</th><th>Printer</th><th>Paper</th><th>Battery</th><th>Waiting</th></tr>'+hb(b).map(function(r){return '<tr><td>'+r.join('</td><td>')+'</td></tr>'}).join('')+'</table></div></div>'
+     +'<div><h3>Name and venue</h3><div class="fm"><label>Booth name</label><input value="'+b.n+'"><label>Venue</label><select>'+vopts(b.v)+'</select><p class="hint">Was: '+hist(s.b).map(function(x){return x[0]+', '+x[1]}).join('; ')+'</p><button class="lime">SAVE</button></div>'
+     +'<h3>Staff PIN</h3><div class="fm"><label>New PIN (4 to 8 digits, not 2580)</label><input inputmode="numeric" placeholder="••••"><p class="hint">Last changed 2 Dec.</p><button class="lime">SET PIN</button></div></div></div>';
+  } else {
+    url='/booths/new';var nb='Booth 5 · '+V[s.v].n;
+    if(s.step===1)h+='<div class="add"><p class="stp">STEP 1 OF 2</p><h1>ADD A BOOTH</h1><label style="margin-top:18px">WHAT IS IT CALLED?</label><input value="'+nb+'"><label style="margin-top:18px">WHERE IS IT GOING?</label><div class="vts">'
+      +V.map(function(v,i){return '<a'+act('b','v='+i)+on(i===s.v,'vtile')+' style="background:'+v.col[0]+';color:'+v.fg+'">'+v.n+'<span>'+v.tz.split('/')[1]+' time · '+nBooths(i)+(nBooths(i)===1?' booth':' booths')+' now</span></a>'}).join('')
+      +'</div><button class="lime" style="font-size:16px;padding:14px 28px"'+act('b','step=2')+'>MAKE THE BOOTH →</button></div>';
+    else h+=takeover('Booth 5 is in.<br>Now connect the tablet.','<b>'+nb+'</b><br>On the tablet’s setup screen, type the server address and this code.',NEWCODE,'DONE, BACK TO BOOTHS','scr=fleet,step=1');
+  }
+  h+='</div>';var o='';
+  if(s.code)o=takeover('Type this on the tablet','<b>'+b.n+'</b><br>On the tablet’s setup screen, type the server address and this code.',CODE,'DONE','code=0','Bo');
+  else if(s.cut)o='<div class="Bo cut"><div class="dlg"><h2>CUT OFF '+nm[0].toUpperCase()+'?</h2><p><b style="color:#fff">'+b.n+'</b><br>Its key stops working straight away, so it can no longer sync with the server. Sessions and photos already here are kept. To bring it back you make a new connection code.</p><button class="red"'+act('b','cut=0,rev=1')+'>YES, CUT IT OFF</button><button class="ghost"'+act('b','cut=0')+'>KEEP IT</button></div></div>';
+  return [h,o,url];
+}
+function viewBp(){return ['<div class="B ph">'+bHead(1)+'<span style="flex:1"></span><span style="font-size:22px">☰</span></header><div class="hero"><h1><em>2 booths</em> need a hand</h1><p>1 to watch · 1 all good · 3 of 4 online</p></div><div class="grid">'+ORDER.map(function(i){return bCard(B[i],i,{rev:{}},1)}).join('')+'</div><div class="stk"><button class="lime">+ ADD A BOOTH</button></div></div>']}
+
+/* =================== 3 · ROLL CALL =================== */
+function viewC(s,d,ph){
+  var url='/',list='',det='',b=B[s.b],v=V[s.v];
+  function it(i){var x=B[i];return '<a'+act(d,'b='+i+',x=,code=0')+on(!ph&&i===s.b,'it')+'><span class="bdg '+x.st+'"><b>'+GL[x.st]+'</b></span><span class="x"><b>'+x.n+'</b><p>'+x.n.split(' · ')[0]+' '+x.say+'</p><small>Paper '+x.paper+' of 150 · '+(x.st==='off'?'last seen 1:38 pm':'seen '+x.seen)+(s.rev[i]?' · key cut off':'')+'</small></span><em>›</em></a>'}
+  function row(l,val){return '<div class="rw"><span>'+l+'</span><b>'+val+'</b></div>'}
+  function acc(k,l,body,cl){return '<a class="rw act '+(cl||'')+'"'+act(d,'x='+(s.x===k?'':k))+'><span>'+l+'</span><em>'+(s.x===k?'⌄':'›')+'</em></a>'+(s.x===k?'<div class="ex">'+body+'</div>':'')}
+  function codeBox(name,code){return '<p>On the tablet’s setup screen for <b>'+name+'</b>, type the server address and this code.</p><div class="adr">'+ADDR+'</div><div class="code">'+code+'</div><p>Works once. Valid for 24 hours, until '+EXP+'.</p>'}
+  if(s.tab==='booths'){
+    list='<h4>Needs you · 2</h4>'+it(1)+it(3)+'<h4>Keep an eye on · 1</h4>'+it(2)+'<h4>All good · 1</h4>'+it(0)+'<a class="addr"'+act(d,'tab=add,step=1')+'>+ Add a booth</a>';
+    if(b){url='/booths/'+b.id;
+      det=(ph?'<a class="bk"'+act(d,'b=-1')+'>‹ Booths</a>':'')+'<h2>'+b.n+'</h2><span class="mono" style="color:var(--mu);font-size:12px">'+b.id+'</span>'
+       +'<div class="say '+b.st+'"><p><span class="s '+b.st+'">'+g(b.st)+b.head+'.</span> '+b.n.split(' · ')[0]+' '+b.say+'</p><small>'+b.next+'</small></div>'
+       +'<h4>Right now'+(b.st==='off'?' (last known, 1:38 pm)':'')+'</h4><div class="grp">'+row('Connection',connTxt(b)+'<span class="o">seen '+b.seen+'</span>')+row('Printer',prTxt(b)+(b.prob?'<span class="o">'+b.prob+'</span>':''))+row('Paper left',paper(b))+row('Mode',b.mode)+row('Kiosk lock',b.kiosk?'On':'Off')+row('Battery',b.bat+'%')+row('Free disk',b.disk)+row('Photos waiting to upload',b.wait)+row('App version',b.ver)+row('Key',keyTxt(s,s.b))+'</div>'
+       +'<h4>Manage</h4><div class="grp">'
+       +acc('code','Connect the tablet (connection code)',s.code?codeBox(b.n,CODE)+'<button class="btn sec w">Copy both</button>':'<p>Makes a one-time code to type on the tablet, along with the server address. Good for 24 hours.</p><button class="btn w"'+act(d,'code=1')+'>Make a code</button>')
+       +acc('ren','Rename','<input value="'+b.n+'"><button class="btn w">Save name</button>')
+       +acc('mov','Move to another venue','<select>'+vopts(b.v)+'</select><p>The booth keeps its id, sessions and history.<br><b>History:</b> '+hist(s.b).map(function(x){return x[0]+', '+x[1]}).join('; ')+'</p><button class="btn w">Move booth</button>')
+       +acc('pin','Staff PIN','<input inputmode="numeric" placeholder="4 to 8 digits, not 2580"><p>The booth picks it up at its next sync. Last changed 2 Dec.</p><button class="btn w">Set PIN</button>')
+       +(s.rev[s.b]?'<div class="rw"><span class="bad"><b>Key cut off today at 3:42 pm</b></span></div>':acc('cut','Cut it off','<p>Stops this booth’s key straight away, so it can no longer sync with the server. Sessions and photos already here are kept. To bring it back you make a new connection code.</p><button class="btn red"'+act(d,'x=,rev=1')+'>Cut off '+b.n.split(' · ')[0]+'</button> <button class="btn sec"'+act(d,'x=')+'>Cancel</button>','dng'))
+       +'</div><h4>Recent sessions</h4><div class="grp">'+SES[s.b].map(function(r){return '<div class="rw"><span style="color:var(--ink)"><b>'+r[0]+'</b> · '+PN[r[1]]+' · '+r[2]+(r[5]?'<span class="o'+(/efund/.test(r[5])?' bad':'')+'">'+r[5]+'</span>':'')+'</span><b>'+$(r[3])+'<span class="o">'+sheets(r[4])+'</span></b></div>'}).join('')
+       +acc('hb','Recent heartbeats',hb(b).map(function(r){return '<p style="color:var(--ink);margin:0 0 4px"><b>'+r[0]+'</b> · '+r[1]+' · paper '+r[2]+' · battery '+r[3]+' · '+r[4]+' waiting</p>'}).join(''))+'</div>';
+    }
+  } else if(s.tab==='venues'){
+    list='<h4>Venues · 3</h4>'+V.map(function(x,i){return '<a'+act(d,'v='+i)+on(!ph&&i===s.v,'it')+'><span class="bdg" style="color:'+x.col[0]+'"><b></b></span><span class="x"><b>'+x.n+'</b><p>'+x.tag+'</p><small>'+nBooths(i)+(nBooths(i)===1?' booth':' booths')+' · Twin Cards '+$(x.p[0])+' · Postcard '+$(x.p[1])+'</small></span><em>›</em></a>'}).join('')+'<a class="addr">+ Add a venue</a>';
+    if(v){url='/venues/'+v.n.toLowerCase().replace(/ /g,'-');
+      det=(ph?'<a class="bk"'+act(d,'v=-1')+'>‹ Venues</a>':'')+'<h2>'+v.n+'</h2><h4>Prices (AUD)</h4><div class="grp">'
+       +PN.map(function(p,i){return '<div class="rw"><span style="color:var(--ink)">'+p+'</span><span class="stp"><button>−</button><b>'+$(v.p[i])+'</b><button>+</button></span></div>'}).join('')
+       +'<div class="rw"><span style="color:var(--ink)">Most extra copies</span><span class="stp"><button>−</button><b>'+v.max+'</b><button>+</button></span></div></div><p style="color:var(--mu);font-size:12.5px;margin:4px 4px 0">Steps of 50c. Booths pick up new prices at their next sync.</p>'
+       +'<h4>Events</h4><div class="grp">'+EV.filter(function(e){return e.v===s.v}).map(function(e){return '<div class="rw"><span style="color:var(--ink)"><b>'+e.n+'</b>'+(e.free?'<span class="pill">Free · host pays</span>':'')+'<span class="o">'+e.w+'</span></span><em>›</em></div>'}).join('')+'<a class="rw act"><span>+ Add an event</span></a></div>'
+       +'<h4>Details</h4><div class="grp">'+row('Tagline',v.tag)+row('Timezone',v.tz)+'<div class="rw"><span>Colours</span><span class="sw">'+v.col.map(function(c){return '<i style="background:'+c+'"></i>'}).join('')+'</span></div>'+row('White-label',v.wl?'On (no "by Scooch" mark)':'Off')+row('Keep guest photos for',v.ret+' days')+'</div>'
+       +'<h4>Promo codes (all venues)</h4><div class="grp">'+PR.map(function(p){return '<div class="rw"><span style="color:var(--ink)"><b class="mono">'+p[0]+'</b><span class="o">'+p[1]+' · used '+p[2]+'</span></span><b style="font-weight:400;font-size:12.5px">'+p[3]+'</b></div>'}).join('')+'<a class="rw act"><span>+ Add a code</span></a></div>';
+    }
+  } else {
+    url='/booths/new';var av=s.v<0?2:s.v,nb='Booth 5 · '+V[av].n;
+    list=ph?'':'<h4>Add a booth</h4><p style="color:var(--mu);padding:0 4px">Two steps: name it and pick its venue, then type the connection code on the tablet.</p>';
+    det=(ph?'<a class="bk"'+act(d,'tab=booths,b=-1')+'>‹ Booths</a>':'')+(s.step===1
+      ?'<h2>Add a booth</h2><h4>Name</h4><input value="'+nb+'"><h4>Venue</h4><div class="grp">'+V.map(function(x,i){return '<a'+act(d,'v='+i)+on(i===av,'rad')+'><i></i><span><b>'+x.n+'</b><br><small style="color:var(--mu)">'+x.tz+'</small></span></a>'}).join('')+'</div><div style="height:12px"></div><button class="btn w"'+act(d,'step=2')+'>Add booth and make its code</button>'
+      :'<h2>'+nb+' is added</h2><div class="say ok"><p>Now connect the tablet.</p><small>It will show under "Needs you" until it first checks in.</small></div>'+codeBox(nb,NEWCODE)+'<button class="btn sec w">Copy both</button><div style="height:8px"></div><button class="btn w"'+act(d,'tab=booths,step=1,b='+(ph?-1:1))+'>Done</button>');
+  }
+  var showDet=ph&&det, h='<div class="C'+(ph?' ph':'')+'"><div class="tb"><span class="wm">'+mark(20,'#ff3d7f','#c8f542','#15121f')+'<span>SC<span style="margin-right:-.2em">O</span>OCH</span></span>'
+    +(ph?'':'<div class="seg"><a'+act(d,'tab=booths,x=,code=0')+on(s.tab!=='venues')+'>Booths</a><a'+act(d,'tab=venues,v='+(s.v<0?0:s.v))+on(s.tab==='venues')+'>Venues</a></div>')+'<small>Tue 15 Dec, 3:42 pm</small></div><div class="panes">'
+    +(ph?(showDet?'<div class="d" data-k="d"><div class="in">'+det+'</div></div>':'<div class="l" data-k="d">'+list+'</div>'):'<div class="l" data-k="l">'+list+'</div><div class="d" data-k="d"><div class="in">'+det+'</div></div>')+'</div>'
+    +(ph?'<div class="tabs"><a'+act(d,'tab=booths,b=-1,x=,code=0')+on(s.tab==='booths')+'>Booths</a><a'+act(d,'tab=venues,v=-1')+on(s.tab==='venues')+'>Venues</a><a'+act(d,'tab=add,step=1,v=2')+on(s.tab==='add')+'>Add a booth</a></div>':'')+'</div>';
+  return [h,'',url];
+}
+
+/* ---------- state, dispatcher, page ---------- */
+var ST={a:{scr:'fleet',b:2,v:1,code:0,cut:0,add:0,rev:{}},ap:{},b:{scr:'fleet',b:1,v:2,code:0,cut:0,step:1,rev:{}},bp:{},
+        c:{tab:'booths',b:1,v:0,x:'',code:0,step:1,rev:{}},cp:{tab:'booths',b:-1,v:-1,x:'',code:0,step:1,rev:{}}};
+var VIEW={a:viewA,ap:viewAp,b:viewB,bp:viewBp,c:function(s){return viewC(s,'c',0)},cp:function(s){return viewC(s,'cp',1)}};
+var CH={
+ a:[['Fleet home','scr=fleet,add=0,code=0,cut=0',function(s){return s.scr==='fleet'&&!s.add}],['Booth detail','scr=booth,b=2,add=0,code=0,cut=0',function(s){return s.scr==='booth'&&!s.code}],['Connection code','scr=booth,b=2,add=0,code=1,cut=0',function(s){return s.scr==='booth'&&s.code}],['Venues and prices','scr=venues,add=0,code=0,cut=0',function(s){return s.scr==='venues'}],['Add a booth','scr=fleet,add=1,code=0,cut=0',function(s){return s.scr==='fleet'&&s.add}]],
+ b:[['Fleet home','scr=fleet,code=0,cut=0',function(s){return s.scr==='fleet'}],['Booth detail','scr=booth,b=1,code=0,cut=0',function(s){return s.scr==='booth'&&!s.code}],['Connection code','scr=booth,b=1,code=1,cut=0',function(s){return s.scr==='booth'&&s.code}],['Add a booth','scr=add,step=1,code=0,cut=0',function(s){return s.scr==='add'}]],
+ c:[['Fleet home + booth','tab=booths,b=1,x=,code=0',function(s){return s.tab==='booths'&&s.x!=='code'}],['Connection code','tab=booths,b=3,x=code,code=1',function(s){return s.tab==='booths'&&s.x==='code'}],['Venue and prices','tab=venues,v=1',function(s){return s.tab==='venues'}],['Add a booth','tab=add,step=1,v=2',function(s){return s.tab==='add'}]]};
+function chips(d){var c=document.getElementById('ch-'+d);if(!c)return;c.innerHTML='<span>Jump to:</span>'+CH[d].map(function(x){return '<button'+act(d,x[1])+(x[2](ST[d])?' class="on"':'')+'>'+x[0]+'</button>'}).join('')}
+function draw(d,top){
+  var f=document.getElementById('f-'+d),sc=f.querySelector('.scroll'),y=sc.scrollTop,keep={};
+  sc.querySelectorAll('[data-k]').forEach(function(e){keep[e.getAttribute('data-k')]=e.scrollTop});
+  var r=VIEW[d](ST[d]);sc.innerHTML=r[0];
+  var o=f.querySelector('.ov');o.innerHTML=r[1]||'';o.className='ov mk'+(r[1]?' on':'');
+  var u=f.querySelector('.url');if(u)u.textContent='umbrel.local:8640'+(r[2]||'');
+  sc.scrollTop=top?0:y;
+  sc.querySelectorAll('[data-k]').forEach(function(e){var k=e.getAttribute('data-k');if(k==='l'||!top)e.scrollTop=keep[k]||0});
+  chips(d);
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-a]');if(!t)return;e.preventDefault();
+  var p=t.getAttribute('data-a').split(':'),s=ST[p[0]];
+  p[1].split(',').forEach(function(kv){var q=kv.split('=');if(q[0]==='rev')s.rev[s.b]=1;else s[q[0]]=/^-?\d+$/.test(q[1])?+q[1]:q[1]});
+  draw(p[0],/(scr|tab|b|v|step)=/.test(p[1]));
+});
+function lap(d){return '<div class="chips" id="ch-'+d+'"></div><div class="lapwrap"><div class="lap" id="f-'+d+'"><div class="chrome"><i></i><i></i><i></i><span class="url"></span><span>Scooch · opened from Umbrel</span></div><div class="vp"><div class="scroll mk"></div><div class="ov mk"></div></div></div></div>'}
+function phone(d,cap){return '<figure><div class="phone" id="f-'+d+'"><div class="vp"><div class="scroll mk"></div><div class="ov mk"></div></div></div><figcaption>'+cap+'</figcaption></figure>'}
+var D=[
+ {id:'d1',k:'a',name:'Control Desk',tag:'Calm, dense, table-first',
+  pitch:'A quiet operations console. One table holds every booth and every health figure, so you can run your eye down a column and compare. A fixed sidebar, light background, and almost no brand colour: pink marks where you are, lime marks the one main button. Problems tint the edge of a row and sort to the top. Forms and confirmations open as ordinary dialogs. It is the shape most admin tools have, and the shape the Stage 6 operator portal will probably need.',
+  cap:'Phone, 375 px wide. The table cannot fit, so each row becomes a card with the same fields. Not clickable.',
+  pros:['Everything about every booth on one screen; compare by running down a column.','Scales to 30 or more booths; sorting, filtering and search slot in naturally.','Closest to what Stage 6 needs (roles, reports and venue lists are all tables).','Calm enough to leave open all day. Least to build.'],
+  cons:['The phone needs a second layout, which is more to build and keep in step.','A problem is a tinted row among equals. It says what is wrong, not what to do.','With four booths, most of the eleven columns just say "fine".','Barely looks like Scooch.']},
+ {id:'d2',k:'b',name:'Marquee',tag:'Loud, on-brand, card dashboard',
+  pitch:'The portal as a piece of the brand. Night background, Arial Black headings, and one big card per booth. Each card carries an arch-shaped paper gauge (the Scooch arch, filling and emptying like the roll) and one status phrase large enough to read from across the room. The connection code takes over the whole screen in lime, one character per tile, because someone is reading it from a laptop while typing on a tablet. Wording stays plain; only the volume goes up.',
+  cap:'Phone, 375 px wide. The same cards stacked, with Add a booth pinned to the bottom. Not clickable.',
+  pros:['State of the fleet readable at a glance and from a distance.','The arch paper gauge is memorable and ties the tool to the booth.','The best connection code moment of the three: big, tiled, hard to misread.','Feels like the same company as the booth screens.'],
+  cons:['Four booths fill a laptop screen; twelve means a lot of scrolling.','Dark, loud screens are tiring for form work such as prices, which is why venues are not drawn here.','Capitals and colour on every status edge towards shouting, against the "plainer admin copy" decision.','A Scooch-loud portal sits badly with white-label venues once they log in at Stage 6.','Most custom drawing, so the most to build.']},
+ {id:'d3',k:'c',name:'Roll Call',tag:'Phone-first, problems-first list',
+  pitch:'Built for the question you actually open it with: does anything need me? Booths are sorted into "Needs you", "Keep an eye on" and "All good", and each one says what is going on in a sentence, with the next step underneath. The same single-column list works on a phone; on a laptop it sits on the left with the open booth beside it. Actions live in a short list that opens in place, so there are no dialogs to lose on a small screen. Night bar on top, lime-on-Night buttons, big tap targets.',
+  cap:'Phone, 375 px wide. This one is clickable: open a booth, go back, try the tabs.',
+  pros:['Answers "does anything need me?" first, in staff words, with a next step.','One layout for phone and laptop, so one thing to build and test.','Healthy booths take one line and stay out of the way.','Big tap targets and no dialogs; comfortable over Tailscale on a phone.'],
+  cons:['No columns, so you cannot compare booths side by side.','Each problem needs its sentence and next step written. A fault nobody has written up falls back to the raw state.','Sorting by urgency moves booths around; past about 15 booths it needs search or a table view.','Actions are one tap deeper than in Control Desk.','On a wide laptop the list and detail leave space unused.']}];
+document.getElementById('dirs').innerHTML=D.map(function(d,i){
+  return '<section class="dir" id="'+d.id+'"><div class="dirhead"><span class="n">'+(i+1)+'</span><h2>'+d.name+'</h2><span class="tag">'+d.tag+'</span>'+(i===2?'<span class="tag rec">Designer’s pick</span>':'')+'</div><p class="pitch">'+d.pitch+'</p>'
+   +'<h3 class="sub">Laptop · click around inside the frame</h3>'+lap(d.k)
+   +'<div class="below">'+phone(d.k+'p',d.cap)+'<div class="txt"><h3 class="sub" style="margin-top:0">Honest trade-offs</h3><div class="pc"><div class="pro"><h3>For</h3><ul>'+d.pros.map(function(p){return '<li>'+p+'</li>'}).join('')+'</ul></div><div class="con"><h3>Against</h3><ul>'+d.cons.map(function(p){return '<li>'+p+'</li>'}).join('')+'</ul></div></div></div></div></section>'}).join('');
+document.getElementById('nav').innerHTML=D.map(function(d,i){return '<a href="#'+d.id+'">'+(i+1)+' '+d.name+'</a>'}).join('')+'<a href="#compare">Compare</a><a href="#rec">Designer’s pick</a>';
+Object.keys(VIEW).forEach(function(d){draw(d,1)});
+</script>
+</body>
+</html>

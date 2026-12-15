@@ -11,9 +11,12 @@ const env = (k: string, d?: string) => {
 
 const sql = connect(env('DATABASE_URL'));
 const ran = await migrate(sql);
+const adminAuth = env('ADMIN_AUTH', 'token') as 'token' | 'umbrel';
 const app = await buildApp({
   sql,
-  adminToken: env('ADMIN_TOKEN'),
+  adminAuth,
+  adminToken: adminAuth === 'umbrel' ? '' : env('ADMIN_TOKEN'),
+  portalDir: process.env.PORTAL_DIR ?? new URL('../portal/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
   photoDir: env('PHOTO_DIR', '/data/photos'),
   galleryBaseUrl: process.env.GALLERY_BASE_URL || null,
   heartbeatSeconds: Number(env('HEARTBEAT_SECONDS', '60')),

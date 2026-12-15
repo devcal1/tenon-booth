@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "portal", "runtimeExecutable": "node", "runtimeArgs": ["apps/api/test/portal-dev.ts"], "port": 8641 }
+  ]
+}

@@ -4,6 +4,9 @@ import { Cents } from '@tenon/shared';
 import { HttpError, parse } from '../app.ts';
 import { newEnrolmentCode, newId, normaliseCode, sha256 } from '../ids.ts';
 import { hashPin, validPin } from '../pin.ts';
+import pkg from '../../package.json' with { type: 'json' };
+
+const version = pkg.version;
 
 const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const Id = z.object({ id: z.string() });
@@ -109,6 +112,60 @@ export async function adminRoutes(app: FastifyInstance) {
     return row;
   });
 
+  // ---- portal: server status and settings ----
+
+  app.get('/status', async () => {
+    const [u] = await sql`select value from settings where key = 'booth_server_url'`;
+    return { version, time: new Date().toISOString(), heartbeatSeconds: app.opts.heartbeatSeconds, boothServerUrl: u?.value ?? null };
+  });
+
+  app.put('/settings/booth-server-url', async (req) => {
+    const { url } = parse(z.object({ url: z.string().max(200).regex(/^https?:\/\/[A-Za-z0-9.:[\]-]+\/?$/, 'Use an address like http://192.168.1.20:8640') }), req.body);
+    const value = url.replace(/\/$/, '');
+    await sql`insert into settings (key, value) values ('booth_server_url', ${value}) on conflict (key) do update set value = excluded.value`;
+    return { boothServerUrl: value };
+  });
+
+  /** An event that has started (or has sessions) ends now; one still to come is removed. */
+  app.delete('/events/:id', async (req) => {
+    const { id } = parse(Id, req.params);
+    const gone = await sql`delete from events e where id = ${id} and starts_at > now()
+      and not exists (select 1 from sessions s where s.event_id = e.id) returning id`;
+    if (gone.length) return { removed: true };
+    const ended = await sql`update events set ends_at = now() where id = ${id} and ends_at > now() and starts_at < now() returning id`;
+    if (!ended.length) throw new HttpError(404, 'unknown_event', 'That event is already over or does not exist.');
+    return { ended: true };
+  });
+
+  app.delete('/promo-codes/:id', async (req) => {
+    const { id } = parse(Id, req.params);
+    const r = await sql`delete from promo_codes where id = ${id} and uses = 0 returning id`;
+    if (!r.length) throw new HttpError(409, 'in_use', 'That code has been used, so it is kept for the records.');
+    return { removed: true };
+  });
+
+  // ---- lists for the portal ----
+
+  app.get('/orgs', async () => sql`select * from orgs order by name`);
+
+  app.get('/venues', async () => sql`
+    select v.*, o.name as org_name, to_jsonb(p) - 'venue_id' as prices,
+      (select count(*)::int from booths b where b.venue_id = v.id) as booths
+    from venues v join orgs o on o.id = v.org_id left join prices p on p.venue_id = v.id
+    order by o.name, v.name`);
+
+  app.get('/prices/default', async () => (await sql`select * from prices where venue_id is null`)[0]);
+
+  app.get('/events', async (req) => {
+    const { venueId } = parse(z.object({ venueId: z.string().optional() }), req.query);
+    return sql`select e.*, v.name as venue_name from events e join venues v on v.id = e.venue_id
+      ${venueId ? sql`where e.venue_id = ${venueId}` : sql``} order by e.starts_at desc limit 200`;
+  });
+
+  app.get('/promo-codes', async () => sql`select * from promo_codes order by created_at desc`);
+
+  app.get('/templates', async () => sql`select id, org_id, family, name, version, created_at from templates order by family, version desc`);
+
   // ---- booths ----
 
   app.post('/booths', async (req) => {
@@ -121,16 +178,23 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.get('/booths', async () => {
-    return sql`select b.*, v.name as venue_name,
+    const rows = await sql`select b.*, v.name as venue_name,
         coalesce(b.last_seen_at > now() - make_interval(secs => ${app.opts.heartbeatSeconds * 3}), false) as online,
         (select count(*)::int from booth_keys k where k.booth_id = b.id and k.revoked_at is null) as live_keys
       from booths b left join venues v on v.id = b.venue_id order by b.name`;
+    for (const r of rows) delete r.operator_pin;
+    return rows;
   });
 
   app.get('/booths/:id', async (req) => {
     const { id } = parse(Id, req.params);
-    const [b] = await sql`select * from booths where id = ${id}`;
+    const [b] = await sql`select b.*, v.name as venue_name, v.timezone as venue_timezone,
+        coalesce(b.last_seen_at > now() - make_interval(secs => ${app.opts.heartbeatSeconds * 3}), false) as online,
+        (select count(*)::int from booth_keys k where k.booth_id = b.id and k.revoked_at is null) as live_keys
+      from booths b left join venues v on v.id = b.venue_id where b.id = ${id}`;
     if (!b) throw new HttpError(404, 'unknown_booth');
+    b.pin_set = b.operator_pin != null;
+    delete b.operator_pin;
     const history = await sql`select venue_id, name, from_at, to_at from booth_venue_history where booth_id = ${id} order by from_at`;
     const sessions = await sql`select * from sessions where booth_id = ${id} order by started_at desc limit 50`;
     return { ...b, history, sessions };
@@ -154,6 +218,7 @@ export async function adminRoutes(app: FastifyInstance) {
         await tx`update booth_venue_history set to_at = now() where booth_id = ${id} and to_at is null`;
         await tx`insert into booth_venue_history (booth_id, venue_id, name) values (${id}, ${row.venue_id}, ${row.name})`;
       }
+      delete row.operator_pin;
       return row;
     });
   });
