@@ -2,24 +2,27 @@
 
 
 
-**Current stage:** Stage 4 (cloud backend) passed its gate on 2026-12-15. Next: finish Stage 2 at the tablet, then Stage 4A (admin phone app, added 2026-12-15, not started), then Stage 5 (payments). Stage 2 has tablet checks left (lit camera test, tune looks, Big Mirror at 1 m); Stage 3 has the Pi 5 repeat left.
+**Current stage:** Stage 4 (cloud backend) passed its gate on 2026-12-15. Next: finish Stage 2 at the tablet, then the Stage 4A gate (admin phone app: released and installed 2026-12-15, owner's try-out left), then Stage 5 (payments). Stage 2 has tablet checks left (lit camera test, tune looks, Big Mirror at 1 m); Stage 3 has the Pi 5 repeat left.
 
 ## Next up (handoff)
 - **Stage 4 gate passed (owner, 2026-12-15).** Left over: buy a UPS for the server.
 - **Stage 2, needs the owner at the tablet:** lit camera test with cabinet-style light (locked exposure and white balance), tune the five looks on real photos, check Big Mirror at 1 m.
 - **Stage 3:** repeat the 20-print soak on the Pi 5 once it's bought.
-- **Stage 4A (admin phone app), started 2026-12-15:** sign-in decided (the phone's own key, see `docs/DECISIONS.md`). Look approved: Pocket Desk with extras, plus a Photos tab. **Built and tested on this PC; not released or on the phone yet** (see Stage 4A progress). Needs the owner's phone with wireless debugging on.
+- **Stage 4A (admin phone app), started 2026-12-15:** sign-in decided (the phone's own key, see `docs/DECISIONS.md`). Look approved: Pocket Desk with extras, plus a Photos tab. **Server 0.6.0 is live and the app is on the owner's phone** (see Stage 4A progress). Needs the owner to sign in and try it.
 - **Before Stage 5:** choose the payment provider (`docs/spikes/payments-research.md`).
 - **Tablet power:** it runs down on this PC's USB port (45% to 23% over 2026-12-15). Check that it gains charge on its own supply with the booth running.
 - `main` was checked for secrets and pushed to GitHub on 2026-12-15. The repo is public: check again before each push.
 
 ## Stage 4A progress (started 2026-12-15)
 
-- **Server 0.6.0 (in the repo, not on the Umbrel):** phones sign in with a one-time code for their own key (`/app/*`, migration `003_phones.sql`, tables `phones` and `phone_codes`). Portal → Phones adds and cuts off phones. Phones can't manage phones, and `/app` doesn't exist on the public entrance. 38 API tests.
+- **Server 0.6.0 (on the Umbrel since 2026-12-15):** phones sign in with a one-time code for their own key (`/app/*`, migration `003_phones.sql`, tables `phones` and `phone_codes`). Portal → Phones adds and cuts off phones. Phones can't manage phones, and `/app` doesn't exist on the public entrance. 38 API tests.
 - **App 0.1.0** `apps/owner-android`: booths, one booth and its controls, venues (prices, events, promo codes), photos, server (backup, full admin page, app lock, sign out). Unit and screen tests pass.
 - **Tried in an emulator (Android 15) against a local server with sample data:** sign-in, rename, PIN refusal, connection code, cut-off, prices, events, photos, admin page, no connection and back, app lock, phone cut off.
 - **`install.ps1`** (wireless debugging) tried on the emulator: install, update over the top, and refusing a device with the booth app.
-- **Left for the gate:** release 0.6.0 (add `/app/*` to `PROXY_AUTH_WHITELIST` in the store first), then check from the LAN that `/` and `/admin` still ask for Umbrel's login, path tricks such as `/app/../admin` included. Then install on the owner's phone and try it on Booth 1, at home and over Tailscale on mobile data.
+- **Login wall checked on the live 0.6.0 (2026-12-15, over Tailscale):** `/` and `/admin/*` still go to Umbrel's login; `/app/admin/*` refuses a missing or wrong key (401); path tricks (`/app/../admin`, encoded and backslash forms) reach no admin data. `/app` is 404 on the public address. `/app/portal/` serves the page itself without a login (no data in it), by design.
+- **On the owner's phone (2026-12-15):** 0.1.0 installed with `install.ps1`. Signing key and password are in `%USERPROFILE%\.scooch` on this PC: keep a copy, updates need it.
+- **Home network:** this PC and the phone (Wi-Fi) couldn't reach the Umbrel (wired) at its LAN address on 2026-12-15; cause not confirmed, possibly the router. The app uses the Umbrel's Tailscale address meanwhile.
+- **Left for the gate (owner):** add the phone in portal → Phones, sign in, rename Booth 1 and see the tablet follow, open the admin page; at home and on mobile data over Tailscale.
 
 ## Stage 4 progress (started 2026-12-15)
 
