@@ -8,7 +8,7 @@
 - **Stage 4 gate passed (owner, 2026-12-15).** Left over: buy a UPS for the server.
 - **Stage 2, needs the owner at the tablet:** lit camera test with cabinet-style light (locked exposure and white balance), tune the five looks on real photos, check Big Mirror at 1 m.
 - **Stage 3:** repeat the 20-print soak on the Pi 5 once it's bought.
-- **Stage 4A (admin phone app), started 2026-12-15:** sign-in decided (the phone's own key, see `docs/DECISIONS.md`). Look approved: Pocket Desk with extras, plus a Photos tab. **Server 0.6.1 is live and the app is on the owner's phone** (see Stage 4A progress). Needs the owner to sign in and try it.
+- **Stage 4A (admin phone app), started 2026-12-15:** sign-in decided (the phone's own key, see `docs/DECISIONS.md`). Look approved: Pocket Desk with extras, plus a Photos tab. **Server 0.6.1 is live and the app is on the owner's phone** (see Stage 4A progress). Signed in; a few gate checks left.
 - **Before Stage 5:** choose the payment provider (`docs/spikes/payments-research.md`).
 - **Tablet power:** it runs down on this PC's USB port (45% to 23% over 2026-12-15). Check that it gains charge on its own supply with the booth running.
 - `main` was checked for secrets and pushed to GitHub on 2026-12-15. The repo is public: check again before each push.
@@ -23,8 +23,8 @@
 - **On the owner's phone (2026-12-15):** 0.1.0 installed with `install.ps1`. Signing key and password are in `%USERPROFILE%\.scooch` on this PC: keep a copy, updates need it.
 - **Home network:** this PC and the phone (Wi-Fi) couldn't reach the Umbrel (wired) at its LAN address on 2026-12-15; cause not confirmed, possibly the router. The app uses the Umbrel's Tailscale address meanwhile.
 - **Phone app through the public address (0.6.1, 2026-12-15; owner's choice):** port 8641 now also has `/app/*`, tunnel rule `^/(v1/|app/|health$)`. Cloudflare is told to keep no copies, the web login cookie is https-only there, the admin page needs the login to load, and wrong-code lockouts count a whole IPv6 /64. 38 API tests; the rule script was rehearsed in WSL with the real cloudflared; admin page in the app tried in the emulator. App 0.1.1 in the repo only changes wording.
-- **Live and checked from outside (2026-12-15):** the owner updated to 0.6.1 and ran the tunnel script. On the public address `/app/hello` answers, `/app/admin/*` and `/app/portal/*` are 401 without a key (wrong key and cookie too), `/`, `/admin/*` and path tricks are 404, Cloudflare keeps no copies. Umbrel's login still guards `/` and `/admin` on 8640. Not yet seen with a signed-in phone.
-- **Left for the gate (owner):** add the phone in portal → Phones, sign in at `api.scoochbooth.com.au`, rename Booth 1 and see the tablet follow, open the admin page; at home and on mobile data.
+- **Live and checked from outside (2026-12-15):** the owner updated to 0.6.1 and ran the tunnel script. On the public address `/app/hello` answers, `/app/admin/*` and `/app/portal/*` are 401 without a key (wrong key and cookie too), `/`, `/admin/*` and path tricks are 404, Cloudflare keeps no copies. Umbrel's login still guards `/` and `/admin` on 8640. **The owner's phone signed in through it and shows Booth 1.** App 0.1.1 then installed over the top (first-install date kept).
+- **Left for the gate (owner):** still signed in after the 0.1.1 update; rename Booth 1 and see the tablet follow; open the admin page; the same on mobile data.
 
 ## Stage 4 progress (started 2026-12-15)
 
