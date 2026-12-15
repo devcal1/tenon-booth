@@ -36,7 +36,7 @@
 - **Power button, left to check by hand at the tablet** (the fix is under Stage 4 progress):
   - Press the real button, and hold it for a few seconds (adb presses passed; a simulated long press showed no power menu). A very long hold may still force a restart in hardware, which comes back into the booth.
   - Leave kiosk from the operator menu (needs the staff PIN), press power and check the screen stays off. Covered by a unit test only so far.
-  - The tablet was at 44-45% on this PC's USB port on 2026-12-15; check it charges on its own supply.
+  - On this PC's USB port the tablet runs down while in use (45% to 41% in about half an hour on 2026-12-15). Check it charges on its own supply: a flat tablet is an offline booth.
   - The cabinet should still cover the button.
 - Check session `E2XFBBENYP` (2026-12-15, the first fresh one: 4 poses, 1 Postcard, uploaded) on the server: its usage events. Its venue is stamped on the tablet; its template is empty there.
 - Local photo clean-up on the tablet after upload (disk is fine for now: 40 GB free).
