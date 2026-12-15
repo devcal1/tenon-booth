@@ -5,3 +5,9 @@ gradlew text eol=lf
 *.png binary
 *.service text eol=lf
 *.ttf binary
+# Server code is deployed to Linux: keep Unix line endings in archives and checkouts.
+apps/api/** text=auto eol=lf
+packages/shared/** text=auto eol=lf
+infra/** text=auto eol=lf
+*.sh text eol=lf
+.dockerignore text eol=lf
