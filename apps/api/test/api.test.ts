@@ -371,10 +371,10 @@ describe('Umbrel mode and the portal', () => {
 });
 
 describe('the public entrance the tunnel uses', () => {
-  it('has the booth API and nothing else', async () => {
+  it('has no portal and no /admin', async () => {
     const { auth } = await enrolledBooth(ctx);
     const pub = await buildApp({
-      sql: ctx.sql, adminToken: '', photoDir: ctx.photoDir, boothOnly: true, trustProxy: 'loopback,uniquelocal',
+      sql: ctx.sql, adminToken: '', photoDir: ctx.photoDir, publicEntrance: true, trustProxy: 'loopback,uniquelocal',
       portalDir: new URL('../portal/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
     });
     const code = async (url: string, headers = {}) => (await pub.inject({ method: 'GET', url, headers })).statusCode;
@@ -394,7 +394,7 @@ describe('the public entrance the tunnel uses', () => {
 
   it('tells the outside watcher only whether things are ok', async () => {
     const at = async (backup: object | null) => {
-      const pub = await buildApp({ sql: ctx.sql, adminToken: '', photoDir: ctx.photoDir, boothOnly: true, backup: backup && ({ status: async () => backup }) as never });
+      const pub = await buildApp({ sql: ctx.sql, adminToken: '', photoDir: ctx.photoDir, publicEntrance: true, backup: backup && ({ status: async () => backup }) as never });
       const r = await pub.inject({ method: 'GET', url: '/v1/status' });
       await pub.close();
       expect(r.statusCode).toBe(200);

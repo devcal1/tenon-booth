@@ -112,16 +112,16 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 ### Stage 4A: Admin phone app 🎨
 **Goal:** the owner runs the booths from their phone: the everyday admin controls, and the whole admin page when needed.
 Needs only Stage 4. This is the first version of the owner app (`apps/owner-android`, Kotlin + Compose); Stage 6A adds notifications, paper forecasts, gallery and stats to the same app.
-- **Sign-in (decided 2026-12-15): the phone has its own key.** The portal gets a Phones section: make a one-time code, see each phone and when it was last used, cut it off. The app swaps the code for a key kept in the Android Keystore. Its requests use a new address that skips Umbrel's login and checks the key every time; the portal and `/admin` stay behind Umbrel's login. LAN or Tailscale only, never on the public address, and no key or password in the repo or the APK.
+- **Sign-in (decided 2026-12-15): the phone has its own key.** The portal gets a Phones section: make a one-time code, see each phone and when it was last used, cut it off. The app swaps the code for a key kept in the Android Keystore. Its requests use a new address that skips Umbrel's login and checks the key every time; the portal and `/admin` stay behind Umbrel's login. Works on the public address through the tunnel (changed 2026-12-15 at the owner's request), and over Tailscale. No key or password in the repo or the APK.
 - 🎨 Look (approved 2026-12-15): **Pocket Desk with extras**, `review/stage4a/index.html`.
 - **Booths (home screen):** every booth by name with online/offline, printer, paper left, battery and last heard from.
 - **Admin controls:** connection code, rename/move, staff PIN, cut off a booth (with a confirmation), prices, events, promo codes, back up now. These all exist in the admin API today. Remote restart and remote update are Stage 8.
 - **Photos:** a Photos tab with the portal's Session roll at phone width: every guest session by day, newest first, tap for the print and photos. View only.
 - **Admin page:** opens the full portal inside the app, and the portal's pages are checked and fixed at phone width.
-- Clear messages when the phone can't reach the server (not on the LAN or Tailscale) or the sign-in has run out. App lock with fingerprint or phone PIN.
+- Clear messages when the phone can't reach the server (no internet, or Tailscale off) or the sign-in has run out. App lock with fingerprint or phone PIN.
 - **Install by wireless debugging:** one script builds the app and pushes it over Wi-Fi (`adb pair` once, then `adb connect` and `adb install -r`). It targets the phone by its device ID so it can never install on the booth tablet. Signed with one fixed key kept outside the repo, so updates install over the top. Needs Android 11 or later, with the phone and dev PC on the same Wi-Fi. Steps go in the app's README.
 - Tests for the API client, sign-in and error states; screenshot tests for the main screens.
-- **Gate:** the app is pushed to your phone over Wi-Fi. From the phone you see Booth 1's live status, rename it and see the tablet follow, and open the full admin page, both at home and over Tailscale on mobile data. An update then installs over the top and keeps you signed in.
+- **Gate:** the app is pushed to your phone over Wi-Fi. From the phone you see Booth 1's live status, rename it and see the tablet follow, and open the full admin page, both at home and on mobile data. An update then installs over the top and keeps you signed in.
 
 ⟲ **/clear**
 

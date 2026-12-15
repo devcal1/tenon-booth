@@ -23,7 +23,7 @@ The script remembers your phone by its serial number and never installs on a dev
 ## Sign in
 
 1. Admin page on the computer → **Phones** → **Add a phone**: you get a one-time code.
-2. In the app, type the server's address, then the code. Use the server's **Tailscale address** (`100.…`) so the app works away from home as well.
+2. In the app, type the server's address, then the code. Use the public address, `api.scoochbooth.com.au`: it works at home and away. The server's Tailscale address (`100.…`) works too, with Tailscale on.
 
 A lost phone: admin page → Phones → **Cut off**. A phone can't add or cut off phones.
 

@@ -19,8 +19,8 @@ android {
         applicationId = "au.tenon.owner"
         minSdk = 30 // wireless debugging needs Android 11
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
     buildFeatures { compose = true; buildConfig = true }
     signingConfigs {

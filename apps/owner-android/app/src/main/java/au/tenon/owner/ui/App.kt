@@ -70,7 +70,7 @@ enum class Tab(val label: String, path: String) {
         Heading("Sign in this phone", "Step ${if (found == null) 1 else 2} of 2")
         if (found == null) {
             Body("Where is your Scooch server? The admin page shows its address under Phones, when you add one.")
-            Field("Server address", address, hint = "Use its Tailscale address (100.…) so the app works away from home too.",
+            Field("Server address", address, hint = "For example api.scoochbooth.com.au. It works at home and away.",
                 keyboard = KeyboardOptions(KeyboardCapitalization.None, false, KeyboardType.Uri)) { address = it }
             Save("Find it", address.isNotBlank(), {}) { attempt { server = admin.findServer(address) } }
         } else {
@@ -88,7 +88,7 @@ enum class Tab(val label: String, path: String) {
 
 private suspend fun attempt(block: suspend () -> Unit): String? = try { block(); null } catch (e: Exception) {
     if (e is CancellationException) throw e
-    if (e.unreachable()) "Can’t reach the server. Check this phone is on your home Wi-Fi or Tailscale." else e.message
+    if (e.unreachable()) "Can’t reach the server. Check this phone’s internet." else e.message
 }
 
 // ---------------------------------------------------------------- the four tabs

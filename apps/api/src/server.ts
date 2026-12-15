@@ -17,11 +17,12 @@ const backup = new Backup({
   dir: env('BACKUP_DIR', '/data/backup'), secretsDir: env('SECRETS_DIR', '/data/secrets'), photoDir, databaseUrl: env('DATABASE_URL'),
 });
 const adminAuth = env('ADMIN_AUTH', 'token') as 'token' | 'umbrel';
+const portalDir = process.env.PORTAL_DIR ?? new URL('../portal/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const app = await buildApp({
   sql,
   adminAuth,
   adminToken: adminAuth === 'umbrel' ? '' : env('ADMIN_TOKEN'),
-  portalDir: process.env.PORTAL_DIR ?? new URL('../portal/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
+  portalDir,
   photoDir,
   backup,
   galleryBaseUrl: process.env.GALLERY_BASE_URL || null,
@@ -40,9 +41,9 @@ void tidy();
 setInterval(() => { backup.tick().catch((e) => app.log.error(e, 'backup failed')); }, 5 * 60_000).unref();
 
 await app.listen({ host: '0.0.0.0', port: Number(env('PORT', '8640')) });
-// The tunnel's entrance (see infra/README.md): the booth API and nothing else.
+// The tunnel's entrance (see infra/README.md): the booth API and the phone app, never /admin.
 const publicApp = process.env.PUBLIC_PORT ? await buildApp({
-  sql, adminToken: '', photoDir, backup, boothOnly: true, logger: true,
+  sql, adminToken: '', photoDir, backup, publicEntrance: true, portalDir, logger: true,
   galleryBaseUrl: process.env.GALLERY_BASE_URL || null,
   heartbeatSeconds: Number(env('HEARTBEAT_SECONDS', '60')),
   trustProxy: env('TRUST_PROXY', 'loopback,uniquelocal'),

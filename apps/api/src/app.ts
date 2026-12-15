@@ -27,10 +27,11 @@ export interface AppOptions {
    */
   adminAuth?: 'token' | 'umbrel';
   /**
-   * The public entrance the tunnel uses: only /v1 and /health exist. No portal, no /admin, no /app, whatever
-   * the tunnel is told to forward.
+   * The public entrance the tunnel uses: only /v1 (booths), /app (the admin phone app) and /health
+   * exist, each checking its own keys. No portal at / and no /admin, whatever the tunnel is told to
+   * forward.
    */
-  boothOnly?: boolean;
+  publicEntrance?: boolean;
   backup?: Backup | null;
   /** Folder with the admin portal's static files, served at /. */
   portalDir?: string | null;
@@ -38,7 +39,7 @@ export interface AppOptions {
 
 declare module 'fastify' {
   interface FastifyRequest { boothId?: string }
-  interface FastifyInstance { opts: Required<Omit<AppOptions, 'logger' | 'trustProxy' | 'adminAuth' | 'portalDir' | 'boothOnly'>>; photos: PhotoStore }
+  interface FastifyInstance { opts: Required<Omit<AppOptions, 'logger' | 'trustProxy' | 'adminAuth' | 'portalDir' | 'publicEntrance'>>; photos: PhotoStore }
 }
 
 export class HttpError extends Error {
@@ -56,7 +57,7 @@ export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T
 
 export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const adminMode = o.adminAuth ?? 'token';
-  if (!o.boothOnly && adminMode === 'token' && o.adminToken.length < 24) throw new Error('ADMIN_TOKEN must be at least 24 characters');
+  if (!o.publicEntrance && adminMode === 'token' && o.adminToken.length < 24) throw new Error('ADMIN_TOKEN must be at least 24 characters');
   const app = Fastify({ logger: o.logger ?? false, trustProxy: o.trustProxy ?? false, bodyLimit: 2 * 1024 * 1024 });
   app.decorate('opts', {
     sql: o.sql, adminToken: o.adminToken, photoDir: o.photoDir,
@@ -77,7 +78,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   // Second lock: here /admin trusts that Umbrel's login is in front. Cloudflare stamps everything it
   // forwards with cf-ray, so a tunnel pointed at this entrance by mistake gets nothing.
-  if (adminMode === 'umbrel' && !o.boothOnly) {
+  if (adminMode === 'umbrel' && !o.publicEntrance) {
     app.addHook('onRequest', async (req) => { if (req.headers['cf-ray']) throw new HttpError(403, 'wrong_entrance'); });
   }
 
@@ -114,12 +115,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       where id = ${key.id} and (last_used_at is null or last_used_at < now() - interval '1 minute')`;
   };
 
-  if (!o.boothOnly) await app.register(async (r) => { r.addHook('onRequest', adminAuth); await adminRoutes(r); await phoneAdminRoutes(r); }, { prefix: '/admin' });
+  if (!o.publicEntrance) await app.register(async (r) => { r.addHook('onRequest', adminAuth); await adminRoutes(r); await phoneAdminRoutes(r); }, { prefix: '/admin' });
   await app.register(async (r) => { await deviceRoutes(r, boothAuth); }, { prefix: '/v1' });
   const portalDir = o.portalDir && existsSync(o.portalDir) ? o.portalDir : null;
-  // The admin phone app: its own keys, and never on the public entrance.
-  if (!o.boothOnly) await app.register(async (r) => { await phoneRoutes(r, { portalDir }); }, { prefix: '/app' });
-  if (!o.boothOnly && portalDir) {
+  // The admin phone app: its own keys, at home and through the tunnel.
+  await app.register(async (r) => { await phoneRoutes(r, { portalDir, publicEntrance: o.publicEntrance ?? false }); }, { prefix: '/app' });
+  if (!o.publicEntrance && portalDir) {
     await app.register(fastifyStatic, {
       root: portalDir, prefix: '/', index: ['index.html'], cacheControl: false, setHeaders: portalHeaders,
     });

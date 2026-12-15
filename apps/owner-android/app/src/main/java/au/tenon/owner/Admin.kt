@@ -54,9 +54,9 @@ class Admin(private val store: Store, initial: UiState? = null) {
         val url = serverUrl(typed)
         val found = try { Api(url).isScooch() } catch (e: Exception) {
             if (e is CancellationException) throw e
-            throw IllegalArgumentException("Nothing answered at $url. Check the address, and that this phone is on your home Wi-Fi or Tailscale.")
+            throw IllegalArgumentException("Nothing answered at $url. Check the address, and that this phone has internet. A 100.… address needs Tailscale on.")
         }
-        require(found) { "Something answered at $url, but this app can’t use it. Scooch needs version 0.6.0 or later there." }
+        require(found) { "Something answered at $url, but this app can’t use it. Scooch needs version 0.6.1 or later there." }
         return url
     }
 
@@ -109,7 +109,7 @@ class Admin(private val store: Store, initial: UiState? = null) {
     private fun trouble(e: Exception) {
         val (t, text) = when {
             e is ServerSaid && e.status == 401 -> Trouble.SignedOut to "Make a new code in the admin page, under Phones."
-            e.unreachable() -> Trouble.Unreachable to "This phone needs your home Wi-Fi or Tailscale."
+            e.unreachable() -> Trouble.Unreachable to "Check this phone’s internet. If you signed in with a 100.… address, turn on Tailscale."
             else -> Trouble.Other to (e.message ?: "Something went wrong.")
         }
         _state.update { it.copy(trouble = t, troubleText = text) }

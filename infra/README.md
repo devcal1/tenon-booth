@@ -5,7 +5,7 @@ The Scooch server (Postgres, booth API, admin portal, guest photos) runs on the 
 | What | Where |
 |---|---|
 | Admin portal | Umbrel dashboard → Scooch, or port 8640. Umbrel's login guards it: keep **Require Umbrel login** on |
-| Phone app | port 8640, `/app/*`, each phone's own key (portal → Phones). From 0.6.0 the store's `PROXY_AUTH_WHITELIST` must be `/v1/*,/health,/app/*`. Never on the public address |
+| Phone app | `https://api.scoochbooth.com.au/app/*` (from 0.6.1), or port 8640 over Tailscale; each phone's own key (portal → Phones). From 0.6.0 the store's `PROXY_AUTH_WHITELIST` must be `/v1/*,/health,/app/*` |
 | Booth API | port 8640, `/v1/*`, each booth's own key. `/health` is open too |
 | Data | `~/umbrel/app-data/tenon-scooch/data/` (`postgres`, `photos`). **Uninstalling the app deletes it** |
 | Image | Joinr Registry app on the Umbrel (`127.0.0.1:4930/scooch`), pinned by digest. That app must be running to install or update |
@@ -47,7 +47,8 @@ Rehearsed in WSL on 2026-12-15 (wrong password, NAS off, damaged and missing fil
 
 Booths at venues reach `https://api.scoochbooth.com.au` through a Cloudflare Tunnel: the app's `tunnel` container connects out, so no router ports are open.
 
-- **Only the booth API goes through.** The tunnel forwards `/v1/*` and `/health` to port 8641 of the api container, where the portal and `/admin` don't exist. Port 8640 (portal, behind Umbrel's login) refuses anything that came through Cloudflare. **Never point a tunnel or proxy at 8640.**
+- **Only booths and the admin phone app go through.** The tunnel forwards `/v1/*`, `/app/*` and `/health` to port 8641 of the api container, where `/admin` and the portal's own address don't exist. Under `/app`, everything but `/hello` and `/sign-in` needs a phone's key, so a phone's key alone opens the booth controls and guest photos from anywhere: cut off a lost phone in portal → Phones (a phone can't manage phones). Port 8640 (portal, behind Umbrel's login) refuses anything that came through Cloudflare. **Never point a tunnel or proxy at 8640.**
+- Set up before 0.6.1? Run `ssh -t umbrel sudo bash scooch-tunnel-setup.sh` again with the current script: it only updates the rule and restarts the tunnel.
 - The tunnel's key and rules are in `data/tunnel` on the server, outside every backup. Lost server: delete the tunnel in Cloudflare and run the set-up again.
 
 **Go live, in this order:**
@@ -55,7 +56,7 @@ Booths at venues reach `https://api.scoochbooth.com.au` through a Cloudflare Tun
 1. Owner: register `scoochbooth.com.au`, add it to a Cloudflare account (free plan), set the two name servers Cloudflare gives at the registrar, wait until Cloudflare shows it as active. Turn on two-factor login in Cloudflare.
 2. Owner: `ssh -t umbrel sudo bash scooch-tunnel-setup.sh` (`umbrel/tunnel-setup.sh`) and approve the link it prints.
 3. Have Scooch 0.5.0 or later installed (Update in Umbrel). Before or after step 2: the tunnel container retries until its key is there.
-4. Check from outside: `/health` is 200; `/v1/booth/config` is 401; `/` and `/admin/booths` are 404.
+4. Check from outside: `/health` is 200; `/v1/booth/config` and `/app/admin/booths` are 401; `/` and `/admin/booths` are 404.
 5. Portal → Address tablets use → `https://api.scoochbooth.com.au`. Then for each booth make a new code, and on the tablet Disconnect and connect again with the new address. If Cloudflare answers the tablet with 403, turn off Browser Integrity Check for that host.
 
 ## Monitoring

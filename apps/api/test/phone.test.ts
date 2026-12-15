@@ -44,13 +44,13 @@ describe('the admin phone app', () => {
     expect((await call('POST', '/app/sign-in', {}, { code: 'AAAA-AAAA', device })).statusCode).toBe(429);
   });
 
-  it('nothing but hello, sign-in and the page files opens without a key', async () => {
+  it('nothing but hello and sign-in opens without a key', async () => {
     for (const path of ['/app/admin/booths', '/app/admin/photos', '/app/admin/status', '/app/admin/orgs']) {
       expect((await call('GET', path)).statusCode, path).toBe(401);
       expect((await call('GET', path, { authorization: 'Bearer phn_0000000000.nope', 'x-scooch': '1' })).statusCode, path).toBe(401);
     }
     for (const path of ['/app/web-session', '/app/sign-out', '/app/admin/backup/run']) expect((await call('POST', path, owner)).statusCode, path).toBe(401);
-    expect((await call('GET', '/app/portal/')).statusCode).toBe(200);
+    for (const path of ['/app/portal/', '/app/portal/index.html', '/app/portal/app.js', '/app/portal/nope']) expect((await call('GET', path)).statusCode, path).toBe(401);
   });
 
   it('can run booths, and loses access the moment it is cut off', async () => {
@@ -85,16 +85,45 @@ describe('the admin phone app', () => {
     expect(cookie).not.toContain(p.auth.authorization.split('.')[1]);
     const c = { cookie: `other=1; ${cookie.split(';')[0]}` };
     expect((await call('GET', '/app/admin/booths', c)).statusCode).toBe(200);
+    expect((await call('GET', '/app/portal/', c)).body).toContain('Scooch admin');
     expect((await call('POST', '/app/admin/booths', c, { name: 'Booth 1' })).statusCode).toBe(403);
     expect((await call('POST', '/app/admin/booths', { ...c, ...owner }, { name: 'Booth 1' })).statusCode).toBe(200);
   });
 
-  it('is not on the public entrance', async () => {
-    const p = await signIn();
-    const pub = await buildApp({ sql: ctx.sql, adminToken: '', photoDir: ctx.photoDir, portalDir, boothOnly: true });
-    for (const url of ['/app/hello', '/app/portal/', '/app/admin/booths']) expect((await pub.inject({ url, headers: p.auth })).statusCode, url).toBe(404);
-    expect((await pub.inject({ method: 'POST', url: '/app/sign-in', payload: { code: 'AAAA-AAAA', device } })).statusCode).toBe(404);
+  it('works through the public entrance, which still has no /admin', async () => {
+    const pub = await buildApp({ sql: ctx.sql, adminToken: '', photoDir: ctx.photoDir, portalDir, publicEntrance: true, trustProxy: 'loopback,uniquelocal' });
+    const at = (method: string, url: string, headers: Record<string, string> = {}, payload?: object) =>
+      pub.inject({ method: method as 'GET', url, headers: { 'cf-ray': 'x', ...headers }, payload });
+    const { code } = (await call('POST', '/admin/phones/code', owner, { name: 'Away' })).json();
+    const { phoneId, key } = (await at('POST', '/app/sign-in', {}, { code, device })).json();
+    const auth = { authorization: `Bearer ${phoneId}.${key}` };
+    const booths = await at('GET', '/app/admin/booths', auth);
+    expect(booths.statusCode).toBe(200);
+    expect(booths.headers['cdn-cache-control']).toBe('no-store');
+
+    const { cookie } = (await at('POST', '/app/web-session', auth)).json();
+    expect(cookie).toMatch(/; Path=\/app\/; HttpOnly; SameSite=Strict; Secure$/);
+    const c = { cookie: cookie.split(';')[0] };
+    const js = await at('GET', '/app/portal/app.js', c);
+    expect([js.statusCode, js.headers['cdn-cache-control']]).toEqual([200, 'no-store']);
+    expect((await at('POST', '/app/admin/booths', c, { name: 'X' })).statusCode).toBe(403);
+
+    for (const url of ['/app/admin/booths', '/app/admin/photos', '/app/portal/', '/app/portal/app.js']) expect((await at('GET', url, owner)).statusCode, url).toBe(401);
+    for (const url of ['/', '/app.js', '/admin/booths', '/admin/phones', '/app/admin/phones', '/app/../admin/booths', '/app/%2e%2e/admin/booths', '/app/..%2fadmin/booths', '/app/portal/..%2f..%2fpackage.json']) {
+      expect((await at('GET', url, { ...auth, ...owner, ...c })).statusCode, url).toBe(404);
+    }
+    expect((await at('POST', '/admin/phones/code', { ...auth, ...owner }, { name: 'Sneaky' })).statusCode).toBe(404);
+
+    await call('POST', `/admin/phones/${phoneId}/revoke`, owner);
+    for (const h of [auth, c] as Record<string, string>[]) expect((await at('GET', '/app/admin/booths', h)).statusCode).toBe(401);
+
+    // Guessing locks out the guesser's network only: an invented address or a new one in the same IPv6 /64 doesn't help.
+    const guess = (xff: string) => at('POST', '/app/sign-in', { 'x-forwarded-for': xff }, { code: 'AAAA-AAAA', device });
+    for (let i = 0; i < 10; i++) expect((await guess(`10.9.9.${i}, 2001:db8:1:2::${i + 1}`)).statusCode).toBe(404);
+    expect((await guess('2001:db8:1:2:ffff::9')).statusCode).toBe(429);
+    expect((await guess('2001:db8:1:3::1')).statusCode).toBe(404);
     await pub.close();
+    // The portal's own entrance still refuses Cloudflare, phone app included.
     expect((await call('GET', '/app/hello', { 'cf-ray': 'x' })).statusCode).toBe(403);
   });
 });

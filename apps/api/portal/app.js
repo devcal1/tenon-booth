@@ -403,8 +403,8 @@ async function phonesPage() {
 }
 const addPhone = () => formDialog('Add a phone', 'You get a one-time code to type in the Scooch Admin app.', html`<label for="ph">What to call it</label><input id="ph" name="name" required maxlength="40" placeholder="My phone">`, 'Make a code', async (f) => {
   const name = f.get('name').trim(), c = await api('POST', '/phones/code', { name });
-  open(html`<h2>Sign-in code for ${name}</h2><p>Open Scooch Admin on the phone. Type this server’s address, then this code.</p><div class="adr">${location.origin}</div><div class="code">${c.code}</div>
-    <p class="ctr">Works once. Valid until ${when(c.expiresAt)}.</p><p class="hint">To use the app away from home, type the server’s Tailscale address (it starts with 100.) with the same number after the colon. That works at home too, while Tailscale is on.</p>
+  open(html`<h2>Sign-in code for ${name}</h2><p>Open Scooch Admin on the phone. Type this server’s address, then this code.</p><div class="adr">${/^https:/.test(status.boothServerUrl ?? '') ? status.boothServerUrl : location.origin}</div><div class="code">${c.code}</div>
+    <p class="ctr">Works once. Valid until ${when(c.expiresAt)}.</p><p class="hint">${/^https:/.test(status.boothServerUrl ?? '') ? 'This address works anywhere the phone has internet.' : 'This address may only work on the server’s own network.'}</p>
     <div class="acts"><button class="btn pri" data-close>Done</button></div>`);
 });
 

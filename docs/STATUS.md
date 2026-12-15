@@ -22,7 +22,8 @@
 - **Login wall checked on the live 0.6.0 (2026-12-15, over Tailscale):** `/` and `/admin/*` still go to Umbrel's login; `/app/admin/*` refuses a missing or wrong key (401); path tricks (`/app/../admin`, encoded and backslash forms) reach no admin data. `/app` is 404 on the public address. `/app/portal/` serves the page itself without a login (no data in it), by design.
 - **On the owner's phone (2026-12-15):** 0.1.0 installed with `install.ps1`. Signing key and password are in `%USERPROFILE%\.scooch` on this PC: keep a copy, updates need it.
 - **Home network:** this PC and the phone (Wi-Fi) couldn't reach the Umbrel (wired) at its LAN address on 2026-12-15; cause not confirmed, possibly the router. The app uses the Umbrel's Tailscale address meanwhile.
-- **Left for the gate (owner):** add the phone in portal → Phones, sign in, rename Booth 1 and see the tablet follow, open the admin page; at home and on mobile data over Tailscale.
+- **Phone app through the public address (0.6.1, 2026-12-15; owner's choice):** port 8641 now also has `/app/*`, tunnel rule `^/(v1/|app/|health$)`. Cloudflare is told to keep no copies, the web login cookie is https-only there, the admin page needs the login to load, and wrong-code lockouts count a whole IPv6 /64. 38 API tests; the rule script was rehearsed in WSL with the real cloudflared; admin page in the app tried in the emulator. App 0.1.1 in the repo only changes wording.
+- **Left for the gate (owner):** Update to 0.6.1 in Umbrel, then `ssh -t umbrel sudo bash scooch-tunnel-setup.sh`; check from outside. Then add the phone in portal → Phones, sign in at `api.scoochbooth.com.au`, rename Booth 1 and see the tablet follow, open the admin page; at home and on mobile data.
 
 ## Stage 4 progress (started 2026-12-15)
 

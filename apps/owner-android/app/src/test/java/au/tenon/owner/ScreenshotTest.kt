@@ -42,7 +42,7 @@ class ScreenshotTest {
     private val status = ServerStatus("0.6.0", now.toString(), "https://booths.example", BackupStatus("ok", "2026-12-14T15:45:00Z"))
     private fun state(booths: List<Booth>, trouble: Trouble? = null) = UiState(
         Link("http://100.64.0.1:8640", "phn_0.k", 0), Snapshot(status, booths, venues), trouble = trouble, fresh = true,
-        troubleText = if (trouble == null) "" else "This phone needs your home Wi-Fi or Tailscale.",
+        troubleText = if (trouble == null) "" else "Check this phone’s internet.",
     )
     private val admin = Admin(Store(ApplicationProvider.getApplicationContext(), PlainCipher), UiState())
 
@@ -69,7 +69,7 @@ class ScreenshotTest {
     @Test fun signInAddress() = shot("5-sign-in-1") { SignIn(admin) }
     @Test fun signInCode() = shot("5-sign-in-2") { SignIn(admin, "http://100.64.0.1:8640") }
     @Test fun unreachable() = shot("6-unreachable") {
-        BoothList(state(six, Trouble.Unreachable), now, { Banner(St.Warn, "Can’t reach the server", "This phone needs your home Wi-Fi or Tailscale. What you see is from ${stamp(status.time)}.", "Try again") }) {}
+        BoothList(state(six, Trouble.Unreachable), now, { Banner(St.Warn, "Can’t reach the server", "Check this phone’s internet. What you see is from ${stamp(status.time)}.", "Try again") }) {}
     }
     @Test fun server() = shot("7-server") { ServerPage(admin, state(six), now, true, {}, {}) {} }
     @Test fun bigText() = shot("8-booth-offline") { BoothPage(six[3], state(six), now, {}) {} }

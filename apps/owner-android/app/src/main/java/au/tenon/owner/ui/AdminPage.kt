@@ -36,7 +36,7 @@ import au.tenon.owner.St
     Column(Modifier.fillMaxSize().imePadding()) {
         TopBar("Admin page", "Full portal, inside the app", close = true, onBack = close)
         val c = cookie
-        if (failed) Box(Modifier.padding(12.dp)) { Banner(St.Warn, "That didn’t load", "Check this phone is on your home Wi-Fi or Tailscale.", "Try again") { attempt++ } }
+        if (failed) Box(Modifier.padding(12.dp)) { Banner(St.Warn, "That didn’t load", "Check this phone’s internet.", "Try again") { attempt++ } }
         else if (c == null) Small("Loading…", Modifier.padding(16.dp))
         else AndroidView(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),

@@ -41,16 +41,19 @@ export async function phoneAdminRoutes(app: FastifyInstance) {
 }
 
 /**
- * The admin phone app, under /app. Umbrel's login lets /app/* through, so everything here except
- * /hello, /sign-in and the portal's own files (which are public code) checks the phone's key itself:
+ * The admin phone app, under /app. Umbrel's login lets /app/* through and so does the public tunnel,
+ * so everything here except /hello and /sign-in checks the phone's key itself:
  *  - the app sends `Bearer <phoneId>.<key>`;
  *  - the portal opened inside the app uses a short-lived cookie from /web-session, so the key itself
  *    never enters a web page.
  */
-export async function phoneRoutes(app: FastifyInstance, o: { portalDir: string | null }) {
+export async function phoneRoutes(app: FastifyInstance, o: { portalDir: string | null; publicEntrance: boolean }) {
   const { sql } = app.opts;
   const attempts = new Attempts();
   const web = new Map<string, { phoneId: string; until: number }>(); // hash of the cookie → phone
+
+  // Cloudflare keeps copies of files by their ending (.js, .css, .jpg): never of anything here.
+  if (o.publicEntrance) app.addHook('onSend', async (_req, reply) => { reply.header('cdn-cache-control', 'no-store'); });
 
   /** Throws unless the phone exists, isn't cut off and, if given, the secret matches. */
   const livePhone = async (id: string, secret: string | null) => {
@@ -104,13 +107,15 @@ export async function phoneRoutes(app: FastifyInstance, o: { portalDir: string |
     const value = newSecret();
     web.set(sha256(value).toString('hex'), { phoneId, until: Date.now() + WEB_MS });
     reply.header('cache-control', 'no-store');
-    return { cookie: `${COOKIE}=${value}; Path=/app/; HttpOnly; SameSite=Strict` };
+    return { cookie: `${COOKIE}=${value}; Path=/app/; HttpOnly; SameSite=Strict${o.publicEntrance ? '; Secure' : ''}` };
   });
 
   await app.register(async (r) => { r.addHook('onRequest', byKeyOrCookie); await adminRoutes(r); }, { prefix: '/admin' });
   if (o.portalDir) {
-    await app.register(fastifyStatic, {
-      root: o.portalDir, prefix: '/portal/', index: ['index.html'], cacheControl: false, decorateReply: false, setHeaders: portalHeaders,
+    const root = o.portalDir;
+    await app.register(async (r) => {
+      r.addHook('onRequest', byKeyOrCookie);
+      await r.register(fastifyStatic, { root, prefix: '/portal/', index: ['index.html'], cacheControl: false, decorateReply: false, setHeaders: portalHeaders });
     });
   }
 }
