@@ -42,7 +42,8 @@ class Job:
 
 
 class JobQueue:
-    def __init__(self, printer: Printer, spool: str, db_path: str | None = None, keep_days: float = 7):
+    def __init__(self, printer: Printer, spool: str, db_path: str | None = None, keep_days: float = 7,
+                 settle_grace: float = 30.0, settle_timeout: float = 180.0):
         self.printer = printer
         self.spool = spool
         os.makedirs(spool, exist_ok=True)
@@ -50,8 +51,13 @@ class JobQueue:
         self.db.execute("""CREATE TABLE IF NOT EXISTS jobs (
             id TEXT PRIMARY KEY, mode TEXT NOT NULL, copies INTEGER NOT NULL, state TEXT NOT NULL,
             printed INTEGER NOT NULL DEFAULT 0, error TEXT, file TEXT, created REAL NOT NULL, updated REAL NOT NULL)""")
+        # Media counter just before the sheet in flight went to CUPS; NULL when no sheet is in flight.
+        if "sheet_before" not in [r[1] for r in self.db.execute("PRAGMA table_info(jobs)")]:
+            self.db.execute("ALTER TABLE jobs ADD COLUMN sheet_before INTEGER")
         self.db.commit()
         self.keep_days = keep_days
+        self.settle_grace = settle_grace
+        self.settle_timeout = settle_timeout
         self._db_lock = threading.Lock()
         # Held while a sheet is printing: the backend can't answer status while CUPS holds the USB device.
         self.printer_lock = threading.Lock()
@@ -83,10 +89,42 @@ class JobQueue:
         return self._q("SELECT COUNT(*) FROM jobs WHERE state IN ('queued', 'printing')")[0][0]
 
     def _recover(self) -> None:
-        """After a restart, a job that was mid-print can't be trusted to continue: stop it where it got to."""
-        for (job_id,) in self._q("SELECT id FROM jobs WHERE state = 'printing'"):
+        """After a restart, a job that was mid-print can't be trusted to continue: stop it where it got to.
+
+        A job with a sheet in flight (sheet_before set) is left to _settle, which runs first thing in the
+        worker: CUPS keeps printing a sheet it already has when the agent restarts, so that sheet may still
+        come out and must be counted.
+        """
+        for (job_id,) in self._q("SELECT id FROM jobs WHERE state = 'printing' AND sheet_before IS NULL"):
             self._set(job_id, state="stopped", error="print agent restarted mid-job")
             self._drop_file(job_id)
+
+    def _settle(self) -> None:
+        """Count the sheet each interrupted job had in flight, once the printer has finished with it."""
+        rows = self._q("SELECT id, copies, printed, sheet_before FROM jobs WHERE state = 'printing' AND sheet_before IS NOT NULL")
+        if not rows:
+            return
+        with self.printer_lock:
+            deadline = time.monotonic() + self.settle_timeout
+            while self.printer.queue_length() > 0 and time.monotonic() < deadline:
+                time.sleep(1)
+            for job_id, copies, printed, before in rows:
+                grace = time.monotonic() + self.settle_grace
+                while True:
+                    st = self.printer.status()
+                    self.last_status = st
+                    if st.remaining is not None and st.remaining < before:
+                        printed += 1
+                        break
+                    if time.monotonic() >= grace or st.state in ("needs_staff", "fault"):
+                        break
+                    time.sleep(1)
+                if printed >= copies:
+                    self._set(job_id, state="done", printed=printed, sheet_before=None)
+                else:
+                    self._set(job_id, state="stopped", printed=printed, sheet_before=None,
+                              error="print agent restarted mid-job")
+                self._drop_file(job_id)
 
     # ------------------------------------------------------------------ API
 
@@ -144,6 +182,11 @@ class JobQueue:
         return rows[0] if rows else None
 
     def _run(self) -> None:
+        try:
+            self._settle()
+        except Exception as e:  # never let recovery kill the worker
+            for (job_id,) in self._q("SELECT id FROM jobs WHERE state = 'printing'"):
+                self._set(job_id, state="stopped", sheet_before=None, error=f"agent error while recovering: {e}")
         while not self._stop.is_set():
             nxt = self._next()
             if nxt is None:
@@ -172,12 +215,13 @@ class JobQueue:
                     if st.state in ("needs_staff", "fault", "offline"):
                         self._set(job_id, state="stopped", error=st.problem or st.text)
                         return
+                    self._set(job_id, sheet_before=st.remaining)
                     r = self.printer.print_sheet(path, ps)
                     if not r.printed:
-                        self._set(job_id, state="stopped", error=r.error)
+                        self._set(job_id, state="stopped", sheet_before=None, error=r.error)
                         return
                     printed += 1
-                    self._set(job_id, printed=printed)
+                    self._set(job_id, printed=printed, sheet_before=None)
                     st = self.printer.status()
                     self.last_status = st
                 self._set(job_id, state="done")

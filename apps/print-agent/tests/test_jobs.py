@@ -73,6 +73,62 @@ class JobsTest(unittest.TestCase):
         self.assertEqual(("stopped", 1), (q2.get("s6").state, q2.get("s6").printed))
         self.assertEqual("s7", q2._next()[0])
 
+    def test_restart_counts_the_sheet_cups_finished(self):
+        # Agent restarts while CUPS is printing sheet 1 of 2; CUPS finishes it (counter 10 -> 9).
+        self.q.submit("r1", "4x6", 2, PNG)
+        self.q._set("r1", state="printing", printed=0, sheet_before=10)
+        self.printer.remaining = 9
+        q2 = JobQueue(self.printer, self.dir, settle_grace=0.2)
+        self.assertEqual("printing", q2.get("r1").state, "left for the worker to settle")
+        q2._settle()
+        j = q2.get("r1")
+        self.assertEqual(("stopped", 1), (j.state, j.printed))
+
+    def test_restart_counts_last_sheet_as_done(self):
+        self.q.submit("r2", "4x6", 1, PNG)
+        self.q._set("r2", state="printing", printed=0, sheet_before=10)
+        self.printer.remaining = 9
+        q2 = JobQueue(self.printer, self.dir, settle_grace=0.2)
+        q2._settle()
+        self.assertEqual(("done", 1), (q2.get("r2").state, q2.get("r2").printed))
+
+    def test_restart_sheet_that_never_came_out_is_not_counted(self):
+        self.q.submit("r3", "4x6", 1, PNG)
+        self.q._set("r3", state="printing", printed=0, sheet_before=10)
+        q2 = JobQueue(self.printer, self.dir, settle_grace=0.2)
+        q2._settle()
+        j = q2.get("r3")
+        self.assertEqual(("stopped", 0, "print agent restarted mid-job"), (j.state, j.printed, j.error))
+
+    def test_settle_waits_for_cups_to_empty(self):
+        self.q.submit("r4", "4x6", 1, PNG)
+        self.q._set("r4", state="printing", printed=0, sheet_before=10)
+        held = [3]
+
+        def queue_length():
+            held[0] -= 1
+            if held[0] == 0:
+                self.printer.remaining = 9  # sheet comes out as CUPS lets go
+            return max(held[0], 0)
+        self.printer.queue_length = queue_length
+        q2 = JobQueue(self.printer, self.dir, settle_grace=0.2)
+        with unittest.mock.patch("printagent.jobs.time.sleep"):
+            q2._settle()
+        self.assertEqual(("done", 1), (q2.get("r4").state, q2.get("r4").printed))
+
+    def test_sheet_in_flight_is_recorded_then_cleared(self):
+        self.q.submit("r5", "4x6", 1, PNG)
+        seen = []
+        orig = self.printer.print_sheet
+
+        def spy(path, ps):
+            seen.append(self.q._q("SELECT sheet_before FROM jobs WHERE id = 'r5'")[0][0])
+            return orig(path, ps)
+        self.printer.print_sheet = spy
+        self.run_next()
+        self.assertEqual([10], seen)
+        self.assertIsNone(self.q._q("SELECT sheet_before FROM jobs WHERE id = 'r5'")[0][0])
+
     def test_bad_copies_rejected(self):
         with self.assertRaises(ValueError):
             self.q.submit("s8", "4x6", 0, PNG)

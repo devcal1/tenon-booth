@@ -90,7 +90,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 - div2 cutting for Twin Cards. Test print the templates: edge crop, cut position, colours, QR scan.
 - Low-media and fault alerts held locally until the cloud exists.
 - Media remaining reported after every job (feeds the owner app's low-paper forecast in Stage 6A).
-- Soak test: 200+ prints, power-cut recovery, printer unplug/replug.
+- Soak test: 20 prints from the AI mockup photos (owner decision 2026-12-15, was 200+), with recovery drills (agent restart, printer disconnect) inside the 20.
 - **Gate:** soak test report + sample prints approved.
 
 ⟲ **/clear**

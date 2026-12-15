@@ -26,6 +26,10 @@ class Printer:
 
     def print_sheet(self, path: str, page_size: str) -> SheetResult: ...
 
+    def queue_length(self) -> int:
+        """Sheets the print system still holds (CUPS keeps printing them if the agent restarts)."""
+        return 0
+
 
 class CupsPrinter(Printer):
     """The QW410 on a CUPS queue (set up by spike/qw410.sh setup or deploy/install.sh).
@@ -66,6 +70,9 @@ class CupsPrinter(Printer):
             return parse(self._run([self.backend, "-s"], env=env), self.low_at)
         except (subprocess.TimeoutExpired, OSError):
             return parse("", self.low_at)
+
+    def queue_length(self) -> int:
+        return sum(1 for l in self._run(["lpstat", "-o", self.queue]).splitlines() if l.strip())
 
     def _queued(self, job: str) -> bool:
         return any(l.split()[0] == job for l in self._run(["lpstat", "-o", self.queue]).splitlines() if l.strip())
