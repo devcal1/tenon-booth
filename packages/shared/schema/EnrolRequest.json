@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{4}-?[0-9A-HJKMNP-TV-Z]{4}$"
+    },
+    "device": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "androidVersion": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "appVersion": {
+          "type": "string",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "model",
+        "androidVersion",
+        "appVersion"
+      ]
+    }
+  },
+  "required": [
+    "code",
+    "device"
+  ]
+}

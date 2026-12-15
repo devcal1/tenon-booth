@@ -1,0 +1,15 @@
+# Local Postgres for the API's integration tests (runs in WSL Docker). Test data only.
+name: tenon-dev
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tenon
+      POSTGRES_PASSWORD: tenon-dev-only
+      POSTGRES_DB: tenon_test
+    ports: ["127.0.0.1:55432:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tenon"]
+      interval: 2s
+      retries: 20

@@ -1,0 +1,14 @@
+{
+  "name": "@tenon/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "gen": "node src/gen-schema.ts",
+    "typecheck": "tsc -p .",
+    "test": "node src/gen-schema.ts && git diff --exit-code -- schema"
+  },
+  "dependencies": { "zod": "^4.6.7" },
+  "devDependencies": { "typescript": "^7.0.2", "@types/node": "^24" }
+}

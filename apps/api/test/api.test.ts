@@ -1,0 +1,256 @@
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { BoothConfig } from '@tenon/shared';
+import { checkPin } from '../src/pin.ts';
+import { housekeeping } from '../src/housekeeping.ts';
+import { device, enrolledBooth, setup, type Ctx } from './helpers.ts';
+
+let ctx: Ctx;
+beforeEach(async () => { if (ctx) await ctx.close(); ctx = await setup(); });
+afterAll(async () => { await ctx?.close(); });
+
+const hb = (over: Record<string, unknown> = {}) => ({
+  at: new Date().toISOString(), appVersion: '0.4.0', configVersion: null,
+  printer: { state: 'ready', problem: null, mediaLeft: 112, mediaTotal: 150 },
+  mode: 'Normal', kiosk: true, freeDiskMb: 20_000, batteryPct: 100, pendingUploads: 0, ...over,
+});
+
+describe('enrolment and auth', () => {
+  it('enrols with a one-time code; the code works once', async () => {
+    const org = await ctx.admin('POST', '/orgs', { name: 'Us', kind: 'operator' });
+    const booth = await ctx.admin('POST', '/booths', { name: 'Booth 1' });
+    expect(booth.id).toMatch(/^bth_[0-9A-Z]{10}$/);
+    const { code } = await ctx.admin('POST', `/booths/${booth.id}/enrolment-code`);
+    expect(code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    // Typed in lower case without the dash still works.
+    const r = await ctx.app.inject({ method: 'POST', url: '/v1/enrol', payload: { code: code.replace('-', '').toLowerCase(), device: device() } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ boothId: booth.id, name: 'Booth 1' });
+    const again = await ctx.app.inject({ method: 'POST', url: '/v1/enrol', payload: { code, device: device() } });
+    expect(again.statusCode).toBe(404);
+    expect(org.kind).toBe('operator');
+  });
+
+  it('rejects missing, wrong and revoked keys', async () => {
+    const b = await enrolledBooth(ctx);
+    const ok = await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: b.auth });
+    expect(ok.statusCode).toBe(200);
+    expect((await ctx.app.inject({ method: 'GET', url: '/v1/booth/config' })).statusCode).toBe(401);
+    const wrong = { authorization: `Bearer ${b.boothId}.not-the-key` };
+    expect((await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: wrong })).statusCode).toBe(401);
+    await ctx.admin('POST', `/booths/${b.boothId}/revoke`);
+    expect((await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: b.auth })).statusCode).toBe(401);
+  });
+
+  it('re-enrolling (replacement tablet) cuts off the old key', async () => {
+    const b = await enrolledBooth(ctx);
+    const { code } = await ctx.admin('POST', `/booths/${b.boothId}/enrolment-code`);
+    const r = await ctx.app.inject({ method: 'POST', url: '/v1/enrol', payload: { code, device: device() } });
+    const fresh = { authorization: `Bearer ${b.boothId}.${r.json().key}` };
+    expect((await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: b.auth })).statusCode).toBe(401);
+    expect((await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: fresh })).statusCode).toBe(200);
+  });
+
+  it('locks out an address after 10 wrong codes', async () => {
+    for (let i = 0; i < 10; i++) {
+      const r = await ctx.app.inject({ method: 'POST', url: '/v1/enrol', payload: { code: 'AAAA-AAAA', device: device() } });
+      expect(r.statusCode).toBe(404);
+    }
+    const r = await ctx.app.inject({ method: 'POST', url: '/v1/enrol', payload: { code: 'AAAA-AAAA', device: device() } });
+    expect(r.statusCode).toBe(429);
+  });
+
+  it('admin API needs the admin token', async () => {
+    expect((await ctx.app.inject({ method: 'GET', url: '/admin/booths' })).statusCode).toBe(401);
+    expect((await ctx.app.inject({ method: 'GET', url: '/admin/booths', headers: { authorization: 'Bearer nope' } })).statusCode).toBe(401);
+  });
+});
+
+describe('booth name and config sync', () => {
+  it('config carries the booth name, venue theme and prices, and matches the shared schema', async () => {
+    const b = await enrolledBooth(ctx);
+    await ctx.admin('PUT', `/venues/${b.venue.id}/prices`, { twinCards: 600, postcard: 800, digitalOnly: 300, extraCopy: 250 });
+    const r = await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: b.auth });
+    const cfg = BoothConfig.parse(r.json());
+    expect(cfg.booth).toEqual({ id: b.boothId, name: 'Booth 2 · Holey Moley Sydney' });
+    expect(cfg.venue?.theme.name).toBe('Holey Moley Sydney');
+    expect(cfg.prices).toEqual({ twinCards: 600, postcard: 800, digitalOnly: 300, extraCopy: 250 });
+    expect(cfg.operatorPin).toBeNull();
+  });
+
+  it('unchanged config answers 304; a rename changes the version and the heartbeat reply says so', async () => {
+    const b = await enrolledBooth(ctx);
+    const first = await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: b.auth });
+    const etag = first.headers.etag as string;
+    const same = await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: { ...b.auth, 'if-none-match': etag } });
+    expect(same.statusCode).toBe(304);
+
+    await ctx.admin('PATCH', `/booths/${b.boothId}`, { name: 'Booth 2 · Holey Moley Melbourne' });
+    const beat = await ctx.app.inject({ method: 'POST', url: '/v1/booth/heartbeat', headers: b.auth, payload: hb({ configVersion: first.json().version }) });
+    expect(beat.json().configVersion).not.toBe(first.json().version);
+    const next = await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: { ...b.auth, 'if-none-match': etag } });
+    expect(next.statusCode).toBe(200);
+    expect(next.json().booth.name).toBe('Booth 2 · Holey Moley Melbourne');
+  });
+
+  it('name and venue changes keep history with the fixed id', async () => {
+    const b = await enrolledBooth(ctx);
+    const v2 = await ctx.admin('POST', '/venues', { orgId: b.org.id, name: 'Cinema Paradiso' });
+    await ctx.admin('PATCH', `/booths/${b.boothId}`, { name: 'Booth 2 · Cinema Paradiso', venueId: v2.id });
+    const detail = await ctx.admin('GET', `/booths/${b.boothId}`);
+    expect(detail.id).toBe(b.boothId);
+    expect(detail.history.map((h: { name: string }) => h.name)).toEqual(['Booth 2 · Holey Moley Sydney', 'Booth 2 · Cinema Paradiso']);
+    expect(detail.history[0].to_at).not.toBeNull();
+  });
+
+  it('staff PIN is sent hashed and the booth can check it', async () => {
+    const b = await enrolledBooth(ctx);
+    const bad = await ctx.app.inject({ method: 'PATCH', url: `/admin/booths/${b.boothId}`, payload: { operatorPin: '2580' }, headers: { authorization: 'Bearer test-admin-token-0123456789abcdef' } });
+    expect(bad.statusCode).toBe(400);
+    await ctx.admin('PATCH', `/booths/${b.boothId}`, { operatorPin: '418203' });
+    const cfg = (await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: b.auth })).json();
+    expect(cfg.operatorPin).toMatch(/^pbkdf2\$\d+\$/);
+    expect(cfg.operatorPin).not.toContain('418203');
+    expect(checkPin('418203', cfg.operatorPin)).toBe(true);
+    expect(checkPin('418204', cfg.operatorPin)).toBe(false);
+  });
+
+  it('a running host-paid event shows up in config', async () => {
+    const b = await enrolledBooth(ctx);
+    const now = Date.now();
+    await ctx.admin('POST', '/events', { venueId: b.venue.id, name: 'Sam & Alex wedding', startsAt: new Date(now - 3600_000).toISOString(), endsAt: new Date(now + 3600_000).toISOString(), freeEvent: true });
+    const cfg = (await ctx.app.inject({ method: 'GET', url: '/v1/booth/config', headers: b.auth })).json();
+    expect(cfg.event).toMatchObject({ name: 'Sam & Alex wedding', freeEvent: true });
+  });
+});
+
+describe('telemetry', () => {
+  it('heartbeat updates fleet health; booth shows online', async () => {
+    const b = await enrolledBooth(ctx);
+    const r = await ctx.app.inject({ method: 'POST', url: '/v1/booth/heartbeat', headers: b.auth, payload: hb({ printer: { state: 'needs_staff', problem: 'out_of_paper', mediaLeft: 0, mediaTotal: 150 } }) });
+    expect(r.statusCode).toBe(200);
+    const [booth] = await ctx.admin('GET', '/booths');
+    expect(booth).toMatchObject({ id: b.boothId, online: true, printer_state: 'needs_staff', printer_problem: 'out_of_paper', media_left: 0, app_version: '0.4.0', live_keys: 1 });
+  });
+
+  it('rejects a malformed heartbeat with field errors', async () => {
+    const b = await enrolledBooth(ctx);
+    const r = await ctx.app.inject({ method: 'POST', url: '/v1/booth/heartbeat', headers: b.auth, payload: hb({ printer: { state: 'on_fire' } }) });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().message).toContain('printer');
+  });
+
+  it('crash reports are stored once', async () => {
+    const b = await enrolledBooth(ctx);
+    const crash = { id: 'crash-0001', at: new Date().toISOString(), appVersion: '0.4.0', thread: 'main', stack: 'java.lang.IllegalStateException: boom' };
+    for (let i = 0; i < 2; i++) {
+      expect((await ctx.app.inject({ method: 'POST', url: '/v1/booth/crashes', headers: b.auth, payload: crash })).statusCode).toBe(204);
+    }
+    expect((await ctx.sql`select count(*)::int as n from crash_reports`)[0].n).toBe(1);
+  });
+});
+
+describe('sessions and events', () => {
+  const session = (venueId: string, over: Record<string, unknown> = {}) => ({
+    id: 'KQEDQNEHCK', venueId, eventId: null, product: 'TwinCards', templateId: 'door', look: 2, poses: 3, retakes: 1,
+    paidCents: 500, extraCopies: 1, extrasPaidCents: 300, refundedCents: 0, sheetsPrinted: 0, freeEvent: false,
+    startedAt: new Date().toISOString(), closedAt: null, outcome: null, ...over,
+  });
+
+  it('session PUT is an upsert, stamped with the booth name', async () => {
+    const b = await enrolledBooth(ctx);
+    const put = (body: unknown) => ctx.app.inject({ method: 'PUT', url: '/v1/booth/sessions/KQEDQNEHCK', headers: b.auth, payload: body as object });
+    expect((await put(session(b.venue.id))).statusCode).toBe(200);
+    expect((await put(session(b.venue.id, { sheetsPrinted: 2, closedAt: new Date().toISOString(), outcome: 'ok' }))).statusCode).toBe(200);
+    const rows = await ctx.sql`select * from sessions`;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ booth_id: b.boothId, booth_name: 'Booth 2 · Holey Moley Sydney', venue_id: b.venue.id, sheets_printed: 2, outcome: 'ok', look: 2 });
+  });
+
+  it("a booth can't overwrite another booth's session", async () => {
+    const a = await enrolledBooth(ctx, 'Booth A');
+    const b = await enrolledBooth(ctx, 'Booth B');
+    await ctx.app.inject({ method: 'PUT', url: '/v1/booth/sessions/KQEDQNEHCK', headers: a.auth, payload: session(a.venue.id) });
+    const r = await ctx.app.inject({ method: 'PUT', url: '/v1/booth/sessions/KQEDQNEHCK', headers: b.auth, payload: session(b.venue.id) });
+    expect(r.statusCode).toBe(409);
+  });
+
+  it('event batches are idempotent', async () => {
+    const b = await enrolledBooth(ctx);
+    const at = new Date().toISOString();
+    const events = [
+      { id: 'ev-000000001', sessionId: 'KQEDQNEHCK', type: 'session.product_chosen', at, data: { product: 'TwinCards' } },
+      { id: 'ev-000000002', sessionId: 'KQEDQNEHCK', type: 'session.look_chosen', at, data: { look: 2 } },
+    ];
+    const one = await ctx.app.inject({ method: 'POST', url: '/v1/booth/events', headers: b.auth, payload: { events } });
+    expect(one.json()).toEqual({ accepted: 2, duplicates: 0 });
+    const two = await ctx.app.inject({ method: 'POST', url: '/v1/booth/events', headers: b.auth, payload: { events: [...events, { ...events[0], id: 'ev-000000003', type: 'printer.alert' }] } });
+    expect(two.json()).toEqual({ accepted: 1, duplicates: 2 });
+  });
+});
+
+describe('photo upload (resumable) and retention', () => {
+  const file = Buffer.from(Array.from({ length: 300_000 }, (_, i) => i % 251));
+  const sha = createHash('sha256').update(file).digest('hex');
+  const start = (auth: Record<string, string>, over: Record<string, unknown> = {}) =>
+    ctx.app.inject({ method: 'POST', url: '/v1/booth/uploads', headers: auth, payload: { sessionId: 'KQEDQNEHCK', kind: 'pose', pose: 1, contentType: 'image/jpeg', bytes: file.length, sha256: sha, ...over } });
+  const patch = (auth: Record<string, string>, id: string, offset: number, chunk: Buffer) =>
+    ctx.app.inject({ method: 'PATCH', url: `/v1/booth/uploads/${id}`, headers: { ...auth, 'content-type': 'application/offset+octet-stream', 'upload-offset': String(offset) }, payload: chunk });
+
+  it('uploads in chunks, resumes after a drop, and checks the hash', async () => {
+    const b = await enrolledBooth(ctx);
+    const s1 = (await start(b.auth)).json();
+    expect(s1).toMatchObject({ offset: 0, complete: false });
+    expect((await patch(b.auth, s1.uploadId, 0, file.subarray(0, 100_000))).json().offset).toBe(100_000);
+
+    // Connection dropped; booth asks again for the same slot and gets the same upload at 100k.
+    const s2 = (await start(b.auth)).json();
+    expect(s2).toMatchObject({ uploadId: s1.uploadId, offset: 100_000 });
+    // A stale offset is refused with the right one.
+    expect((await patch(b.auth, s1.uploadId, 0, file.subarray(0, 10))).statusCode).toBe(409);
+
+    const done = (await patch(b.auth, s1.uploadId, 100_000, file.subarray(100_000))).json();
+    expect(done).toMatchObject({ offset: file.length, complete: true });
+    const [row] = await ctx.sql`select * from photos`;
+    const path = join(ctx.photoDir, 'photos', b.boothId, 'KQEDQNEHCK', `${row.id}.jpg`);
+    expect(readFileSync(path).equals(file)).toBe(true);
+    // Venue keeps photos 7 days.
+    const days = (row.delete_after.getTime() - row.completed_at.getTime()) / 86400_000;
+    expect(Math.round(days)).toBe(7);
+    // Starting again after completion just says it's done.
+    expect((await start(b.auth)).json()).toMatchObject({ complete: true });
+  });
+
+  it('a corrupt file is refused and starts again from 0', async () => {
+    const b = await enrolledBooth(ctx);
+    const s = (await start(b.auth)).json();
+    const bad = Buffer.from(file); bad[5] ^= 0xff;
+    const r = await patch(b.auth, s.uploadId, 0, bad);
+    expect(r.statusCode).toBe(422);
+    expect((await start(b.auth)).json()).toMatchObject({ offset: 0, complete: false });
+  });
+
+  it("another booth can't see or write the upload", async () => {
+    const a = await enrolledBooth(ctx, 'Booth A');
+    const b = await enrolledBooth(ctx, 'Booth B');
+    const s = (await start(a.auth)).json();
+    expect((await patch(b.auth, s.uploadId, 0, file)).statusCode).toBe(404);
+    expect((await start(b.auth)).statusCode).toBe(409);
+  });
+
+  it('housekeeping deletes photos past retention', async () => {
+    const b = await enrolledBooth(ctx);
+    const s = (await start(b.auth)).json();
+    await patch(b.auth, s.uploadId, 0, file);
+    const [row] = await ctx.sql`select * from photos`;
+    const path = join(ctx.photoDir, 'photos', b.boothId, 'KQEDQNEHCK', `${row.id}.jpg`);
+    expect((await housekeeping(ctx.sql, ctx.app.photos)).photosDeleted).toBe(0);
+    expect(existsSync(path)).toBe(true);
+    const later = new Date(Date.now() + 8 * 86400_000);
+    expect((await housekeeping(ctx.sql, ctx.app.photos, later)).photosDeleted).toBe(1);
+    expect(existsSync(path)).toBe(false);
+    expect((await ctx.sql`select deleted_at from photos`)[0].deleted_at).not.toBeNull();
+  });
+});

@@ -1,0 +1,34 @@
+// Entry point. Config from environment (see .env.example); never hard-code secrets.
+import { buildApp } from './app.ts';
+import { connect, migrate } from './db.ts';
+import { housekeeping } from './housekeeping.ts';
+
+const env = (k: string, d?: string) => {
+  const v = process.env[k] ?? d;
+  if (v === undefined) throw new Error(`${k} is not set`);
+  return v;
+};
+
+const sql = connect(env('DATABASE_URL'));
+const ran = await migrate(sql);
+const app = await buildApp({
+  sql,
+  adminToken: env('ADMIN_TOKEN'),
+  photoDir: env('PHOTO_DIR', '/data/photos'),
+  galleryBaseUrl: process.env.GALLERY_BASE_URL || null,
+  heartbeatSeconds: Number(env('HEARTBEAT_SECONDS', '60')),
+  logger: true,
+  trustProxy: env('TRUST_PROXY', 'loopback,uniquelocal'),
+});
+if (ran.length) app.log.info({ ran }, 'migrations applied');
+
+const tidy = async () => {
+  try { app.log.info(await housekeeping(sql, app.photos), 'housekeeping'); } catch (e) { app.log.error(e, 'housekeeping failed'); }
+};
+setInterval(tidy, 3600_000).unref();
+void tidy();
+
+await app.listen({ host: '0.0.0.0', port: Number(env('PORT', '8640')) });
+for (const sig of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(sig, async () => { await app.close(); await sql.end({ timeout: 5 }); process.exit(0); });
+}

@@ -1,0 +1,12 @@
+{
+  "name": "tenon",
+  "private": true,
+  "packageManager": "pnpm@11.23.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "db:up": "wsl -d Ubuntu-24.04 -- docker compose -f infra/compose.dev.yml up -d --wait",
+    "db:down": "wsl -d Ubuntu-24.04 -- docker compose -f infra/compose.dev.yml down"
+  }
+}

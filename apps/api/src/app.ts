@@ -1,0 +1,92 @@
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import type { Sql } from './db.ts';
+import { sha256, sameHash } from './ids.ts';
+import { deviceRoutes } from './routes/device.ts';
+import { adminRoutes } from './routes/admin.ts';
+import { PhotoStore } from './storage.ts';
+
+export interface AppOptions {
+  sql: Sql;
+  /** Bearer token for /admin until portal accounts exist (Stage 6). From .env, never committed. */
+  adminToken: string;
+  photoDir: string;
+  galleryBaseUrl?: string | null;
+  heartbeatSeconds?: number;
+  logger?: boolean;
+  /** Proxies we sit behind (the tunnel); lets rate limits see the guest's real address. */
+  trustProxy?: boolean | string;
+}
+
+declare module 'fastify' {
+  interface FastifyRequest { boothId?: string }
+  interface FastifyInstance { opts: Required<Omit<AppOptions, 'logger' | 'trustProxy'>>; photos: PhotoStore }
+}
+
+export class HttpError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string, message?: string) { super(message ?? code); this.status = status; this.code = code; }
+}
+
+/** Parse with zod or answer 400 with the field errors. */
+export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T> {
+  const r = schema.safeParse(value);
+  if (!r.success) throw new HttpError(400, 'invalid', z.prettifyError(r.error));
+  return r.data;
+}
+
+export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
+  if (o.adminToken.length < 24) throw new Error('ADMIN_TOKEN must be at least 24 characters');
+  const app = Fastify({ logger: o.logger ?? false, trustProxy: o.trustProxy ?? false, bodyLimit: 2 * 1024 * 1024 });
+  app.decorate('opts', {
+    sql: o.sql, adminToken: o.adminToken, photoDir: o.photoDir,
+    galleryBaseUrl: o.galleryBaseUrl ?? null, heartbeatSeconds: o.heartbeatSeconds ?? 60,
+  });
+  app.decorate('photos', new PhotoStore(o.photoDir));
+
+  app.setErrorHandler((err: Error & { statusCode?: number; code?: string }, req, reply) => {
+    if (err instanceof HttpError) return reply.code(err.status).send({ error: err.code, message: err.message });
+    if (err.statusCode && err.statusCode < 500) return reply.code(err.statusCode).send({ error: err.code ?? 'bad_request', message: err.message });
+    req.log.error(err);
+    return reply.code(500).send({ error: 'server_error' });
+  });
+
+  app.get('/health', async () => {
+    await o.sql`select 1`;
+    return { ok: true };
+  });
+
+  const adminHash = sha256(o.adminToken);
+  const adminAuth = async (req: FastifyRequest) => {
+    const token = bearer(req);
+    if (!token || !sameHash(sha256(token), adminHash)) throw new HttpError(401, 'unauthorised');
+  };
+
+  const boothAuth = async (req: FastifyRequest) => {
+    const token = bearer(req);
+    const dot = token?.indexOf('.') ?? -1;
+    if (!token || dot < 0) throw new HttpError(401, 'unauthorised');
+    const boothId = token.slice(0, dot);
+    const hash = sha256(token.slice(dot + 1));
+    const keys = await o.sql<{ id: string; key_hash: Buffer }[]>`
+      select id, key_hash from booth_keys where booth_id = ${boothId} and revoked_at is null`;
+    const key = keys.find((k) => sameHash(k.key_hash, hash));
+    if (!key) throw new HttpError(401, 'unauthorised');
+    req.boothId = boothId;
+    // Cheap "last used" stamp, at most once a minute per key.
+    await o.sql`update booth_keys set last_used_at = now()
+      where id = ${key.id} and (last_used_at is null or last_used_at < now() - interval '1 minute')`;
+  };
+
+  await app.register(async (r) => { r.addHook('onRequest', adminAuth); await adminRoutes(r); }, { prefix: '/admin' });
+  await app.register(async (r) => { await deviceRoutes(r, boothAuth); }, { prefix: '/v1' });
+  return app;
+}
+
+function bearer(req: FastifyRequest): string | null {
+  const h = req.headers.authorization;
+  return h?.startsWith('Bearer ') ? h.slice(7).trim() : null;
+}
+
+export type Reply = FastifyReply;

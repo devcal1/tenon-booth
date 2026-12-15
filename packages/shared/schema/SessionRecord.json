@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 16,
+      "pattern": "^[0-9A-HJKMNP-TV-Z]+$"
+    },
+    "venueId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "eventId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "product": {
+      "type": "string",
+      "enum": [
+        "TwinCards",
+        "Postcard",
+        "DigitalOnly"
+      ]
+    },
+    "templateId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "look": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "poses": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "retakes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8
+    },
+    "paidCents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "extraCopies": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "extrasPaidCents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "refundedCents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "sheetsPrinted": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "freeEvent": {
+      "type": "boolean"
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    },
+    "closedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "venueId",
+    "eventId",
+    "product",
+    "templateId",
+    "look",
+    "poses",
+    "retakes",
+    "paidCents",
+    "extraCopies",
+    "extrasPaidCents",
+    "refundedCents",
+    "sheetsPrinted",
+    "freeEvent",
+    "startedAt",
+    "closedAt",
+    "outcome"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "uploadId": {
+      "type": "string"
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "complete": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "uploadId",
+    "offset",
+    "bytes",
+    "complete"
+  ]
+}
