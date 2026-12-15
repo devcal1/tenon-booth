@@ -2,10 +2,10 @@
 
 
 
-**Current stage:** Stage 4 (cloud backend) started 2026-12-15. Stage 2 has tablet checks left (lit camera test, tune looks, Big Mirror at 1 m); Stage 3 has the Pi 5 repeat left.
+**Current stage:** Stage 4 (cloud backend) passed its gate on 2026-12-15. Next: finish Stage 2 at the tablet, then Stage 5 (payments). Stage 2 has tablet checks left (lit camera test, tune looks, Big Mirror at 1 m); Stage 3 has the Pi 5 repeat left.
 
 ## Next up (handoff)
-- **Stage 4 gate:** every item is shown (enrolled, syncing config, uploading photos, reporting health), now over the public address. Waiting for the owner's OK. Only the UPS (a purchase) is left.
+- **Stage 4 gate passed (owner, 2026-12-15).** Left over: buy a UPS for the server.
 - **Stage 2, needs the owner at the tablet:** lit camera test with cabinet-style light (locked exposure and white balance), tune the five looks on real photos, check Big Mirror at 1 m.
 - **Stage 3:** repeat the 20-print soak on the Pi 5 once it's bought.
 - **Before Stage 5:** choose the payment provider (`docs/spikes/payments-research.md`).
@@ -57,7 +57,7 @@
   - On this PC's USB port the tablet runs down while in use (45% to 41% in about half an hour on 2026-12-15). Check it charges on its own supply: a flat tablet is an offline booth.
   - The cabinet should still cover the button.
 - UPS.
-- Gate: a booth enrolled, syncing config, uploading photos and reporting health.
+- ~~Gate: a booth enrolled, syncing config, uploading photos and reporting health~~ passed 2026-12-15.
 
 ## Stage 2 progress
 

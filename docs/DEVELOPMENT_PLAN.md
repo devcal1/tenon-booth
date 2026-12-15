@@ -95,7 +95,7 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 
 ⟲ **/clear**
 
-### Stage 4: Cloud backend
+### Stage 4: Cloud backend ✅ (gate passed 2026-12-15)
 **Goal:** booths become managed, connected devices.
 - Data model: organisations/venues → booths → events → sessions → photos; templates, pricing and promo codes.
 - Device enrolment and auth (per-booth credentials, revocable).
