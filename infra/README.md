@@ -61,7 +61,7 @@ Booths at venues reach `https://api.scoochbooth.com.au` through a Cloudflare Tun
 
 An outside watcher (UptimeRobot, free plan: its terms allow business use, 5-minute checks) reads `https://api.scoochbooth.com.au/v1/status` and alerts the owner. The page is public and says only whether things are ok.
 
-| Monitor (type Keyword, alert when the keyword is missing) | Keyword | Alerts when |
+| Monitor (type Keyword, "Start incident when keyword does not exist") | Keyword | Alerts when |
 |---|---|---|
 | Scooch server | `"server":"ok"` | The server, its database, the internet link or the tunnel is down |
 | Scooch backups | `"backup":"ok"` | No backup has reached the NAS for two days, or backups are off |
@@ -83,4 +83,4 @@ Until 2026-12-15 the server was a hand-run Compose stack in `~/scooch` on the bo
 
 ## Still to set up (Stage 4)
 
-Go live with the tunnel (above), UPS, and the monitors above in UptimeRobot.
+UPS.

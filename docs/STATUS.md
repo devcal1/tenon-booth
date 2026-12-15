@@ -46,14 +46,14 @@
   - **Booth 1 syncs through the public address (2026-12-15)**, with a new key. Always Use HTTPS is on in Cloudflare. Right after the name server change Google's DNS still had the old GoDaddy answers; the owner cleared them on Google's cache page.
   - **Photo upload through the tunnel checked (2026-12-15):** session `7BF02YF8Q0` (Postcard, 4 poses, 1 retake, 1 sheet printed): all 5 files (2.5 MB) arrived within 2 seconds and match the tablet's by sha256. Its template is recorded as `door`, so the 0.3.2 fix is confirmed.
 
-- **Monitoring (2026-12-15):** API 0.5.1 has a public `/v1/status` (server, backup, disk: ok or not, nothing else), released to the store. The watcher is UptimeRobot's free plan, set up as in `infra/README.md` (Monitoring). **Waiting on the owner:** Update in Umbrel, and an UptimeRobot account. Then make the three monitors and prove an alert arrives. 30 API tests.
+- **Monitoring (2026-12-15):** API 0.5.1 has a public `/v1/status` (server, backup, disk: ok or not, nothing else), released to the store. The watcher is UptimeRobot's free plan, set up as in `infra/README.md` (Monitoring). 0.5.1 is on the Umbrel, and the three monitors run in the owner's UptimeRobot account (email alerts). An incident was set off on purpose on 2026-12-15; **owner to confirm the email arrived**. Phone alerts need the UptimeRobot app signed in, then Push in-app ticked on each monitor. 30 API tests.
 
 ### Still to do in Stage 4
 - Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
 - **Power button: done.** Owner checked at the tablet (2026-12-15): the real button and leaving kiosk both work. Left over:
   - On this PC's USB port the tablet runs down while in use (45% to 41% in about half an hour on 2026-12-15). Check it charges on its own supply: a flat tablet is an offline booth.
   - The cabinet should still cover the button.
-- UPS. Finish the monitoring (above).
+- UPS.
 - Gate: a booth enrolled, syncing config, uploading photos and reporting health.
 
 ## Stage 2 progress
