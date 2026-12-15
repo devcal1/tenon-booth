@@ -23,7 +23,7 @@
 
 - **Found on the tablet:** pressing its power button turns the screen off, and Android then blocks the app's network, so the booth shows offline until it is woken (13:04 to 13:52 that day).
 
-- **Backups (2026-12-15):** built and rehearsed end to end in WSL; release 0.3.1 is in the Umbrel's registry. See `infra/README.md`. **Running since 2026-12-15:** set up by the owner; the first backup (30 photos, 18 MB) reached the NAS and matched. Still to do: try one restore from the real NAS copy, then delete the old `~/scooch` folder on the Umbrel.
+- **Backups (2026-12-15):** built and rehearsed end to end in WSL; release 0.3.1 is in the Umbrel's registry. See `infra/README.md`. **Running since 2026-12-15:** set up by the owner; the first backup (30 photos, 18 MB) reached the NAS and matched. Restore from the real NAS copy tested the same day with `infra/umbrel/restore-test.sh`: 11 tables and all 30 photo files matched the live app. Still to do: delete the old `~/scooch` folder on the Umbrel (owner's OK needed).
 - **Photos tab (2026-12-15):** built as Session roll (0.4.0 in the repo), checked with sample data only. **Live** on the Umbrel as 0.4.0 since 2026-12-15 (store pushed, login wall checked, the booth uploaded a session straight after the update). Booths don't make or upload GIFs yet; the tab shows them once they do.
 - **Sample shoots (2026-12-15):** three invented shoots (Twin Cards, Postcard with an event, Digital only) in their own panel under the real photos, as the example for future layouts. Files in `data/photos/samples`, never database rows. `infra/umbrel/samples.sh` puts them on the server, `samples.sh remove` takes them off. The pictures stay out of git.
 

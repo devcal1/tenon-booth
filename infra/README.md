@@ -40,6 +40,8 @@ Nightly at 02:45 Sydney time (hourly retries unless the NAS refuses the login, c
 
 Rehearsed in WSL on 2026-12-15 (wrong password, NAS off, damaged and missing files, total loss, fresh install).
 
+**Test it now and then** (it only reads the live app; the owner types the sudo password): copy `umbrel/restore-test.sh` to the Umbrel as `scooch-restore-test.sh` and run `ssh -t umbrel sudo bash scooch-restore-test.sh`. It restores the real NAS copy into a throw-away database, compares it with the live one and deletes it. Passed 2026-12-15.
+
 ## Sample shoots
 
 `infra/umbrel/samples.sh` copies three invented shoots into the portal's Photos tab; `infra/umbrel/samples.sh remove` deletes them. It needs the mockup photos and soak-test prints, which exist only on the dev PC. Run it again after a reinstall: samples are not backed up.
