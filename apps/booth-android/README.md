@@ -72,3 +72,9 @@ tuning (tablet/fake camera, brightness steps, lock exposure and white balance, m
 
 If HOME is ever left pointing at the booth after leaving kiosk: `adb shell cmd package set-home-activity com.android.launcher3/com.android.searchlauncher.SearchLauncher`.
 
+
+## Connect to the Scooch server (Stage 4)
+
+1. On the server, make the booth and a one-time code (`POST /admin/booths`, then `POST /admin/booths/<id>/enrolment-code`; the portal does this from Stage 6).
+2. On the booth: operator menu → **Server** → server address (e.g. `http://192.168.1.159:8640` on the LAN) and the code → **Connect**.
+3. The booth then syncs every minute: health, settings, usage, sessions and photos. Venue, prices, template and staff PIN come from the server while connected. **Disconnect** goes back to the menu's own settings.

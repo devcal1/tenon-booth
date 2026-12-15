@@ -16,9 +16,12 @@
 - **API contract** `packages/shared` (zod → JSON Schemas in `schema/` for the booth app): enrolment, config, heartbeat, crash reports, session records, event batches, resumable uploads.
 - **API** `apps/api` (Fastify + Postgres, migration `001_init.sql`): orgs → venues → booths → events → sessions → photos, templates, prices, promo codes, booth name history, keys, heartbeats, crashes. Admin API (`ADMIN_TOKEN`): orgs, venues, prices, events, templates, promo codes, booths (create, rename/move with history, staff PIN, enrolment code, revoke, fleet list with online/printer/media). Device API: enrol, config with ETag, heartbeat, crashes, session upsert, idempotent events, resumable photo upload. Hourly housekeeping deletes photos past venue retention.
 - **Tests:** 20 integration tests against Postgres 17 (`cd apps/api && pnpm test` after `pnpm db:up`), all passing.
+- **Booth app 0.3.0 (2026-12-15):** `cloud/` package. Operator menu → Server: address + one-time code connects the booth; key encrypted with the Android Keystore. Sync loop every heartbeat (60 s): heartbeat → config if its version changed (applied when the booth is next on Attract) → crash reports → usage events (Room outbox) → session records → photos of closed sessions (only while idle, 512 KB resumable chunks). Venue, event, prices, template and staff PIN (PBKDF2 hash) come from the server while connected and show read-only in the menu. Room v1 → v2 migration keeps existing sessions. 66 app + 35 core tests (6 new: sync against a fake server, migration).
+- **On the tablet against Umbrel (2026-12-15):** enrolled as **Booth 1 · Scooch HQ** (`bth_ZP23M94M1D`, org "Scooch", venue "Scooch HQ": starter names, rename any time). Server sees it online with app 0.3.0, kiosk on, printer ready 114/150, battery, free disk. The 6 sessions already on the tablet synced and all 25 photo files (14 MB) arrived. Renaming the booth on the server reached the tablet within a minute. **Stage 4 gate items shown:** enrolled, syncing config, uploading photos, reporting health. Tablet uses the server's LAN address `http://192.168.1.159:8640` until the tunnel exists.
 
 ### Still to do in Stage 4
-- Booth app: enrol screen in the operator menu, config sync (use name, prices, venue, PIN), heartbeat, session/event upload, photo upload worker (WorkManager), crash reporter.
+- Run one fresh guest session on the tablet and check its venue stamp and usage events on the server (old sessions predate both).
+- Local photo clean-up on the tablet after upload (disk is fine for now: 40 GB free).
 - Tunnel (public HTTPS for booths at venues), encrypted off-site backups, UPS, uptime monitoring.
 - Gate: a booth enrolled, syncing config, uploading photos and reporting health.
 
@@ -58,7 +61,7 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 
 - Check Big Mirror on the tablet (legibility at 1 m, tap reach, eyes-up blackout).
 
-- Move the operator PIN to cloud config (Stage 4). It can be changed in the menu now; the default still has to be changed at provisioning.
+- ~~Move the operator PIN to cloud config~~ done in Stage 4: set it per booth on the server (`PATCH /admin/booths/:id {operatorPin}`).
 
 - Real gallery domain (Stage 7).
 
