@@ -138,7 +138,8 @@ export async function deviceRoutes(app: FastifyInstance, boothAuth: (req: Fastif
       return state(row);
     });
 
-    r.patch('/booth/uploads/:id', async (req, reply) => {
+    // PATCH (tus style) or POST: Android's HttpURLConnection can't send PATCH.
+    r.route({ method: ['PATCH', 'POST'], url: '/booth/uploads/:id', handler: async (req, reply) => {
       const chunk = req.body;
       if (!Buffer.isBuffer(chunk)) throw new HttpError(415, 'send_octet_stream');
       const offset = Number(req.headers['upload-offset']);
@@ -174,7 +175,7 @@ export async function deviceRoutes(app: FastifyInstance, boothAuth: (req: Fastif
       });
       reply.header('upload-offset', String(out.received));
       return state(out);
-    });
+    } });
 
     r.get('/booth/sessions/:id/uploads', async (req) => {
       const id = parse(SessionId, (req.params as { id: string }).id);

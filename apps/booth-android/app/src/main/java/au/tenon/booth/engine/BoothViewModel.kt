@@ -33,6 +33,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
+import android.app.ActivityManager
+import android.os.BatteryManager
+import android.os.Build
+import android.os.StatFs
+import au.tenon.booth.cloud.BeatInfo
+import au.tenon.booth.cloud.CloudConfig
+import au.tenon.booth.cloud.CloudStore
+import au.tenon.booth.cloud.CloudSync
+import au.tenon.booth.cloud.CrashReporter
+import au.tenon.booth.cloud.DeviceInfo
+import au.tenon.booth.cloud.PrinterBeat
+import au.tenon.booth.data.SessionContext
+import kotlinx.coroutines.flow.first
 
 /**
  * Wires the booth together for the app. The camera is the tablet's front camera (or the fake one,
@@ -40,10 +53,22 @@ import java.io.File
  */
 class BoothViewModel(app: Application) : AndroidViewModel(app) {
     private val db = BoothDb.open(app)
-    val store = SessionStore(db, app.filesDir)
+    private val cloudStore = CloudStore(app)
+    /** The server's config as applied to the booth (changes wait until the booth is idle). */
+    private var cloudConfig: CloudConfig? = cloudStore.config()
+    val store = SessionStore(db, app.filesDir, context = {
+        cloudConfig?.let { SessionContext(it.venue?.id, it.event?.id, it.defaultTemplate, it.event?.freeEvent ?: false) } ?: SessionContext()
+    })
 
-    private val _settings = MutableStateFlow(Settings.load(app))
+    /** Settings as set in the operator menu (saved on the tablet). */
+    private val _local = MutableStateFlow(Settings.load(app))
+    val localSettings: StateFlow<Settings> = _local.asStateFlow()
+    /** What the booth runs with: the local settings plus the server's venue, prices, template and PIN. */
+    private val _settings = MutableStateFlow(_local.value.withCloud(cloudConfig))
     val settings: StateFlow<Settings> = _settings.asStateFlow()
+
+    private val appVersion = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "dev"
+    private val crashDir = File(app.filesDir, "crashes")
 
     private val fakeCamera = FakeCamera()
     /** The real camera. The activity binds it to its lifecycle; the mirror shows its preview. */
@@ -59,10 +84,70 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
     val controller: StateFlow<BoothController> = _controller.asStateFlow()
 
     private var watch: Job? = null
+    private var pendingConfig: CloudConfig? = null
+
+    val cloud = CloudSync(
+        store = cloudStore, db = db, sessions = store, crashDir = crashDir, appVersion = appVersion,
+        device = DeviceInfo(Build.MODEL.take(100), Build.VERSION.RELEASE.take(20), appVersion.take(40)),
+        beat = ::beat, isIdle = { isIdle }, onConfig = ::configArrived,
+    )
 
     init {
+        CrashReporter.install(crashDir, appVersion)
         viewModelScope.launch { _controller.value.recover() }
         watch = _controller.value.watchPrinter()
+        cloud.start(viewModelScope)
+    }
+
+    /** New server config: apply now if idle, else when the guest's session is over. */
+    private fun configArrived(c: CloudConfig) {
+        viewModelScope.launch {
+            pendingConfig = c
+            _controller.value.state.first { it is State.Attract }
+            pendingConfig?.let { applyCloud(it) }
+        }
+    }
+
+    private fun applyCloud(c: CloudConfig) {
+        pendingConfig = null
+        val wasRunning = _settings.value
+        cloudConfig = c
+        val next = _local.value.withCloud(c)
+        if (next != wasRunning) rebuild(next)
+    }
+
+    /** Forget the server: back to the operator menu's own venue, prices and PIN. */
+    fun disconnectCloud() {
+        viewModelScope.launch {
+            cloud.disconnect()
+            cloudConfig = null
+            pendingConfig = null
+            rebuild(_local.value)
+        }
+    }
+
+    private suspend fun beat(): BeatInfo {
+        val c = _controller.value
+        val p = c.printer.value
+        val app = getApplication<Application>()
+        val am = app.getSystemService(ActivityManager::class.java)
+        val bm = app.getSystemService(BatteryManager::class.java)
+        return BeatInfo(
+            printer = PrinterBeat(
+                state = when {
+                    p == null -> "unknown"
+                    p.ready -> "ready"
+                    p.health == PrinterHealth.Offline -> "offline"
+                    p.health == PrinterHealth.OutOfMedia -> "needs_staff"
+                    else -> "fault"
+                },
+                problem = p?.problem?.take(60), mediaLeft = p?.remaining, mediaTotal = p?.capacity,
+            ),
+            mode = c.mode.name,
+            kiosk = am?.lockTaskModeState?.let { it != ActivityManager.LOCK_TASK_MODE_NONE } ?: false,
+            freeDiskMb = runCatching { (StatFs(app.filesDir.path).availableBytes / 1_048_576).toInt() }.getOrNull(),
+            batteryPct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 },
+        )
     }
 
     private fun build(): BoothController {
@@ -89,12 +174,18 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
             store = store,
             composer = composer,
             printMode = printMode,
+            record = { type, sid, data -> viewModelScope.launch { cloud.record(type, sid, data) } },
         )
     }
 
     /** Save settings from the operator menu. The flow restarts at Attract with them. */
     fun update(s: Settings) {
         Settings.save(getApplication(), s)
+        _local.value = s
+        rebuild(s.withCloud(cloudConfig))
+    }
+
+    private fun rebuild(s: Settings) {
         _settings.value = s
         watch?.cancel()
         _controller.value = build()

@@ -45,11 +45,35 @@ data class Settings(
     val fakeMediaRunsOutAfter: Int = -1,
     /** Speeds up fake payment/printing for demos. */
     val fastDemo: Boolean = true,
+    /** Staff PIN from the server (PBKDF2 hash). Never saved locally; filled in by [withCloud]. */
+    @kotlinx.serialization.Transient val pinHash: String? = null,
 ) {
     /** Still the PIN published in this public repo. */
-    val defaultPin get() = pin == DEFAULT_PIN
+    val defaultPin get() = pinHash == null && pin == DEFAULT_PIN
 
     val prices get() = Prices(twinCardsCents, postcardCents, digitalCents, extraCopyCents)
+
+    /**
+     * The settings the booth runs with: these local ones, with venue, event, prices, template and
+     * staff PIN taken from the server's [cloud] config when the booth is connected.
+     */
+    fun withCloud(cloud: au.tenon.booth.cloud.CloudConfig?): Settings = if (cloud == null) this else copy(
+        venueName = cloud.venue?.theme?.name ?: venueName,
+        tagline = cloud.venue?.theme?.tagline ?: if (cloud.venue != null) "" else tagline,
+        whiteLabel = cloud.venue?.theme?.whiteLabel ?: whiteLabel,
+        eventLine = cloud.event?.name ?: eventLine,
+        freeEvent = cloud.event?.freeEvent ?: false,
+        twinCardsCents = cloud.prices.twinCards,
+        postcardCents = cloud.prices.postcard,
+        digitalCents = cloud.prices.digitalOnly,
+        extraCopyCents = cloud.prices.extraCopy,
+        template = cloud.templateFamily ?: template,
+        pinHash = cloud.operatorPin,
+        galleryBase = cloud.galleryBaseUrl?.takeIf { it.isNotBlank() } ?: galleryBase,
+    )
+
+    /** Staff PIN check: the server's hashed PIN when it set one, otherwise the local PIN. */
+    fun pinMatches(entered: String) = pinHash?.let { au.tenon.booth.cloud.PinHash.check(entered, it) } ?: (entered == pin)
     val cameraTuning get() = au.tenon.booth.hw.CameraTuning(exposureSteps, lockAeAwb, mirrorPrints)
 
     companion object {

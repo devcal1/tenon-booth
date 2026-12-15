@@ -8,7 +8,11 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import au.tenon.booth.core.flow.Product
 import au.tenon.booth.core.flow.Session
 import java.io.File
@@ -36,6 +40,15 @@ data class SessionRecord(
     val refundedCents: Int = 0,
     /** Set when the cloud has the record and photos (Stage 4). */
     val uploadedAt: Long? = null,
+    // Stage 4: what the cloud needs to report on the session.
+    val venueId: String? = null,
+    val eventId: String? = null,
+    val templateId: String? = null,
+    val freeEvent: Boolean = false,
+    val sheetsPrinted: Int = 0,
+    /** Bumped on every change; the cloud sync sends the record again when it's newer than [syncedAt]. */
+    val updatedAt: Long = 0,
+    val syncedAt: Long? = null,
 ) {
     fun toSession() = Session(
         id = id,
@@ -66,36 +79,89 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE id = :id") suspend fun get(id: String): SessionRecord?
     @Query("SELECT * FROM sessions WHERE closedAt IS NULL ORDER BY createdAt") suspend fun open(): List<SessionRecord>
     @Query("SELECT * FROM sessions ORDER BY createdAt DESC LIMIT :limit") suspend fun recent(limit: Int): List<SessionRecord>
-    @Query("UPDATE sessions SET closedAt = :at, outcome = :outcome, refundedCents = refundedCents + :refund WHERE id = :id")
-    suspend fun close(id: String, at: Long, outcome: String, refund: Int)
+    @Query("UPDATE sessions SET closedAt = :at, outcome = :outcome, refundedCents = refundedCents + :refund, sheetsPrinted = :sheets, updatedAt = :at WHERE id = :id")
+    suspend fun close(id: String, at: Long, outcome: String, refund: Int, sheets: Int)
+    @Query("SELECT * FROM sessions WHERE syncedAt IS NULL OR syncedAt < updatedAt ORDER BY createdAt LIMIT :limit")
+    suspend fun unsynced(limit: Int): List<SessionRecord>
+    @Query("UPDATE sessions SET syncedAt = :at WHERE id = :id") suspend fun synced(id: String, at: Long)
+    /** Closed sessions whose photos aren't all in the cloud yet. */
+    @Query("SELECT * FROM sessions WHERE closedAt IS NOT NULL AND uploadedAt IS NULL ORDER BY createdAt LIMIT :limit")
+    suspend fun notUploaded(limit: Int): List<SessionRecord>
+    @Query("UPDATE sessions SET uploadedAt = :at WHERE id = :id") suspend fun uploaded(id: String, at: Long)
+    @Query("SELECT COUNT(*) FROM sessions WHERE closedAt IS NOT NULL AND uploadedAt IS NULL") suspend fun pendingUploads(): Int
     @Query("SELECT COUNT(*) FROM sessions WHERE createdAt >= :since") suspend fun countSince(since: Long): Int
     @Query("SELECT COALESCE(SUM(paidCents + extrasPaidCents - refundedCents), 0) FROM sessions WHERE createdAt >= :since")
     suspend fun takingsSince(since: Long): Int
 }
 
-@Database(entities = [SessionRecord::class], version = 1, exportSchema = false)
+/** A usage event waiting to go to the cloud (session steps, staff alerts). Deleted once sent. */
+@Entity(tableName = "outbox")
+data class OutboxEvent(
+    @PrimaryKey val id: String,
+    val sessionId: String?,
+    val type: String,
+    val at: Long,
+    /** JSON object. */
+    val data: String,
+)
+
+@Dao
+interface OutboxDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun add(e: OutboxEvent)
+    @Query("SELECT * FROM outbox ORDER BY at LIMIT :limit") suspend fun next(limit: Int): List<OutboxEvent>
+    @Query("DELETE FROM outbox WHERE id IN (:ids)") suspend fun remove(ids: List<String>)
+    @Query("SELECT COUNT(*) FROM outbox") suspend fun count(): Int
+}
+
+@Database(entities = [SessionRecord::class, OutboxEvent::class], version = 2, exportSchema = false)
 abstract class BoothDb : RoomDatabase() {
     abstract fun sessions(): SessionDao
+    abstract fun outbox(): OutboxDao
 
     companion object {
-        fun open(context: Context) = Room.databaseBuilder(context, BoothDb::class.java, "booth.db").build()
+        /** Stage 4: cloud fields on sessions, and the outbox. Existing sessions count as not yet synced. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (col in listOf("venueId TEXT", "eventId TEXT", "templateId TEXT", "freeEvent INTEGER NOT NULL DEFAULT 0",
+                    "sheetsPrinted INTEGER NOT NULL DEFAULT 0", "updatedAt INTEGER NOT NULL DEFAULT 0", "syncedAt INTEGER")) {
+                    db.execSQL("ALTER TABLE sessions ADD COLUMN $col")
+                }
+                db.execSQL("UPDATE sessions SET updatedAt = COALESCE(closedAt, createdAt)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS outbox (id TEXT NOT NULL PRIMARY KEY, sessionId TEXT, type TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)")
+            }
+        }
+
+        fun open(context: Context) = Room.databaseBuilder(context, BoothDb::class.java, "booth.db").addMigrations(MIGRATION_1_2).build()
     }
 }
 
+/** Where the booth is when a session starts, from the cloud config (all null when not connected). */
+data class SessionContext(val venueId: String? = null, val eventId: String? = null, val templateId: String? = null, val freeEvent: Boolean = false)
+
 /** Session records plus their photo files on disk (`files/sessions/<id>/pose<n>.jpg`). */
-class SessionStore(private val db: BoothDb, private val root: File, private val now: () -> Long = System::currentTimeMillis) {
+class SessionStore(
+    private val db: BoothDb,
+    private val root: File,
+    private val context: () -> SessionContext = { SessionContext() },
+    private val now: () -> Long = System::currentTimeMillis,
+) {
     private val dao get() = db.sessions()
 
     suspend fun save(s: Session) {
-        val created = dao.get(s.id)?.createdAt ?: now()
         val existing = dao.get(s.id)
+        val created = existing?.createdAt ?: now()
+        // Venue/event/template are stamped once, when the session starts.
+        val ctx = if (existing == null) context() else SessionContext(existing.venueId, existing.eventId, existing.templateId, existing.freeEvent)
         dao.upsert(SessionRecord.of(s, created).copy(
             closedAt = existing?.closedAt, outcome = existing?.outcome,
             refundedCents = existing?.refundedCents ?: 0, uploadedAt = existing?.uploadedAt,
+            venueId = ctx.venueId, eventId = ctx.eventId, templateId = ctx.templateId, freeEvent = ctx.freeEvent,
+            sheetsPrinted = existing?.sheetsPrinted ?: 0, updatedAt = maxOf(now(), (existing?.updatedAt ?: 0) + 1), syncedAt = existing?.syncedAt,
         ))
     }
 
-    suspend fun close(id: String, outcome: String, refundCents: Int = 0) = dao.close(id, now(), outcome, refundCents)
+    suspend fun close(id: String, outcome: String, refundCents: Int = 0, sheetsPrinted: Int = 0) =
+        dao.close(id, maxOf(now(), (dao.get(id)?.updatedAt ?: 0) + 1), outcome, refundCents, sheetsPrinted)
 
     /** Paid sessions that never finished, e.g. after a power cut. Oldest first. */
     suspend fun unfinished(): List<Session> = dao.open().map { it.toSession() }

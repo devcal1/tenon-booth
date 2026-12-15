@@ -93,8 +93,8 @@ fun BoothApp(vm: BoothViewModel, kiosk: KioskControls) {
         Screen(state, env)
         OperatorCorner { overlay = Overlay.Pin }
         when (overlay) {
-            Overlay.Pin -> PinPad(settings.pin, onCancel = { overlay = Overlay.None }) { overlay = Overlay.Menu }
-            Overlay.Menu -> OperatorMenu(vm, kiosk, settings, onClose = { overlay = Overlay.None })
+            Overlay.Pin -> PinPad(settings::pinMatches, onCancel = { overlay = Overlay.None }) { overlay = Overlay.Menu }
+            Overlay.Menu -> OperatorMenu(vm, kiosk, vm.localSettings.collectAsState().value, settings, onClose = { overlay = Overlay.None })
             Overlay.None -> {}
         }
     }
@@ -113,7 +113,7 @@ private fun OperatorCorner(open: () -> Unit) {
 }
 
 @Composable
-private fun PinPad(pin: String, onCancel: () -> Unit, onOk: () -> Unit) {
+private fun PinPad(matches: (String) -> Boolean, onCancel: () -> Unit, onOk: () -> Unit) {
     var entered by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
     // Leave the pad on its own if nobody uses it (a guest found the corner).
@@ -136,7 +136,7 @@ private fun PinPad(pin: String, onCancel: () -> Unit, onOk: () -> Unit) {
                             wrong = false
                             when (k) {
                                 "✕" -> if (entered.isEmpty()) onCancel() else entered = entered.dropLast(1)
-                                "OK" -> if (entered == pin) onOk() else { wrong = true; entered = "" }
+                                "OK" -> if (matches(entered)) onOk() else { wrong = true; entered = "" }
                                 else -> if (entered.length < 8) entered += k
                             }
                         },
@@ -148,7 +148,9 @@ private fun PinPad(pin: String, onCancel: () -> Unit, onOk: () -> Unit) {
 }
 
 @Composable
-private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settings, onClose: () -> Unit) {
+private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settings, running: Settings, onClose: () -> Unit) {
+    val cloud by vm.cloud.status.collectAsState()
+    val fromServer = cloud.link != null
     var s by remember(saved) { mutableStateOf(saved) }
     var newPin by remember { mutableStateOf("") }
     val controller by vm.controller.collectAsState()
@@ -164,11 +166,24 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
         Row(Modifier.fillMaxSize().padding(40.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
             Column(Modifier.width(560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Operator menu", style = body(40, Th.fg, FontWeight.Bold))
+                cloud.link?.let { Text("${it.boothName}  ·  ${it.boothId}", style = body(22, Th.fg, FontWeight.SemiBold)) }
                 Text(today, style = body(24, Th.acc, FontWeight.SemiBold))
-                if (saved.defaultPin) Text(
+                if (running.defaultPin) Text(
                     "The PIN is still the default 2580, which anyone can look up. Set a new one under Staff PIN.",
                     Modifier.clip(RoundedCornerShape(12.dp)).background(Th.bad).padding(14.dp), style = body(20, Color.White, FontWeight.SemiBold),
                 )
+                if (fromServer) {
+                    Section("Venue and prices (set on the server)")
+                    Text(
+                        listOf(
+                            "Venue: ${running.venueName}" + (running.tagline.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                            "Event: ${running.eventLine.ifBlank { "none (today's date)" }}" + (if (running.freeEvent) " · host pays" else ""),
+                            "Template: ${if (running.template == "gallery") "Gallery" else "Doorway"}" + (if (running.whiteLabel) " · white-label" else ""),
+                            "Prices: Twin Cards ${money(running.twinCardsCents)} · Postcard ${money(running.postcardCents)} · Digital ${money(running.digitalCents)} · extra copy ${money(running.extraCopyCents)}",
+                        ).joinToString("\n"),
+                        style = body(20, Th.fg),
+                    )
+                } else {
                 Section("Print template")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Choice("Doorway", s.template == "door") { s = s.copy(template = "door") }
@@ -180,6 +195,7 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
                 Field("Event line (blank = today's date)", s.eventLine) { s = s.copy(eventLine = it) }
                 Toggle("White-label (no “by Scooch”)", s.whiteLabel) { s = s.copy(whiteLabel = it) }
                 Toggle("Free event (host pays)", s.freeEvent) { s = s.copy(freeEvent = it) }
+                }
                 Section("Camera")
                 Toggle("Use the tablet camera (off = fake camera)", s.realCamera) { s = s.copy(realCamera = it) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -191,6 +207,7 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
                 Toggle("Lock exposure and white balance", s.lockAeAwb) { s = s.copy(lockAeAwb = it) }
                 Toggle("Mirror prints (match the screen)", s.mirrorPrints) { s = s.copy(mirrorPrints = it) }
                 Section("Staff PIN")
+                if (running.pinHash != null) Text("Set on the server. A PIN typed here is only used if the server's is removed.", style = body(18, Th.mut))
                 Field("New PIN (4–8 digits, blank = keep)", newPin) { v -> newPin = v.filter(Char::isDigit).take(8) }
                 if (newPin.isNotEmpty() && !Settings.validPin(newPin)) Text(
                     if (newPin == Settings.DEFAULT_PIN) "Pick something other than the default." else "Use 4 to 8 digits.",
@@ -233,12 +250,65 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
                     val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.ENGLISH) }
                     if (alerts.isEmpty()) Text("None since start-up.", style = body(20, Th.mut))
                     for (a in alerts.reversed().take(20)) Text("${fmt.format(Date(a.at))}  ${a.reason}" + (a.sessionId?.let { "  ($it)" } ?: ""), style = body(18, Th.fg))
+                    ServerSection(vm, cloud)
                     KioskSection(kiosk)
                     TestSection(vm)
                 }
             }
         }
     }
+}
+
+/** Connect the booth to the Scooch server with the one-time code, and see how syncing is going. */
+@Composable
+private fun ServerSection(vm: BoothViewModel, st: au.tenon.booth.cloud.CloudStatus) {
+    val scope = rememberCoroutineScope()
+    var url by remember { mutableStateOf(st.link?.serverUrl ?: "http://") }
+    var code by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var confirmForget by remember { mutableStateOf(false) }
+    val fmt = remember { SimpleDateFormat("d MMM HH:mm:ss", Locale.ENGLISH) }
+    Section("Server")
+    val link = st.link
+    if (link == null) {
+        Text("Not connected. Make a code for this booth on the server, then type the address and code here.", style = body(20, Th.fg))
+        Field("Server address (e.g. http://192.168.1.20:8640)", url) { url = it.trim() }
+        Field("Connection code (e.g. 7K2Q-X9M4)", code) { code = it.uppercase().filter { c -> c.isLetterOrDigit() || c == '-' }.take(9) }
+        Choice(if (busy) "Connecting…" else "Connect", false) {
+            if (busy) return@Choice
+            busy = true; note = ""
+            scope.launch {
+                note = try { "Connected as ${vm.cloud.enrol(url, code)}. Getting its settings…".also { vm.cloud.syncOnce() } }
+                catch (c: CancellationException) { throw c }
+                catch (t: Throwable) { "Couldn't connect: ${t.message}" }
+                busy = false
+            }
+        }
+    } else {
+        Text(
+            when {
+                st.revoked -> "Cut off by the server (key revoked or booth re-enrolled). Disconnect and connect again with a new code."
+                st.lastError != null -> st.lastError
+                st.lastSync == 0L -> "Connected, not synced yet."
+                else -> "Synced ${fmt.format(Date(st.lastSync))}."
+            },
+            style = body(20, when { st.revoked || st.lastError != null -> Th.bad; else -> Th.ok }, FontWeight.SemiBold),
+        )
+        Text("Server: ${link.serverUrl}", style = body(18, Th.mut))
+        Text("Waiting to send: ${st.waitingEvents} events, ${st.waitingSessions} sessions, photos of ${st.waitingUploads} sessions", style = body(18, Th.mut))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Choice(if (st.busy || busy) "Syncing…" else "Sync now", false) {
+                if (busy) return@Choice
+                busy = true
+                scope.launch { vm.cloud.syncOnce(); busy = false }
+            }
+            Choice(if (confirmForget) "Tap again to disconnect" else "Disconnect", confirmForget) {
+                if (!confirmForget) confirmForget = true else { vm.disconnectCloud(); confirmForget = false; note = "Disconnected. Local settings are used again." }
+            }
+        }
+    }
+    if (note.isNotEmpty()) Text(note, style = body(18, Th.acc))
 }
 
 @Composable

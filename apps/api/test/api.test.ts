@@ -211,7 +211,8 @@ describe('photo upload (resumable) and retention', () => {
     // A stale offset is refused with the right one.
     expect((await patch(b.auth, s1.uploadId, 0, file.subarray(0, 10))).statusCode).toBe(409);
 
-    const done = (await patch(b.auth, s1.uploadId, 100_000, file.subarray(100_000))).json();
+    // The last chunk as POST, the way the booth app sends it.
+    const done = (await ctx.app.inject({ method: 'POST', url: `/v1/booth/uploads/${s1.uploadId}`, headers: { ...b.auth, 'content-type': 'application/offset+octet-stream', 'upload-offset': '100000' }, payload: file.subarray(100_000) })).json();
     expect(done).toMatchObject({ offset: file.length, complete: true });
     const [row] = await ctx.sql`select * from photos`;
     const path = join(ctx.photoDir, 'photos', b.boothId, 'KQEDQNEHCK', `${row.id}.jpg`);

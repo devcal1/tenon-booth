@@ -45,6 +45,8 @@ class BoothController(
     private val composer: Composer,
     private val printMode: (Session) -> String,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Usage events for the cloud (type, session id, details). Written to the outbox, sent by CloudSync. */
+    private val record: (type: String, sessionId: String?, data: Map<String, Any?>) -> Unit = { _, _, _ -> },
 ) {
     private val _state = MutableStateFlow(machine.initial())
     val state: StateFlow<State> = _state.asStateFlow()
@@ -61,6 +63,11 @@ class BoothController(
     val printer: StateFlow<PrinterReport?> = _printer.asStateFlow()
 
     private var payment: Job? = null
+    /** Sheets that came out per session, for the session record. */
+    private val printed = mutableMapOf<String, Int>()
+
+    /** What the booth sells right now (for the heartbeat). */
+    val mode get() = machine.mode
 
     /** On start-up: finish any paid session a power cut or crash interrupted. */
     suspend fun recover() {
@@ -72,10 +79,25 @@ class BoothController(
         open.firstOrNull()?.let { apply(machine.recover(it)) }
     }
 
-    fun send(event: Event) = apply(machine.reduce(_state.value, event))
+    fun send(event: Event) {
+        val sid = sessionOf(_state.value)?.id
+        when (event) {
+            is Event.ChooseProduct -> record("session.product_chosen", null, mapOf("product" to event.product.name))
+            is Event.SelectFilter -> record("session.look_chosen", sid, mapOf("look" to event.index))
+            is Event.Captured -> record("session.pose_captured", sid, mapOf("pose" to event.pose))
+            Event.PaymentDeclined -> record("session.payment_declined", null, emptyMap())
+            Event.ExtrasApproved -> record("session.extras_paid", sid, emptyMap())
+            else -> {}
+        }
+        apply(machine.reduce(_state.value, event))
+    }
 
     private fun apply(step: au.tenon.booth.core.flow.Step) {
+        val before = sessionOf(_state.value)?.id
         _state.value = step.state
+        sessionOf(step.state)?.let { s ->
+            if (s.id != before) record("session.started", s.id, mapOf("product" to s.product.name, "paidCents" to s.paidCents))
+        }
         val refund = step.effects.filterIsInstance<Effect.Refund>().sumOf { it.amountCents }
         for (e in step.effects) run(e, step.state, refund)
     }
@@ -126,7 +148,10 @@ class BoothController(
                 }
             }
 
-            is Effect.DiscardPose -> sessionOf(next)?.let { store.discard(it.id, e.pose) }
+            is Effect.DiscardPose -> sessionOf(next)?.let {
+                store.discard(it.id, e.pose)
+                record("session.pose_retaken", it.id, mapOf("pose" to e.pose))
+            }
 
             is Effect.Compose -> scope.launch {
                 _sheet.value = null
@@ -144,6 +169,8 @@ class BoothController(
                     alert("print error: ${t.message}", e.session.id)
                     0
                 }
+                this@BoothController.printed[e.session.id] = (this@BoothController.printed[e.session.id] ?: 0) + printed
+                record("session.printed", e.session.id, mapOf("sheets" to e.sheets, "printed" to printed, "problem" to hw.printer.lastProblem.takeIf { printed < e.sheets }))
                 if (printed < e.sheets) hw.printer.lastProblem?.let { alert("printer: ${staffText(it)} ($printed of ${e.sheets} printed)", e.session.id) }
                 send(if (printed >= e.sheets) Event.PrintDone else Event.PrintFailed(printed))
                 // Don't wait for the next poll: switch to digital only (or warn of low paper) now.
@@ -151,6 +178,7 @@ class BoothController(
             }
 
             is Effect.Refund -> scope.launch {
+                record("session.refunded", e.sessionId, mapOf("cents" to e.amountCents))
                 runCatching { hw.payment.refund(e.sessionId, e.amountCents) }
                     .onFailure { alert("refund of ${e.amountCents}c failed: ${it.message}", e.sessionId) }
             }
@@ -163,7 +191,12 @@ class BoothController(
                     is State.CameraFailed -> "camera_failed"
                     else -> "ok"
                 }
-                scope.launch { store.save(e.session); store.close(e.session.id, outcome, refundInStep) }
+                val sheets = printed.remove(e.session.id) ?: 0
+                record("session.closed", e.session.id, mapOf(
+                    "outcome" to outcome, "product" to e.session.product.name, "look" to e.session.filter, "extraCopies" to e.session.extraCopies,
+                    "paidCents" to e.session.paidCents, "extrasPaidCents" to e.session.extrasPaidCents, "sheetsPrinted" to sheets, "refundedCents" to refundInStep,
+                ))
+                scope.launch { store.save(e.session); store.close(e.session.id, outcome, refundInStep, sheets) }
             }
         }
     }
@@ -213,6 +246,7 @@ class BoothController(
     }
 
     private fun alert(reason: String, sessionId: String?) {
+        record("booth.alert", sessionId, mapOf("reason" to reason))
         _alerts.value = (_alerts.value + Alert(now(), reason, sessionId)).takeLast(100)
     }
 
