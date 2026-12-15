@@ -5,9 +5,12 @@
 **Current stage:** Stage 4 (cloud backend) started 2026-12-15. Stage 2 has tablet checks left (lit camera test, tune looks, Big Mirror at 1 m); Stage 3 has the Pi 5 repeat left.
 
 ## Next up (handoff)
-- **Blocked on the tablet:** Stage 2 kiosk and camera checks on the device, lit camera test, tuning the five looks; Stage 3 tablet → print agent over the LAN. Bring the tablet back to unblock both stages.
-- **Tablet is connected again (2026-12-15):** the tablet items above can start.
-- **Done 2026-12-15:** print agent installed in WSL as a systemd service (starts with WSL, token in `/etc/tenon/print-agent.json`, root only, no longer printed by the installer); print fonts chosen (A · Squish, Fredoka) and built into the renderer, test-printed on the QW410 (Doorway Twin Card + first Gallery print); print agent tested on the real QW410 (status fix, Twin Cards + Postcard printed and counted, owner approved the sheets); booth printer alerts (reason, low paper, ready again, "Printer now" in the operator menu); Stage 1 photo set complete (d4, f1–f4, g1–g4 approved, group E dropped).
+- **Stage 4 gate:** every item is shown (enrolled, syncing config, uploading photos, reporting health), now over the public address. Waiting for the owner's OK. Only the UPS (a purchase) is left.
+- **Stage 2, needs the owner at the tablet:** lit camera test with cabinet-style light (locked exposure and white balance), tune the five looks on real photos, check Big Mirror at 1 m.
+- **Stage 3:** repeat the 20-print soak on the Pi 5 once it's bought.
+- **Before Stage 5:** choose the payment provider (`docs/spikes/payments-research.md`).
+- **Tablet power:** it runs down on this PC's USB port (45% to 23% over 2026-12-15). Check that it gains charge on its own supply with the booth running.
+- `main` has many commits not pushed to GitHub. The repo is public: check for secrets before pushing.
 
 ## Stage 4 progress (started 2026-12-15)
 
@@ -46,7 +49,7 @@
   - **Booth 1 syncs through the public address (2026-12-15)**, with a new key. Always Use HTTPS is on in Cloudflare. Right after the name server change Google's DNS still had the old GoDaddy answers; the owner cleared them on Google's cache page.
   - **Photo upload through the tunnel checked (2026-12-15):** session `7BF02YF8Q0` (Postcard, 4 poses, 1 retake, 1 sheet printed): all 5 files (2.5 MB) arrived within 2 seconds and match the tablet's by sha256. Its template is recorded as `door`, so the 0.3.2 fix is confirmed.
 
-- **Monitoring (2026-12-15):** API 0.5.1 has a public `/v1/status` (server, backup, disk: ok or not, nothing else), released to the store. The watcher is UptimeRobot's free plan, set up as in `infra/README.md` (Monitoring). 0.5.1 is on the Umbrel, and the three monitors run in the owner's UptimeRobot account (email alerts). The server monitor was first made with the rule reversed, which raised a real incident on 2026-12-15 (about 17:29) and cleared once corrected; **owner to confirm the email arrived**. Phone alerts need the UptimeRobot app signed in, then Push in-app ticked on each monitor. 30 API tests.
+- **Monitoring (2026-12-15):** API 0.5.1 has a public `/v1/status` (server, backup, disk: ok or not, nothing else), released to the store. The watcher is UptimeRobot's free plan, set up as in `infra/README.md` (Monitoring). 0.5.1 is on the Umbrel, and the three monitors run in the owner's UptimeRobot account (email alerts). The server monitor was first made with the rule reversed, which raised a real incident on 2026-12-15 (about 17:29) and cleared once corrected; both the down and up emails reached the owner. Phone alerts need the UptimeRobot app signed in, then Push in-app ticked on each monitor. 30 API tests.
 
 ### Still to do in Stage 4
 - Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
