@@ -1,28 +1,30 @@
 # Infra
 
-The Scooch server runs on the owner's Umbrel box as its own Docker Compose project (`scooch`), beside Umbrel's apps.
+The Scooch server (Postgres, booth API, admin portal, guest photos) runs on the owner's Umbrel box as the Umbrel app **`tenon-scooch`**, from the `tenon` community store ([tenon-umbrel-store](https://github.com/devcal1/tenon-umbrel-store)).
 
 | What | Where |
 |---|---|
-| Code (copied from git HEAD) | `~/scooch/src` on the box |
-| Secrets (`DATA_DIR`, `POSTGRES_PASSWORD`, `ADMIN_TOKEN`, `API_PORT`, `GALLERY_BASE_URL`) | `~/scooch/.env` on the box, mode 600, made by `deploy.sh copy`, never in git |
-| Postgres data, photos | `~/scooch/data/postgres`, `~/scooch/data/photos` (Umbrel's data partition) |
-| API | port 8640 on the LAN and tailnet (`/health`); Postgres has no port outside Compose |
+| Admin portal | Umbrel dashboard → Scooch, or port 8640. Umbrel's login guards it: keep **Require Umbrel login** on |
+| Booth API | port 8640, `/v1/*`, each booth's own key. `/health` is open too |
+| Data | `~/umbrel/app-data/tenon-scooch/data/` (`postgres`, `photos`). **Uninstalling the app deletes it** |
+| Image | Joinr Registry app on the Umbrel (`127.0.0.1:4930/scooch`), pinned by digest. That app must be running to install or update |
 
-## Deploy
+## Release
 
-Commit first: only committed code is copied.
+1. Bump `version` in `apps/api/package.json` and commit.
+2. `infra/umbrel/release.sh` (Git Bash on the dev PC; needs WSL Docker). Builds, pushes through SSH, and writes the version and digest into the `../tenon-umbrel-store` clone.
+3. Write `releaseNotes` in `tenon-scooch/umbrel-app.yml`, commit and push the store, then click Update in Umbrel (it looks for changes about every five minutes). Migrations run when the API starts.
 
-```bash
-infra/deploy.sh copy   # code → ~/scooch/src, makes .env with fresh secrets the first time
-infra/deploy.sh up     # build + start; Docker on Umbrel needs sudo, so it asks for the umbrel password
-```
+Never reuse a version or change the app id or port.
 
-Containers restart on their own (`restart: unless-stopped`) when the box reboots. Migrations run when the API starts.
+## Local
 
-## Local test database
+`pnpm db:up` (repo root) starts Postgres 17 in WSL Docker on 127.0.0.1:55432, data in memory. Then `pnpm test` in `apps/api`, or `pnpm --filter @tenon/api portal:dev` for the portal with sample data on http://localhost:8641.
 
-`pnpm db:up` (repo root) starts Postgres 17 in WSL Docker on 127.0.0.1:55432 with data in memory; `cd apps/api && pnpm test`.
+## History
+
+Until 2026-12-15 the server was a hand-run Compose stack in `~/scooch` on the box. `umbrel/move-from-compose.sh` moved its data into the app. `~/scooch` (old data, `.env`, the database dump) is kept as a fallback until off-site backups exist, then delete it: it holds guest photos.
 
 ## Still to set up (Stage 4)
+
 Public HTTPS for booths at venues (tunnel), encrypted off-site backups of Postgres + photos, UPS, uptime monitoring.
