@@ -392,6 +392,25 @@ describe('the public entrance the tunnel uses', () => {
     await pub.close();
   });
 
+  it('tells the outside watcher only whether things are ok', async () => {
+    const at = async (backup: object | null) => {
+      const pub = await buildApp({ sql: ctx.sql, adminToken: '', photoDir: ctx.photoDir, boothOnly: true, backup: backup && ({ status: async () => backup }) as never });
+      const r = await pub.inject({ method: 'GET', url: '/v1/status' });
+      await pub.close();
+      expect(r.statusCode).toBe(200);
+      return r;
+    };
+    const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    const good = await at({ state: 'ok', lastSuccess: ago(20), folder: 'scooch-1a2b3c4d', photos: 30 });
+    expect(good.body).toBe('{"server":"ok","backup":"ok","disk":"ok"}');
+    expect(good.headers['cache-control']).toBe('no-store');
+    expect((await at({ state: 'late', lastSuccess: ago(49), error: 'The NAS copy failed' })).json().backup).toBe('late');
+    expect((await at({ state: 'running', lastSuccess: ago(72) })).json().backup).toBe('late');
+    expect((await at({ state: 'running', lastSuccess: ago(24) })).json().backup).toBe('ok');
+    expect((await at({ state: 'off' })).json().backup).toBe('off');
+    expect((await at(null)).json().backup).toBe('off');
+  });
+
   it('the portal entrance refuses anything that came through Cloudflare', async () => {
     const app = await buildApp({ sql: ctx.sql, adminToken: '', adminAuth: 'umbrel', photoDir: ctx.photoDir });
     expect((await app.inject({ method: 'GET', url: '/admin/booths' })).statusCode).toBe(200);

@@ -42,7 +42,7 @@ setInterval(() => { backup.tick().catch((e) => app.log.error(e, 'backup failed')
 await app.listen({ host: '0.0.0.0', port: Number(env('PORT', '8640')) });
 // The tunnel's entrance (see infra/README.md): the booth API and nothing else.
 const publicApp = process.env.PUBLIC_PORT ? await buildApp({
-  sql, adminToken: '', photoDir, boothOnly: true, logger: true,
+  sql, adminToken: '', photoDir, backup, boothOnly: true, logger: true,
   galleryBaseUrl: process.env.GALLERY_BASE_URL || null,
   heartbeatSeconds: Number(env('HEARTBEAT_SECONDS', '60')),
   trustProxy: env('TRUST_PROXY', 'loopback,uniquelocal'),

@@ -2,16 +2,37 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   EnrolRequest, Heartbeat, CrashReport, SessionRecord, SessionId, EventBatch, UploadStart, type UploadState,
 } from '@tenon/shared';
+import { statfs } from 'node:fs/promises';
 import { HttpError, parse } from '../app.ts';
 import { boothConfig } from '../config.ts';
 import { newId, newSecret, normaliseCode, sha256 } from '../ids.ts';
 
 const CHUNK_LIMIT = 8 * 1024 * 1024;
+const BACKUP_LATE_MS = 48 * 3600_000; // the same two days as the portal's Backups page
+const DISK_LOW_BYTES = 20e9;
 
 /** Booth-facing API. Everything except /enrol needs `Bearer <boothId>.<key>`. */
 export async function deviceRoutes(app: FastifyInstance, boothAuth: (req: FastifyRequest) => Promise<void>) {
   const { sql } = app.opts;
   const failedEnrols = new Map<string, { n: number; until: number }>();
+
+  /**
+   * For the outside watcher (infra/README.md, Monitoring), which looks for the words "server":"ok",
+   * "backup":"ok" and "disk":"ok". Open to anyone, so it says only that: no dates, names or counts.
+   */
+  app.get('/status', async (_req, reply) => {
+    await sql`select 1`;
+    const b = await app.opts.backup?.status();
+    // Judged by the last good copy, not by 'running': a backup that hangs must still count as late.
+    const fresh = b?.lastSuccess && Date.now() - new Date(b.lastSuccess).getTime() < BACKUP_LATE_MS;
+    const d = await statfs(app.opts.photoDir).catch(() => null);
+    reply.header('cache-control', 'no-store');
+    return {
+      server: 'ok',
+      backup: !b || b.state === 'off' ? 'off' : fresh ? 'ok' : 'late',
+      disk: !d ? 'unknown' : d.bavail * d.bsize >= DISK_LOW_BYTES ? 'ok' : 'low',
+    };
+  });
 
   app.post('/enrol', async (req) => {
     const ip = req.ip;

@@ -57,6 +57,18 @@ Booths at venues reach `https://api.scoochbooth.com.au` through a Cloudflare Tun
 4. Check from outside: `/health` is 200; `/v1/booth/config` is 401; `/` and `/admin/booths` are 404.
 5. Portal → Address tablets use → `https://api.scoochbooth.com.au`. Then for each booth make a new code, and on the tablet Disconnect and connect again with the new address. If Cloudflare answers the tablet with 403, turn off Browser Integrity Check for that host.
 
+## Monitoring
+
+An outside watcher (UptimeRobot, free plan: its terms allow business use, 5-minute checks) reads `https://api.scoochbooth.com.au/v1/status` and alerts the owner. The page is public and says only whether things are ok.
+
+| Monitor (type Keyword, alert when the keyword is missing) | Keyword | Alerts when |
+|---|---|---|
+| Scooch server | `"server":"ok"` | The server, its database, the internet link or the tunnel is down |
+| Scooch backups | `"backup":"ok"` | No backup has reached the NAS for two days, or backups are off |
+| Scooch disk | `"disk":"ok"` | Less than 20 GB free on the server |
+
+When the server is down all three alert: look at **Scooch server** first. Booths that go offline are not covered: see the portal (phone alerts come in Stage 6A).
+
 ## Sample shoots
 
 `infra/umbrel/samples.sh` copies three invented shoots into the portal's Photos tab; `infra/umbrel/samples.sh remove` deletes them. It needs the mockup photos and soak-test prints, which exist only on the dev PC. Run it again after a reinstall: samples are not backed up.
@@ -71,4 +83,4 @@ Until 2026-12-15 the server was a hand-run Compose stack in `~/scooch` on the bo
 
 ## Still to set up (Stage 4)
 
-Go live with the tunnel (above), UPS, uptime monitoring (nothing outside the portal warns about a late backup yet).
+Go live with the tunnel (above), UPS, and the monitors above in UptimeRobot.
