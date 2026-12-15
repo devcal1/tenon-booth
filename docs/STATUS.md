@@ -41,7 +41,7 @@
   - API 0.5.0 (not released): a second entrance on port 8641 with only the booth API; the portal's entrance refuses Cloudflare traffic. 29 API tests.
   - Umbrel app: `tunnel` container on its own network, on the **local branch `scooch-tunnel`** of the `tenon-umbrel-store` clone (not pushed).
   - `infra/umbrel/tunnel-setup.sh` is on the Umbrel as `scooch-tunnel-setup.sh`. Rehearsed in WSL with the real cloudflared; the Cloudflare account steps were faked, so those are untested.
-  - Booth app 0.3.3: server address is https unless typed otherwise; plain http only on private networks. 79 app tests (+1 skipped) + 35 core.
+  - Booth app 0.3.3 (on the tablet, still using the LAN address): server address is https unless typed otherwise; plain http only on private networks. 79 app tests (+1 skipped) + 35 core.
   - **Waiting on the owner:** register the domain and add it to Cloudflare.
 
 ### Still to do in Stage 4
