@@ -11,14 +11,13 @@
 
 ## Stage 4 progress (started 2026-12-15)
 
-- **Server host:** the owner's Umbrel box (umbrelOS 2.0.1), own Compose project, data under `/home/umbrel`. Docker there needs `sudo` (owner's choice): deploy runs from a terminal where the owner types the password. Not deployed yet.
+- **Server host:** the owner's Umbrel box (umbrelOS 2.0.1), own Compose project, data under `/home/umbrel`. Docker there needs `sudo` (owner's choice): deploy runs from a terminal where the owner types the password. **Deployed 2026-12-15:** `scooch-api` + `scooch-postgres` healthy, API on port 8640 (`/health` OK over LAN and tailnet, admin API answers with the token, 401 without). See `infra/README.md`.
 - **Dev PC:** Docker Engine installed in WSL Ubuntu; `pnpm db:up` starts the test Postgres (`infra/compose.dev.yml`, port 55432, data in memory).
 - **API contract** `packages/shared` (zod → JSON Schemas in `schema/` for the booth app): enrolment, config, heartbeat, crash reports, session records, event batches, resumable uploads.
 - **API** `apps/api` (Fastify + Postgres, migration `001_init.sql`): orgs → venues → booths → events → sessions → photos, templates, prices, promo codes, booth name history, keys, heartbeats, crashes. Admin API (`ADMIN_TOKEN`): orgs, venues, prices, events, templates, promo codes, booths (create, rename/move with history, staff PIN, enrolment code, revoke, fleet list with online/printer/media). Device API: enrol, config with ETag, heartbeat, crashes, session upsert, idempotent events, resumable photo upload. Hourly housekeeping deletes photos past venue retention.
 - **Tests:** 20 integration tests against Postgres 17 (`cd apps/api && pnpm test` after `pnpm db:up`), all passing.
 
 ### Still to do in Stage 4
-- Dockerfile + production Compose (`infra/`), deploy to Umbrel, `.env` on the box only.
 - Booth app: enrol screen in the operator menu, config sync (use name, prices, venue, PIN), heartbeat, session/event upload, photo upload worker (WorkManager), crash reporter.
 - Tunnel (public HTTPS for booths at venues), encrypted off-site backups, UPS, uptime monitoring.
 - Gate: a booth enrolled, syncing config, uploading photos and reporting health.

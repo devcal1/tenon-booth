@@ -7,7 +7,7 @@ HOST=${SCOOCH_HOST:-umbrel}
 case "${1:-}" in
   copy)
     git archive --format=tar HEAD package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json .dockerignore packages/shared apps/api infra |
-      ssh "$HOST" 'set -e; rm -rf ~/scooch/src.new; mkdir -p ~/scooch/src.new ~/scooch/data/photos; tar -x -C ~/scooch/src.new;
+      ssh "$HOST" 'set -e; rm -rf ~/scooch/src.new; mkdir -p ~/scooch/src.new ~/scooch/data/photos; tar -x -m -C ~/scooch/src.new;
         rm -rf ~/scooch/src; mv ~/scooch/src.new ~/scooch/src;
         if [ ! -f ~/scooch/.env ]; then (umask 077; {
           echo "DATA_DIR=$HOME/scooch/data"
