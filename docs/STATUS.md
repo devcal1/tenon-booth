@@ -2,12 +2,13 @@
 
 
 
-**Current stage:** Stage 4 (cloud backend) passed its gate on 2026-12-15. Next: finish Stage 2 at the tablet, then Stage 5 (payments). Stage 2 has tablet checks left (lit camera test, tune looks, Big Mirror at 1 m); Stage 3 has the Pi 5 repeat left.
+**Current stage:** Stage 4 (cloud backend) passed its gate on 2026-12-15. Next: finish Stage 2 at the tablet, then Stage 4A (admin phone app, added 2026-12-15, not started), then Stage 5 (payments). Stage 2 has tablet checks left (lit camera test, tune looks, Big Mirror at 1 m); Stage 3 has the Pi 5 repeat left.
 
 ## Next up (handoff)
 - **Stage 4 gate passed (owner, 2026-12-15).** Left over: buy a UPS for the server.
 - **Stage 2, needs the owner at the tablet:** lit camera test with cabinet-style light (locked exposure and white balance), tune the five looks on real photos, check Big Mirror at 1 m.
 - **Stage 3:** repeat the 20-print soak on the Pi 5 once it's bought.
+- **Stage 4A (admin phone app):** first decide how the app signs in (Umbrel's login guards the admin side), then the look. Needs the owner's phone with wireless debugging on.
 - **Before Stage 5:** choose the payment provider (`docs/spikes/payments-research.md`).
 - **Tablet power:** it runs down on this PC's USB port (45% to 23% over 2026-12-15). Check that it gains charge on its own supply with the booth running.
 - `main` was checked for secrets and pushed to GitHub on 2026-12-15. The repo is public: check again before each push.
