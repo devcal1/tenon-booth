@@ -15,5 +15,8 @@ describe('when a backup is due', () => {
     expect(backupDue({ lastSuccess: iso(at(13, 3)), lastAttempt: iso(at(13, 3)) }, at(15, 20))).toBe(true); // server was off
     expect(backupDue({ lastSuccess: iso(at(14, 3)), lastAttempt: iso(at(15, 2, 46)) }, at(15, 3, 30))).toBe(false);
     expect(backupDue({ lastSuccess: iso(at(14, 3)), lastAttempt: iso(at(15, 2, 46)) }, at(15, 3, 46))).toBe(true);
+    // Refused by the NAS: once a night, for the copy on this server only.
+    expect(backupDue({ refused: 'x', lastAttempt: iso(at(15, 2, 46)) }, at(15, 20))).toBe(false);
+    expect(backupDue({ refused: 'x', lastAttempt: iso(at(15, 2, 46)) }, at(16, 2, 50))).toBe(true);
   });
 });

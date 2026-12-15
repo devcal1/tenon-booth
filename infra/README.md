@@ -19,7 +19,7 @@ Never reuse a version or change the app id or port.
 
 ## Backups
 
-Nightly at 02:45 Sydney time (hourly retries, catch-up after downtime), inside the app (`apps/api/src/backup.ts`): checked `pg_dump` + photo files → encrypted restic repository in `data/backup` → rsync over Tailscale to the NAS → compared. Status and **Back up now** are in the portal under Backups.
+Nightly at 02:45 Sydney time (hourly retries unless the NAS refuses the login, catch-up after downtime), inside the app (`apps/api/src/backup.ts`): checked `pg_dump` + photo files → encrypted restic repository in `data/backup` → rsync over Tailscale to the NAS → compared. Status and **Back up now** are in the portal under Backups.
 
 - **Kept:** database daily 14, weekly 8, monthly 12. Photos: 14 days after they are deleted on the server.
 - **NAS folder:** `scooch-<id>`, one per repository. A fresh install gets a new id, so it can't overwrite older backups. Files already on the NAS are never overwritten.

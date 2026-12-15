@@ -23,7 +23,7 @@
 
 - **Found on the tablet:** pressing its power button turns the screen off, and Android then blocks the app's network, so the booth shows offline until it is woken (13:04 to 13:52 that day).
 
-- **Backups (2026-12-15):** built and rehearsed end to end in WSL; release 0.3.0 is in the Umbrel's registry. See `infra/README.md`. **Not running yet:** needs the store pushed, Update clicked, the NAS folder made and the set-up script run.
+- **Backups (2026-12-15):** built and rehearsed end to end in WSL; release 0.3.1 is in the Umbrel's registry. See `infra/README.md`. **Not running yet:** needs the store pushed, Update clicked, the NAS folder made and the set-up script run.
 
 ### Still to do in Stage 4
 - Booth app: survive the power button (wake the screen again in kiosk, exempt the app from Doze) and cover the button in the cabinet.

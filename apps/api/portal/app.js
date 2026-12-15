@@ -234,7 +234,7 @@ function backupWords(b) {
     off: ['warn', 'Not set up', 'Everything is on this one server. If it is lost, so are your sales records and guest photos.'],
     waiting: ['off', 'Waiting for the first backup', 'It starts within 10 minutes of set-up.'],
     running: ['ok', 'Backing up now', 'This can take a few minutes.'],
-    ok: b.error ? ['warn', 'Last try failed', `It tries again every hour. The NAS still has the copy from ${ago(b.lastSuccess)}.`] : ['ok', 'Backed up', 'Encrypted, and checked on the NAS.'],
+    ok: b.error ? ['warn', 'Last try failed', `${b.refused ? '' : 'It tries again every hour. '}The NAS still has the copy from ${ago(b.lastSuccess)}.`] : ['ok', 'Backed up', 'Encrypted, and checked on the NAS.'],
     late: ['bad', 'No backup on the NAS for two days', b.lastSuccess ? `The last good copy is from ${when(b.lastSuccess)}.` : 'No copy has reached it yet.'],
   }[b.state];
 }

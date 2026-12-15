@@ -124,7 +124,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const b = app.opts.backup;
     if (!b?.configured) throw new HttpError(409, 'not_set_up', 'Backups are not set up yet.');
     if ((await b.status()).state === 'running') throw new HttpError(409, 'running', 'A backup is already running.');
-    void b.run();
+    void b.run(true);
     return { started: true };
   });
 

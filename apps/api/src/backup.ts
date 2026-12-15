@@ -28,6 +28,12 @@ export interface BackupRecord {
   /** Last good encrypted copy on this server, even if the NAS could not be reached. */
   lastLocal?: string;
   error?: string | null;
+  /**
+   * Set when the NAS refused the login or module: a stamp of the settings it refused. The NAS's
+   * firewall blocks an address after a few failed logins, which would also stop other apps' copies
+   * from this server, so the same settings are never tried again on their own.
+   */
+  refused?: string | null;
   bytes?: number;
   photos?: number;
   folder?: string;
@@ -44,11 +50,14 @@ export function lastSlot(now: Date): Date {
   return s;
 }
 
-/** Due when tonight's slot has passed without a success; after a failure, try again hourly. */
+/** Due when tonight's slot has passed without a success; after a failure, try again hourly (nightly once the NAS has refused us). */
 export function backupDue(r: BackupRecord, now: Date): boolean {
   if (r.lastSuccess && new Date(r.lastSuccess) >= lastSlot(now)) return false;
+  if (r.refused && r.lastAttempt && new Date(r.lastAttempt) >= lastSlot(now)) return false;
   return !r.lastAttempt || now.getTime() - new Date(r.lastAttempt).getTime() >= HOUR;
 }
+
+const REFUSED = 'The NAS refused the account, password or module name. It won’t be tried again by itself, so the NAS doesn’t block this server. Run the set-up again, or fix it on the NAS and click Back up now.';
 
 export type BackupState = 'off' | 'running' | 'waiting' | 'ok' | 'late';
 
@@ -80,11 +89,21 @@ export class Backup {
 
   /** Called every few minutes by the server. */
   async tick(): Promise<void> {
-    if (this.configured && !this.running && backupDue(await this.record(), this.now())) await this.run();
+    if (!this.configured || this.running) return;
+    const r = await this.record();
+    if (r.refused && r.refused !== (await this.settingsStamp())) r.refused = null; // set up again: try now
+    if (backupDue(r, this.now())) await this.run();
   }
 
-  /** One full backup. Never throws: the result is in the record. False when one is already running. */
-  async run(): Promise<boolean> {
+  private async settingsStamp() {
+    return (await Promise.all(['nas-url', 'nas-password'].map(async (f) => (await stat(this.secret(f))).mtimeMs))).join('/');
+  }
+
+  /**
+   * One full backup. Never throws: the result is in the record. False when one is already running.
+   * `byHand` also tries settings the NAS has refused before.
+   */
+  async run(byHand = false): Promise<boolean> {
     if (this.running || !this.configured) return false;
     this.running = true;
     const rec = await this.record();
@@ -99,7 +118,14 @@ export class Backup {
       const stats = JSON.parse(await this.restic(repo, ['stats', '--mode', 'raw-data', '--json'])) as { total_size: number };
       rec.bytes = stats.total_size;
       rec.photos = await countFiles(join(this.o.photoDir, 'photos'));
-      await this.copyToNas(repo);
+      const stamp = await this.settingsStamp();
+      if (!byHand && rec.refused === stamp) throw new Error(REFUSED);
+      try { await this.copyToNas(repo); } catch (e) {
+        if (!/auth failed|unknown module/i.test((e as Error).message)) throw e;
+        rec.refused = stamp;
+        throw new Error(REFUSED);
+      }
+      rec.refused = null;
       rec.lastSuccess = started;
       rec.error = null;
     } catch (e) {

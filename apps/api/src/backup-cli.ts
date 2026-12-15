@@ -16,6 +16,6 @@ try {
     if (!args.includes('--yes')) throw new Error('This replaces the whole database. Add --yes to go ahead.');
     const before = await b.restore(args.find((a) => a !== '--yes'));
     console.log(`Restored. The database it replaced is in ${before}. Now restart the Scooch app.`);
-  } else if (cmd === 'run') { await b.run(); console.log(await b.status()); }
+  } else if (cmd === 'run') { await b.run(true); console.log(await b.status()); }
   else throw new Error('Use: list | nas | fetch <folder> | restore [snapshot] --yes | run');
 } catch (e) { console.error((e as Error).message); process.exit(1); }
