@@ -1,5 +1,7 @@
 // Scooch admin portal. Plain ES module, no build step. Talks to /admin on the same server; in the
-// Umbrel app, Umbrel's login has already let the user in.
+// Umbrel app, Umbrel's login has already let the user in. The admin phone app opens the same page
+// under /app/portal/, where a cookie from the app lets it in and phones can't be managed.
+const IN_APP = location.pathname.startsWith('/app/'), API = IN_APP ? '/app/admin' : '/admin';
 const $ = (s, el = document) => el.querySelector(s);
 const main = $('#main'), dlg = $('#dlg');
 const LOOKS = ['Straight up', 'Pop', 'Noir', 'Golden', 'Disco']; // booth app: print/Looks.kt
@@ -25,11 +27,11 @@ const html = (parts, ...vals) => new Safe(parts.reduce((out, p, i) => out + p + 
 async function api(method, path, body) {
   let r;
   try {
-    r = await fetch('/admin' + path, {
+    r = await fetch(API + path, {
       method, headers: { 'x-scooch': '1', ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body), redirect: 'manual',
     });
   } catch { throw new Error('Can’t reach the server.'); }
-  if (r.type === 'opaqueredirect' || r.status === 401) throw new Error('Your Umbrel login has expired. Reload this page.');
+  if (r.type === 'opaqueredirect' || r.status === 401) throw new Error(IN_APP ? 'Close this page and open it again from the app.' : 'Your Umbrel login has expired. Reload this page.');
   const data = await r.json().catch(() => null);
   if (!r.ok) throw new Error(data?.message ?? `The server answered ${r.status}.`);
   return data;
@@ -269,7 +271,7 @@ const dayTitle = (d) => `${dayOf(d) === dayOf(now()) ? 'Today · ' : dayOf(d) ==
 const boothOf = (s) => s.booth ?? booths.find((b) => b.id === s.booth_id) ?? { id: s.booth_id, name: s.booth_id, seq: 1 };
 const boothColour = (b) => { const [c, f] = BOOTH_COLOURS[(b.seq - 1) % 8]; return `--bc:${c};--bf:${f}`; };
 const badge = (b) => html`<i class="bb${b.seq > 8 ? ' ho' : ''}" style="${boothColour(b)}">${b.name.match(/^Booth (\d{1,3})\b/i)?.[1] ?? b.name.match(/^(S)ample (\d)/)?.slice(1).join('') ?? b.seq}</i>`;
-const photoUrl = (s, p, size) => `/admin/${s.booth ? 'samples' : 'photos'}/${p.id}/${size}`; // only samples carry their own booth
+const photoUrl = (s, p, size) => `${API}/${s.booth ? 'samples' : 'photos'}/${p.id}/${size}`; // only samples carry their own booth
 const boothTag = (b) => html`<span class="bt">${badge(b)}<span>${b.name}</span></span>`;
 const missing = (s) => Math.max(0, (s.expected ?? 0) - (s.arrived ?? 0));
 const photoCount = (ss) => ss.reduce((n, s) => n + s.photos.length, 0);
@@ -383,6 +385,29 @@ lb.addEventListener('close', () => {
   if (here()[0] === 'photos') main.querySelector(`[data-act="open:${roll[at].p.id}"]`)?.focus();
 });
 
+// ---------------------------------------------------------------- phones (the admin app's keys)
+
+async function phonesPage() {
+  const at = location.hash, phones = await api('GET', '/phones');
+  if (location.hash !== at) return;
+  const row = (p) => html`<tr><td><b>${p.name}</b><div class="sub2">${p.device ? `${p.device.model}, Android ${p.device.androidVersion}, app ${p.device.appVersion}` : ''}</div></td>
+    <td>${p.revoked_at ? mark('off', 'Cut off') : mark('ok', 'Signed in')}<div class="sub2 nw">${p.revoked_at ? day(p.revoked_at) : p.last_used_at ? `used ${ago(p.last_used_at)}` : ''}</div></td>
+    <td class="r">${p.revoked_at ? '' : html`<button class="btn sm dng" data-phone="${p.id}" data-name="${p.name}">Cut off…</button>`}</td></tr>`;
+  main.innerHTML = html`
+    <div class="top"><h1>Phones</h1><p>Phones signed in to the Scooch Admin app</p><span class="sp"></span><button class="btn pri" id="addph">Add a phone</button></div>
+    <div class="pn">${phones.length ? html`<table><tbody>${phones.map(row)}</tbody></table>` : html`<p class="empty">No phones yet. Add one to get its one-time code.</p>`}</div>
+    <p class="sub2">A signed-in phone can do everything here except add or cut off phones. If one is lost, cut it off.</p>`;
+  $('#addph').onclick = addPhone;
+  for (const b of main.querySelectorAll('[data-phone]')) b.onclick = () => confirmDialog(`Cut off ${b.dataset.name}?`, 'It stops working straight away. To bring it back, add it again with a new code.', 'Cut it off',
+    async () => { await api('POST', `/phones/${b.dataset.phone}/revoke`); toast(`${b.dataset.name} is cut off.`); await route(); });
+}
+const addPhone = () => formDialog('Add a phone', 'You get a one-time code to type in the Scooch Admin app.', html`<label for="ph">What to call it</label><input id="ph" name="name" required maxlength="40" placeholder="My phone">`, 'Make a code', async (f) => {
+  const name = f.get('name').trim(), c = await api('POST', '/phones/code', { name });
+  open(html`<h2>Sign-in code for ${name}</h2><p>Open Scooch Admin on the phone. Type this server’s address, then this code.</p><div class="adr">${location.origin}</div><div class="code">${c.code}</div>
+    <p class="ctr">Works once. Valid until ${when(c.expiresAt)}.</p><p class="hint">To use the app away from home, type the server’s Tailscale address (it starts with 100.) with the same number after the colon. That works at home too, while Tailscale is on.</p>
+    <div class="acts"><button class="btn pri" data-close>Done</button></div>`);
+});
+
 // ---------------------------------------------------------------- dialogs
 
 function open(content) {
@@ -479,6 +504,7 @@ async function route() {
   try {
     if (page === 'venues') await venuesPage(id);
     else if (page === 'backups') backupsPage();
+    else if (page === 'phones' && !IN_APP) await phonesPage();
     else if (page === 'photos') { shots.days = firstDays(); await loadPhotos(); if (here()[0] === 'photos') photosPage(); }
     else if (page === 'booths' && id) await boothPage(id);
     else fleetPage();
@@ -494,12 +520,14 @@ async function tick() {
       const [b, beats] = await loadBooth(id);
       if (here()[1] === id && $('#live')) $('#live').innerHTML = boothLive(b, beats);
     } else if (page === 'backups') backupsPage();
+    else if (page === 'phones') { if (!dlg.open) await phonesPage(); }
     else if (page === 'photos') { // once a minute, and only redrawn when something arrived or was deleted
       if (!lb.open && shots.sessions && Date.now() - shots.at > 55_000 && await loadPhotos() && here()[0] === 'photos' && !lb.open) photosPage();
     }
     else if (page !== 'venues') fleetPage();
   } catch (e) { $('#foot').innerHTML = html`<b class="bad">${e.message}</b>`; }
 }
+if (IN_APP) $('[data-nav=phones]').remove();
 addEventListener('hashchange', () => { if (here()[0] !== 'booths') dlg.close(); lb.close(); scrollTo(0, 0); route(); });
 setInterval(tick, 15_000);
 document.addEventListener('visibilitychange', tick);

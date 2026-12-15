@@ -112,10 +112,11 @@ A walk-in photo booth in a white, rounded cabinet with an arched doorway, a curt
 ### Stage 4A: Admin phone app 🎨
 **Goal:** the owner runs the booths from their phone: the everyday admin controls, and the whole admin page when needed.
 Needs only Stage 4. This is the first version of the owner app (`apps/owner-android`, Kotlin + Compose); Stage 6A adds notifications, paper forecasts, gallery and stats to the same app.
-- **Decide first, how the app signs in:** the portal and `/admin` sit behind Umbrel's login, on the LAN or Tailscale only. Choose between using that login inside the app and giving the phone its own key that can be cut off. Either way the admin side stays off the public address, and no key or password goes in the repo or the APK.
-- 🎨 Fable subagent: 2–4 directions for the app's look, matched to Control Desk and the Scooch brand.
+- **Sign-in (decided 2026-12-15): the phone has its own key.** The portal gets a Phones section: make a one-time code, see each phone and when it was last used, cut it off. The app swaps the code for a key kept in the Android Keystore. Its requests use a new address that skips Umbrel's login and checks the key every time; the portal and `/admin` stay behind Umbrel's login. LAN or Tailscale only, never on the public address, and no key or password in the repo or the APK.
+- 🎨 Look (approved 2026-12-15): **Pocket Desk with extras**, `review/stage4a/index.html`.
 - **Booths (home screen):** every booth by name with online/offline, printer, paper left, battery and last heard from.
 - **Admin controls:** connection code, rename/move, staff PIN, cut off a booth (with a confirmation), prices, events, promo codes, back up now. These all exist in the admin API today. Remote restart and remote update are Stage 8.
+- **Photos:** a Photos tab with the portal's Session roll at phone width: every guest session by day, newest first, tap for the print and photos. View only.
 - **Admin page:** opens the full portal inside the app, and the portal's pages are checked and fixed at phone width.
 - Clear messages when the phone can't reach the server (not on the LAN or Tailscale) or the sign-in has run out. App lock with fingerprint or phone PIN.
 - **Install by wireless debugging:** one script builds the app and pushes it over Wi-Fi (`adb pair` once, then `adb connect` and `adb install -r`). It targets the phone by its device ID so it can never install on the booth tablet. Signed with one fixed key kept outside the repo, so updates install over the top. Needs Android 11 or later, with the phone and dev PC on the same Wi-Fi. Steps go in the app's README.
@@ -155,7 +156,7 @@ Extends the Stage 4A app. Needs Stage 3 (media count) and Stage 4 (sessions, pho
 - **Booths list (home screen, from Stage 4A):** add the paper forecast, last session and today's count to each row. Tap a booth for its own gallery, stats and alerts.
 - **Booth used:** a push notification per session, titled with the booth's name ("Booth 2 · Holey Moley: Twin Cards, Neon look, $5"), grouped per booth on the phone. Digest (hourly/daily) and quiet hours, with notifications on or off per booth.
 - **Paper likely low:** per booth, named in the warning, forecast from its media remaining and its own recent print rate ("about 40 prints left, likely out by Saturday 9 pm"). Warn when it's under a threshold or forecast to run out before the next restock window. Also: printer fault, ribbon/media out, booth offline.
-- **Gallery (bonus):** browse past sessions per booth and event (thumbnails, print sheet, look used), open the guest gallery link, share or delete a session.
+- **Gallery (bonus):** builds on the Stage 4A Photos tab: filter by booth and event, open the guest gallery link, share or delete a session.
 - **Usage stats (bonus):** sessions per day/hour and by weekday, busiest times, product mix, which looks and templates guests pick, retake rate, extra copies, takings, failed prints. Filter by booth, venue and date range, and compare booths side by side.
 - Move from the Stage 4A sign-in to an owner account (same roles as the portal), sessions kept on the phone, works with a weak signal.
 - Push delivery choice at the start of the stage: Firebase Cloud Messaging (most reliable on Android) or a self-hosted push service on our server. Recorded in `docs/DECISIONS.md`.

@@ -4,6 +4,7 @@ import type { Sql } from './db.ts';
 import { sha256, sameHash } from './ids.ts';
 import { deviceRoutes } from './routes/device.ts';
 import { adminRoutes } from './routes/admin.ts';
+import { phoneAdminRoutes, phoneRoutes } from './routes/phone.ts';
 import { PhotoStore } from './storage.ts';
 import type { Backup } from './backup.ts';
 import fastifyStatic from '@fastify/static';
@@ -26,7 +27,7 @@ export interface AppOptions {
    */
   adminAuth?: 'token' | 'umbrel';
   /**
-   * The public entrance the tunnel uses: only /v1 and /health exist. No portal, no /admin, whatever
+   * The public entrance the tunnel uses: only /v1 and /health exist. No portal, no /admin, no /app, whatever
    * the tunnel is told to forward.
    */
   boothOnly?: boolean;
@@ -113,22 +114,26 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       where id = ${key.id} and (last_used_at is null or last_used_at < now() - interval '1 minute')`;
   };
 
-  if (!o.boothOnly) await app.register(async (r) => { r.addHook('onRequest', adminAuth); await adminRoutes(r); }, { prefix: '/admin' });
+  if (!o.boothOnly) await app.register(async (r) => { r.addHook('onRequest', adminAuth); await adminRoutes(r); await phoneAdminRoutes(r); }, { prefix: '/admin' });
   await app.register(async (r) => { await deviceRoutes(r, boothAuth); }, { prefix: '/v1' });
-  if (!o.boothOnly && o.portalDir && existsSync(o.portalDir)) {
+  const portalDir = o.portalDir && existsSync(o.portalDir) ? o.portalDir : null;
+  // The admin phone app: its own keys, and never on the public entrance.
+  if (!o.boothOnly) await app.register(async (r) => { await phoneRoutes(r, { portalDir }); }, { prefix: '/app' });
+  if (!o.boothOnly && portalDir) {
     await app.register(fastifyStatic, {
-      root: o.portalDir, prefix: '/', index: ['index.html'], cacheControl: false,
-      setHeaders: (res) => {
-        res.header('cache-control', 'no-cache');
-        res.header('content-security-policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-        res.header('x-content-type-options', 'nosniff');
-      },
+      root: portalDir, prefix: '/', index: ['index.html'], cacheControl: false, setHeaders: portalHeaders,
     });
   }
   return app;
 }
 
-function bearer(req: FastifyRequest): string | null {
+export function portalHeaders(res: { header(name: string, value: string): unknown }) {
+  res.header('cache-control', 'no-cache');
+  res.header('content-security-policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  res.header('x-content-type-options', 'nosniff');
+}
+
+export function bearer(req: FastifyRequest): string | null {
   const h = req.headers.authorization;
   return h?.startsWith('Bearer ') ? h.slice(7).trim() : null;
 }

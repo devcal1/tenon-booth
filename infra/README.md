@@ -5,6 +5,7 @@ The Scooch server (Postgres, booth API, admin portal, guest photos) runs on the 
 | What | Where |
 |---|---|
 | Admin portal | Umbrel dashboard → Scooch, or port 8640. Umbrel's login guards it: keep **Require Umbrel login** on |
+| Phone app | port 8640, `/app/*`, each phone's own key (portal → Phones). From 0.6.0 the store's `PROXY_AUTH_WHITELIST` must be `/v1/*,/health,/app/*`. Never on the public address |
 | Booth API | port 8640, `/v1/*`, each booth's own key. `/health` is open too |
 | Data | `~/umbrel/app-data/tenon-scooch/data/` (`postgres`, `photos`). **Uninstalling the app deletes it** |
 | Image | Joinr Registry app on the Umbrel (`127.0.0.1:4930/scooch`), pinned by digest. That app must be running to install or update |

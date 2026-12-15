@@ -5,6 +5,7 @@ import {
 import { statfs } from 'node:fs/promises';
 import { HttpError, parse } from '../app.ts';
 import { boothConfig } from '../config.ts';
+import { Attempts } from '../attempts.ts';
 import { newId, newSecret, normaliseCode, sha256 } from '../ids.ts';
 
 const CHUNK_LIMIT = 8 * 1024 * 1024;
@@ -14,7 +15,7 @@ const DISK_LOW_BYTES = 20e9;
 /** Booth-facing API. Everything except /enrol needs `Bearer <boothId>.<key>`. */
 export async function deviceRoutes(app: FastifyInstance, boothAuth: (req: FastifyRequest) => Promise<void>) {
   const { sql } = app.opts;
-  const failedEnrols = new Map<string, { n: number; until: number }>();
+  const attempts = new Attempts();
 
   /**
    * For the outside watcher (infra/README.md, Monitoring), which looks for the words "server":"ok",
@@ -35,9 +36,7 @@ export async function deviceRoutes(app: FastifyInstance, boothAuth: (req: Fastif
   });
 
   app.post('/enrol', async (req) => {
-    const ip = req.ip;
-    const f = failedEnrols.get(ip);
-    if (f && f.n >= 10 && f.until > Date.now()) throw new HttpError(429, 'too_many_attempts');
+    attempts.check(req.ip);
     const body = parse(EnrolRequest, req.body);
     const hash = sha256(normaliseCode(body.code));
     const result = await sql.begin(async (tx) => {
@@ -53,13 +52,7 @@ export async function deviceRoutes(app: FastifyInstance, boothAuth: (req: Fastif
       const [b] = await tx`update booths set device = ${tx.json(body.device)} where id = ${c.booth_id} returning id, name`;
       return { boothId: b.id as string, key, name: b.name as string };
     });
-    if (!result) {
-      const cur = f && f.until > Date.now() ? f : { n: 0, until: Date.now() + 10 * 60_000 };
-      if (failedEnrols.size > 5000) for (const [k, v] of failedEnrols) if (v.until <= Date.now()) failedEnrols.delete(k);
-      failedEnrols.set(ip, { ...cur, n: cur.n + 1 });
-      throw new HttpError(404, 'unknown_code', 'That code is wrong, used or expired. Make a new one.');
-    }
-    return result;
+    return result ?? attempts.fail(req.ip);
   });
 
   await app.register(async (r) => {

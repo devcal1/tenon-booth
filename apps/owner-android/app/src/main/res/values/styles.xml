@@ -1,0 +1,7 @@
+<resources>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+    </style>
+    <color name="page">#F6F5F9</color>
+    <color name="icon_bg">#15121F</color>
+</resources>
