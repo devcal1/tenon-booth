@@ -43,7 +43,7 @@
   - `infra/umbrel/tunnel-setup.sh` is on the Umbrel as `scooch-tunnel-setup.sh`. Rehearsed in WSL with the real cloudflared, then run for real by the owner the same day.
   - Booth app 0.3.3 (on the tablet, still using the LAN address): server address is https unless typed otherwise; plain http only on private networks. 79 app tests (+1 skipped) + 35 core.
   - **Domain:** the owner registered `scoochbooth.com.au` at GoDaddy. Added to the owner's Cloudflare account (free plan) and the name servers changed to `cruz`/`karl.ns.cloudflare.com` on 2026-12-15; active the same day.
-  - **Still to do:** connect the tablet with the public address and a new code, then check a sync and a photo upload through it. Turn on Always Use HTTPS in Cloudflare (plain http still answers; the booth app refuses to use it).
+  - **Still to do:** connect the tablet with the public address and a new code, then check a sync and a photo upload through it. (Always Use HTTPS is on in Cloudflare: plain http redirects.)
 
 ### Still to do in Stage 4
 - Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
