@@ -10,7 +10,7 @@
 - **Stage 3:** repeat the 20-print soak on the Pi 5 once it's bought.
 - **Before Stage 5:** choose the payment provider (`docs/spikes/payments-research.md`).
 - **Tablet power:** it runs down on this PC's USB port (45% to 23% over 2026-12-15). Check that it gains charge on its own supply with the booth running.
-- `main` has many commits not pushed to GitHub. The repo is public: check for secrets before pushing.
+- `main` was checked for secrets and pushed to GitHub on 2026-12-15. The repo is public: check again before each push.
 
 ## Stage 4 progress (started 2026-12-15)
 
