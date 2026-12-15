@@ -60,6 +60,7 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 - **Tested with the QW410 (WSL, 2026-12-15):** status read correctly (Idle, 4x6 media, 143/150 left; real output kept in `tests/fixtures`). Twin Cards x1 printed and counted in 33 s; Postcard x2 printed and counted one by one (~30 s a sheet), counter 143 → 140. Fixed a bug found doing this: the status call set `DEVICE_URI`, which puts the backend in CUPS mode so it refused `-s` (the agent would always have said offline). A short "offline" right after CUPS finishes is now tolerated (10 s).
 - **Printer alerts on the booth (2026-12-15):** the booth polls the agent every 15 s and alerts only on a change: printer stopped and why in staff words ("out of paper", "printer door open", "not answering"), the reason changing, "ready again", and "paper low: N prints left" once per roll. A print that stops short checks the printer straight away rather than at the next poll. Not ready → "Digital only today" (as before). The operator menu shows "Printer now" (green ready with prints left, amber low, red stopped). 89 booth tests. Alerts are still local to the tablet; they reach the owner's phone in Stage 4/6A.
 - **Print fonts (2026-12-15):** owner picked A · Squish (Fredoka) on `review/stage2/fonts.html`. Bundled in the app (`assets/fonts/Fredoka.ttf` + its OFL licence), set by `print/PrintType.kt` (weight/width per role, long names narrow to width 75 before shrinking, quieter name on Gallery). Fredoka has no macron letters (ā, Ē, Ō): those fall back to the system font. 92 booth tests. Printed a Doorway Twin Card and a Gallery Postcard on the QW410 (counter 140 → 138); **owner checked them: good** (first Gallery print, so Gallery is print-approved too).
+- **Tablet → agent over Wi-Fi works (2026-12-15):** the tablet's own Twin Cards session printed on the QW410 through the agent (job `KQEDQNEHCK-…`, counter 135 → 134), the booth waited for the real print, and "Printer now" in the operator menu reads the real printer ("Ready, 135 of 150 prints left"). Dev PC set-up: `%USERPROFILE%\.wslconfig` with `networkingMode=mirrored` (agent on the PC's address, 192.168.1.134:8631) and a WSL (Hyper-V) firewall rule `Tenon-PrintAgent-8631` allowing TCP 8631 from 192.168.1.0/24 (owner added it as admin). Token typed on the tablet straight from the root-only config, never shown.
 - **Owner checked the three sheets (2026-12-15): good.** Edge crop, Twin Cards cut position, colours and QR scan all fine.
 
 
@@ -68,7 +69,6 @@ Built without the tablet (owner's choice); review page `review/stage2/index.html
 
 - Throughput: one sheet at a time costs ~5 s a sheet over the Stage 0 figure; fine for now, revisit if queues build.
 
-- Tablet → agent over the LAN (WSL mirrored networking + firewall rule, later the Pi).
 
 - Soak test (200+ prints, power cut, unplug/replug), repeat on the Pi 5.
 
@@ -134,7 +134,7 @@ All approved by the owner; details in `docs/DECISIONS.md` and `docs/PRODUCT_SPEC
 
 - Payments decision before Stage 5 (Stripe UX700 preview application if going Stripe).
 
-- Dev PC printer setup: keep WSL running (`wsl -d Ubuntu-24.04 -- sleep infinity`) and `usbipd attach --wsl --busid 1-2` after printer resets (bus ID moved from 1-1; check `usbipd list`).
+- Dev PC printer setup: keep WSL running (`wsl -d Ubuntu-24.04 -- sleep infinity`; WSL otherwise shuts down when idle and takes the agent with it) and re-attach the printer after a printer or WSL restart: `usbipd detach --busid 1-2` then `usbipd attach --wsl --busid 1-2` (bus ID moved from 1-1; check `usbipd list`). On the Pi none of this applies.
 
 
 

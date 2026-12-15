@@ -39,3 +39,8 @@ for the tablet to reach the agent, WSL needs mirrored networking (`networkingMod
 Windows firewall rule for port 8631.
 
 Booth app: operator menu → Printer → turn on "Use the print agent", enter `http://<print box IP>:8631` and the token.
+
+**Dev PC (WSL) as the print box:** the tablet can only reach the agent with WSL in mirrored networking
+(`%USERPROFILE%\.wslconfig`: `[wsl2]` `networkingMode=mirrored`, then `wsl --shutdown`) and a WSL firewall rule, run once as admin:
+`New-NetFirewallHyperVRule -Name "Tenon-PrintAgent-8631" -DisplayName "Tenon print agent (port 8631, local network)" -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 8631 -RemoteAddresses 192.168.1.0/24 -Action Allow`.
+Keep WSL running (`wsl -d Ubuntu-24.04 -- sleep infinity`) and re-attach the printer with usbipd after a restart.
