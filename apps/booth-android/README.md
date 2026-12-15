@@ -20,7 +20,7 @@ Stage 0 camera and kiosk spikes: `spike/`, and `docs/spikes/camera.md` / `docs/s
 
 | `app/.../hw` | Hardware interfaces (camera, card reader, printer, lights), `CameraXCamera` (front camera: live mirror, upright/mirrored stills, exposure and AE/AWB lock) and the fakes used until each real part lands |
 
-| `app/.../kiosk` | Device Owner + Lock Task lockdown, boot-to-booth (ported from the Stage 0 spike) |
+| `app/.../kiosk` | Device Owner + Lock Task lockdown, boot-to-booth (ported from the Stage 0 spike); `StayAwake` turns the screen back on after a press of the power button while in kiosk |
 
 | `app/.../print` | `PrintRenderer` (template -> 1200x1800 sheet), `PrintType` (Fredoka print fonts, bundled in `assets/fonts` with the OFL licence), `Looks` (the five filters), `AndroidComposer` |
 

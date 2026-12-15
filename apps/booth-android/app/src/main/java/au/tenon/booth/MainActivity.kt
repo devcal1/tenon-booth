@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import au.tenon.booth.engine.BoothViewModel
 import au.tenon.booth.kiosk.Kiosk
+import au.tenon.booth.kiosk.StayAwake
 import au.tenon.booth.ui.BoothApp
 import au.tenon.booth.ui.KioskControls
 
@@ -25,6 +26,7 @@ import au.tenon.booth.ui.KioskControls
 class MainActivity : ComponentActivity() {
     private val vm: BoothViewModel by viewModels()
     private val kiosk by lazy { Kiosk(this) }
+    private val stayAwake by lazy { StayAwake(this) { kiosk.isOwner && Kiosk.wanted(this) } }
 
     private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) bindCamera() }
 
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
         }
 
         kiosk.onStart() // as Device Owner this also grants the camera permission
+        stayAwake.start()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) bindCamera()
         else askCamera.launch(Manifest.permission.CAMERA)
         getSystemService(DisplayManager::class.java).registerDisplayListener(displays, null)
@@ -61,6 +64,7 @@ class MainActivity : ComponentActivity() {
     private fun bindCamera() = vm.cameraX.bind(this, display?.rotation ?: 0)
 
     override fun onDestroy() {
+        stayAwake.stop()
         getSystemService(DisplayManager::class.java).unregisterDisplayListener(displays)
         super.onDestroy()
     }

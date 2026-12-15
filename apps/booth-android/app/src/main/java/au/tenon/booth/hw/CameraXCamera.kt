@@ -10,6 +10,7 @@ import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
@@ -19,6 +20,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -26,7 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -126,7 +128,7 @@ class CameraXCamera(private val context: Context, var tuning: CameraTuning = Cam
 
     override suspend fun capture(out: File) {
         problem?.let { error("camera not ready: $it") }
-        val image = withTimeout(8_000) { takeStill() }
+        val image = stillWithRetry(isOpen = { info?.cameraState?.value?.type == CameraState.Type.OPEN }) { takeStill() }
         val bitmap = try { upright(image) } finally { image.close() }
         withContext(Dispatchers.IO) {
             out.parentFile?.mkdirs()
@@ -147,6 +149,29 @@ class CameraXCamera(private val context: Context, var tuning: CameraTuning = Cam
     }
 
     private fun upright(image: ImageProxy): Bitmap = orient(image.toBitmap(), image.imageInfo.rotationDegrees, tuning.mirrorPrints)
+}
+
+/**
+ * Take a still once the camera is open, and once more if that fails. A press of the tablet's power
+ * button closes the camera for a second or two (kiosk/StayAwake.kt turns the screen back on); without
+ * the second try that would refund the guest and put the booth out of order.
+ * Throws an ordinary exception on a timeout, never a CancellationException, so the flow sees the failure.
+ */
+internal suspend fun <T : Any> stillWithRetry(isOpen: () -> Boolean, take: suspend () -> T): T {
+    var last: Throwable? = null
+    repeat(2) {
+        withTimeoutOrNull(5_000) { while (!isOpen()) delay(50) }
+        try {
+            withTimeoutOrNull(8_000) { take() }?.let { return it }
+            last = IllegalStateException("the camera took too long")
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            last = t
+        }
+        delay(500) // let a closing camera report that it's closed before waiting for it to open
+    }
+    throw last!!
 }
 
 /** Turn a camera frame upright ([rotationDegrees] clockwise) and optionally flip it left-right. Recycles [raw] if it makes a new bitmap. */

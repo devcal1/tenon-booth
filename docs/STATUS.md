@@ -21,7 +21,11 @@
 - **Admin portal (2026-12-15):** Control Desk look, in `apps/api/portal` (plain HTML/JS, served by the API at `/`). Booth table and detail, connection codes, rename/move, staff PIN, cut-off, venues, prices, events, promo codes, address tablets use. Try it with sample data: `pnpm --filter @tenon/api portal:dev` (this PC only). Not applied by the booth app yet: venue colours, max extra copies, promo codes (Stage 5).
 - **Umbrel app `tenon-scooch` (2026-12-15):** image 0.2.0 is in the Umbrel's loopback registry; app files are committed in the local `tenon-umbrel-store` clone. Release with `infra/umbrel/release.sh`. Data move from the Compose stack: `infra/umbrel/move-from-compose.sh`, rehearsed in WSL (counts match, booth key still works). **Live since 2026-12-15:** installed from the store, data moved (1 booth, 6 sessions, 25 photos, 39 events, all matched), tablet syncing with its existing key. Checked from the LAN: portal and `/admin` go to Umbrel's login (path tricks too), `/v1` needs a booth key.
 
-- **Found on the tablet:** pressing its power button turns the screen off, and Android then blocks the app's network, so the booth shows offline until it is woken (13:04 to 13:52 that day).
+- **Found on the tablet:** pressing its power button turns the screen off, and Android then blocks the app's network, so the booth shows offline until it is woken (13:04 to 13:52 that day). **Fixed in booth app 0.3.1 (2026-12-15):** in kiosk, `kiosk/StayAwake.kt` turns the screen back on by itself.
+  - On the tablet, with presses sent over adb: lit again about 1.5-2 s after each press on Attract, also after double and rapid presses; still locked, network not blocked (Android only blocks it 5 s after the screen goes off).
+  - Mid-session: presses just before and around poses 2, 3 and 4; all four photos came out, the Postcard printed and counted, and the session uploaded.
+  - A press during a photo used to be able to refund the guest and leave the booth on "Back soon". The camera now waits to reopen and tries a second time. Also fixed: a camera that timed out never reported it, which left the booth stuck on the pose.
+  - 75 app + 35 core tests.
 
 - **Backups (2026-12-15):** built and rehearsed end to end in WSL; live since 0.4.0. See `infra/README.md`. **Running since 2026-12-15:** set up by the owner; the first backup (30 photos, 18 MB) reached the NAS and matched. Restore from the real NAS copy tested the same day with `infra/umbrel/restore-test.sh`: 11 tables and all 30 photo files matched the live app. The old `~/scooch` folder was deleted from the Umbrel the same day, with the owner's OK.
 - **Photos tab (2026-12-15):** built as Session roll (0.4.0 in the repo), checked with sample data only. **Live** on the Umbrel as 0.4.0 since 2026-12-15 (store pushed, login wall checked, the booth uploaded a session straight after the update). Booths don't make or upload GIFs yet; the tab shows them once they do.
@@ -29,13 +33,12 @@
 
 ### Still to do in Stage 4
 - Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
-- **NEXT (owner asked for it 2026-12-15): booth app survives the power button.** One press turns the screen off, Android blocks the app's network and the booth goes offline until someone wakes it.
-  - Today: `MainActivity.kt:39` keeps the screen on while in front; `kiosk/Kiosk.kt` (Device Owner, lock task, features NONE) disables the keyguard and sets stay-on-while-plugged-in (reads 7 on the tablet). Nothing reacts to the screen going off, there is no wake lock, and the app isn't on the battery-optimisation exempt list.
-  - Ideas to check, not decided: on screen-off in kiosk, turn the screen back on and return to the booth; exempt the app from Doze; keep syncing if the wake fails. Leaving kiosk through the operator menu must still let the screen sleep.
-  - Test on the real tablet (USB adb, serial `B10K120BD008845`, debug build): press power on Attract and mid-session, then check it wakes, stays in kiosk and keeps syncing. Also a long press: what does the power menu allow in lock task?
-  - The tablet was at 44% on this PC's USB port on 2026-12-15; check it charges on its own supply.
+- **Power button, left to check by hand at the tablet** (the fix is under Stage 4 progress):
+  - Press the real button, and hold it for a few seconds (adb presses passed; a simulated long press showed no power menu). A very long hold may still force a restart in hardware, which comes back into the booth.
+  - Leave kiosk from the operator menu (needs the staff PIN), press power and check the screen stays off. Covered by a unit test only so far.
+  - The tablet was at 44-45% on this PC's USB port on 2026-12-15; check it charges on its own supply.
   - The cabinet should still cover the button.
-- Run one fresh guest session on the tablet and check its venue stamp and usage events on the server (old sessions predate both).
+- Check session `E2XFBBENYP` (2026-12-15, the first fresh one: 4 poses, 1 Postcard, uploaded) on the server: its usage events. Its venue is stamped on the tablet; its template is empty there.
 - Local photo clean-up on the tablet after upload (disk is fine for now: 40 GB free).
 - Tunnel (public HTTPS for booths at venues), UPS, uptime monitoring (including an alert outside the portal when a backup is late).
 - Gate: a booth enrolled, syncing config, uploading photos and reporting health.
