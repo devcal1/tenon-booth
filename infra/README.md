@@ -53,7 +53,7 @@ Booths at venues reach `https://api.scoochbooth.com.au` through a Cloudflare Tun
 
 1. Owner: register `scoochbooth.com.au`, add it to a Cloudflare account (free plan), set the two name servers Cloudflare gives at the registrar, wait until Cloudflare shows it as active. Turn on two-factor login in Cloudflare.
 2. Owner: `ssh -t umbrel sudo bash scooch-tunnel-setup.sh` (`umbrel/tunnel-setup.sh`) and approve the link it prints.
-3. Merge the store clone's `scooch-tunnel` branch into `main`, release 0.5.0 (see Release), click Update in Umbrel.
+3. Have Scooch 0.5.0 or later installed (Update in Umbrel). Before or after step 2: the tunnel container retries until its key is there.
 4. Check from outside: `/health` is 200; `/v1/booth/config` is 401; `/` and `/admin/booths` are 404.
 5. Portal → Address tablets use → `https://api.scoochbooth.com.au`. Then for each booth make a new code, and on the tablet Disconnect and connect again with the new address. If Cloudflare answers the tablet with 403, turn off Browser Integrity Check for that host.
 

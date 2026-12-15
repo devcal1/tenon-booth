@@ -38,11 +38,12 @@
   - 79 app + 35 core tests.
 
 - **Tunnel built, not live yet (2026-12-15):** address `https://api.scoochbooth.com.au`, Cloudflare Tunnel. Steps to go live are in `infra/README.md` (Public address).
-  - API 0.5.0 (not released): a second entrance on port 8641 with only the booth API; the portal's entrance refuses Cloudflare traffic. 29 API tests.
-  - Umbrel app: `tunnel` container on its own network, on the **local branch `scooch-tunnel`** of the `tenon-umbrel-store` clone (not pushed).
+  - API 0.5.0 (released to the store 2026-12-15, Umbrel not updated yet): a second entrance on port 8641 with only the booth API; the portal's entrance refuses Cloudflare traffic. 29 API tests.
+  - Umbrel app: `tunnel` container on its own network, pushed with 0.5.0. It only retries until the set-up script has run, then starts by itself.
   - `infra/umbrel/tunnel-setup.sh` is on the Umbrel as `scooch-tunnel-setup.sh`. Rehearsed in WSL with the real cloudflared; the Cloudflare account steps were faked, so those are untested.
   - Booth app 0.3.3 (on the tablet, still using the LAN address): server address is https unless typed otherwise; plain http only on private networks. 79 app tests (+1 skipped) + 35 core.
-  - **Waiting on the owner:** register the domain and add it to Cloudflare.
+  - **Domain:** the owner registered `scoochbooth.com.au` at GoDaddy. Added to the owner's Cloudflare account (free plan) and the name servers changed to `cruz`/`karl.ns.cloudflare.com` on 2026-12-15; waiting for it to show as active.
+  - **Then, in order:** the set-up script (owner types the sudo password), Update in Umbrel, outside checks, move the tablet.
 
 ### Still to do in Stage 4
 - Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
