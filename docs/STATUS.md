@@ -29,7 +29,12 @@
 
 ### Still to do in Stage 4
 - Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
-- Booth app: survive the power button (wake the screen again in kiosk, exempt the app from Doze) and cover the button in the cabinet.
+- **NEXT (owner asked for it 2026-12-15): booth app survives the power button.** One press turns the screen off, Android blocks the app's network and the booth goes offline until someone wakes it.
+  - Today: `MainActivity.kt:39` keeps the screen on while in front; `kiosk/Kiosk.kt` (Device Owner, lock task, features NONE) disables the keyguard and sets stay-on-while-plugged-in (reads 7 on the tablet). Nothing reacts to the screen going off, there is no wake lock, and the app isn't on the battery-optimisation exempt list.
+  - Ideas to check, not decided: on screen-off in kiosk, turn the screen back on and return to the booth; exempt the app from Doze; keep syncing if the wake fails. Leaving kiosk through the operator menu must still let the screen sleep.
+  - Test on the real tablet (USB adb, serial `B10K120BD008845`, debug build): press power on Attract and mid-session, then check it wakes, stays in kiosk and keeps syncing. Also a long press: what does the power menu allow in lock task?
+  - The tablet was at 44% on this PC's USB port on 2026-12-15; check it charges on its own supply.
+  - The cabinet should still cover the button.
 - Run one fresh guest session on the tablet and check its venue stamp and usage events on the server (old sessions predate both).
 - Local photo clean-up on the tablet after upload (disk is fine for now: 40 GB free).
 - Tunnel (public HTTPS for booths at venues), UPS, uptime monitoring (including an alert outside the portal when a backup is late).
