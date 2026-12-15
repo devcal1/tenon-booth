@@ -5,6 +5,7 @@ import { sha256, sameHash } from './ids.ts';
 import { deviceRoutes } from './routes/device.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { PhotoStore } from './storage.ts';
+import type { Backup } from './backup.ts';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
 
@@ -24,6 +25,7 @@ export interface AppOptions {
    * only that proxy can reach, so /admin needs no token. Only for the Umbrel app (see infra/umbrel).
    */
   adminAuth?: 'token' | 'umbrel';
+  backup?: Backup | null;
   /** Folder with the admin portal's static files, served at /. */
   portalDir?: string | null;
 }
@@ -52,7 +54,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: o.logger ?? false, trustProxy: o.trustProxy ?? false, bodyLimit: 2 * 1024 * 1024 });
   app.decorate('opts', {
     sql: o.sql, adminToken: o.adminToken, photoDir: o.photoDir,
-    galleryBaseUrl: o.galleryBaseUrl ?? null, heartbeatSeconds: o.heartbeatSeconds ?? 60,
+    backup: o.backup ?? null, galleryBaseUrl: o.galleryBaseUrl ?? null, heartbeatSeconds: o.heartbeatSeconds ?? 60,
   });
   app.decorate('photos', new PhotoStore(o.photoDir));
 

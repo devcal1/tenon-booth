@@ -1,6 +1,6 @@
 # Scooch API. Build from the repo root: docker build -f apps/api/Dockerfile .
 FROM node:24-alpine
-RUN npm install -g pnpm@11.23.0 && apk add --no-cache tini
+RUN npm install -g pnpm@11.23.0 && apk add --no-cache tini restic rsync postgresql17-client
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/shared ./packages/shared

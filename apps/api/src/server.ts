@@ -2,6 +2,7 @@
 import { buildApp } from './app.ts';
 import { connect, migrate } from './db.ts';
 import { housekeeping } from './housekeeping.ts';
+import { Backup } from './backup.ts';
 
 const env = (k: string, d?: string) => {
   const v = process.env[k] ?? d;
@@ -11,13 +12,18 @@ const env = (k: string, d?: string) => {
 
 const sql = connect(env('DATABASE_URL'));
 const ran = await migrate(sql);
+const photoDir = env('PHOTO_DIR', '/data/photos');
+const backup = new Backup({
+  dir: env('BACKUP_DIR', '/data/backup'), secretsDir: env('SECRETS_DIR', '/data/secrets'), photoDir, databaseUrl: env('DATABASE_URL'),
+});
 const adminAuth = env('ADMIN_AUTH', 'token') as 'token' | 'umbrel';
 const app = await buildApp({
   sql,
   adminAuth,
   adminToken: adminAuth === 'umbrel' ? '' : env('ADMIN_TOKEN'),
   portalDir: process.env.PORTAL_DIR ?? new URL('../portal/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
-  photoDir: env('PHOTO_DIR', '/data/photos'),
+  photoDir,
+  backup,
   galleryBaseUrl: process.env.GALLERY_BASE_URL || null,
   heartbeatSeconds: Number(env('HEARTBEAT_SECONDS', '60')),
   logger: true,
@@ -30,6 +36,8 @@ const tidy = async () => {
 };
 setInterval(tidy, 3600_000).unref();
 void tidy();
+
+setInterval(() => { backup.tick().catch((e) => app.log.error(e, 'backup failed')); }, 5 * 60_000).unref();
 
 await app.listen({ host: '0.0.0.0', port: Number(env('PORT', '8640')) });
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {

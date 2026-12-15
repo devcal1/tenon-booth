@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from '../src/app.ts';
+import type { Backup } from '../src/backup.ts';
 import { connect, migrate } from '../src/db.ts';
 
 const base = 'postgres://tenon:tenon-dev-only@127.0.0.1:55432/';
@@ -14,7 +15,16 @@ await root`create database tenon_portal`;
 await root.end();
 const sql = connect(base + 'tenon_portal');
 await migrate(sql);
+// A pretend backup, so the Backups page has something to show. BACKUP=off|ok|late
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+const samples = {
+  off: { state: 'off' },
+  ok: { state: 'ok', lastSuccess: hoursAgo(9), lastLocal: hoursAgo(9), error: null, bytes: 14_200_000, photos: 25, folder: 'scooch-1a2b3c4d' },
+  late: { state: 'late', lastSuccess: hoursAgo(75), lastLocal: hoursAgo(3), error: 'The NAS copy failed: rsync: connection timed out', bytes: 14_200_000, photos: 25, folder: 'scooch-1a2b3c4d' },
+};
+const backup = { configured: true, status: async () => samples[(process.env.BACKUP ?? 'late') as 'ok'], run: async () => true } as unknown as Backup;
 const app = await buildApp({
+  backup,
   sql, adminToken: '', adminAuth: 'umbrel', photoDir: mkdtempSync(join(tmpdir(), 'portal-dev-')),
   portalDir: fileURLToPath(new URL('../portal/', import.meta.url)),
 });

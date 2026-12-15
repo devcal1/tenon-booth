@@ -116,7 +116,16 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.get('/status', async () => {
     const [u] = await sql`select value from settings where key = 'booth_server_url'`;
-    return { version, time: new Date().toISOString(), heartbeatSeconds: app.opts.heartbeatSeconds, boothServerUrl: u?.value ?? null };
+    return { version, time: new Date().toISOString(), heartbeatSeconds: app.opts.heartbeatSeconds, boothServerUrl: u?.value ?? null, backup: (await app.opts.backup?.status()) ?? { state: 'off' } };
+  });
+
+  /** Starts a backup now; the portal follows it through /status. */
+  app.post('/backup/run', async () => {
+    const b = app.opts.backup;
+    if (!b?.configured) throw new HttpError(409, 'not_set_up', 'Backups are not set up yet.');
+    if ((await b.status()).state === 'running') throw new HttpError(409, 'running', 'A backup is already running.');
+    void b.run();
+    return { started: true };
   });
 
   app.put('/settings/booth-server-url', async (req) => {

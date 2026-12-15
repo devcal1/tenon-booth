@@ -229,6 +229,28 @@ async function venuesPage(id) {
   for (const btn of main.querySelectorAll('[data-promo]')) btn.onclick = () => confirmDialog(`Remove ${btn.dataset.name}?`, 'Nobody has used it yet.', 'Remove', async () => { await api('DELETE', `/promo-codes/${btn.dataset.promo}`); await route(); });
 }
 
+function backupWords(b) {
+  return {
+    off: ['warn', 'Not set up', 'Everything is on this one server. If it is lost, so are your sales records and guest photos.'],
+    waiting: ['off', 'Waiting for the first backup', 'It starts within 10 minutes of set-up.'],
+    running: ['ok', 'Backing up now', 'This can take a few minutes.'],
+    ok: b.error ? ['warn', 'Last try failed', `It tries again every hour. The NAS still has the copy from ${ago(b.lastSuccess)}.`] : ['ok', 'Backed up', 'Encrypted, and checked on the NAS.'],
+    late: ['bad', 'No backup on the NAS for two days', b.lastSuccess ? `The last good copy is from ${when(b.lastSuccess)}.` : 'No copy has reached it yet.'],
+  }[b.state];
+}
+function backupsPage() {
+  const b = status.backup, [st, head, say] = backupWords(b);
+  const size = b.bytes == null ? '–' : b.bytes < 1e9 ? `${(b.bytes / 1e6).toFixed(1)} MB` : `${(b.bytes / 1e9).toFixed(1)} GB`;
+  main.innerHTML = html`
+    <div class="top"><h1>Backups</h1><p>Every night at 2:45 am</p><span class="sp"></span>${b.state === 'off' ? '' : html`<button class="btn pri" id="bk"${new Safe(b.state === 'running' ? ' disabled' : '')}>Back up now</button>`}</div>
+    <div class="ban ${st}">${mark(st, head)}${say}</div>
+    ${b.error ? html`<div class="pn"><h3>What went wrong</h3><p class="bd">${b.error}</p></div>` : ''}
+    ${b.state === 'off' ? html`<div class="pn"><h3>Set it up</h3><p class="bd">It needs a folder on the NAS and a short set-up in a terminal. The steps are in infra/README.md, under Backups.</p></div>` : html`
+    <div class="pn"><h3>Latest</h3><div class="bd"><dl>${[['On the NAS', b.lastSuccess ? when(b.lastSuccess) : 'Not yet'], ['On this server', b.lastLocal ? when(b.lastLocal) : 'Not yet'], ['Photos', b.photos ?? '–'], ['Size', size], ['Folder', b.folder ?? '–']].map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></div></div>`}
+    <div class="pn"><h3>What is kept</h3><div class="bd"><p>Database: daily for 2 weeks, weekly for 2 months, monthly for a year.</p><p>Guest photos: gone from backups 14 days after they are deleted here.</p><p class="hint">Backups open only with the backup key you saved in your password manager.</p></div></div>`;
+  if ($('#bk')) $('#bk').onclick = async () => { try { await api('POST', '/backup/run'); toast('Backup started.'); await refresh(); backupsPage(); } catch (e) { toast(e.message, true); } };
+}
+
 // ---------------------------------------------------------------- dialogs
 
 function open(content) {
@@ -311,6 +333,7 @@ async function refresh() {
   [status, booths, venues] = await Promise.all([api('GET', '/status'), api('GET', '/booths'), api('GET', '/venues')]);
   skew = new Date(status.time) - Date.now();
   $('#n-booths').textContent = booths.length; $('#n-venues').textContent = venues.length;
+  const [bst] = backupWords(status.backup); $('#n-backup').innerHTML = bst === 'ok' ? '' : html`<b class="${bst}">!</b>`;
   foot();
 }
 function foot() {
@@ -323,6 +346,7 @@ async function route() {
   for (const a of document.querySelectorAll('[data-nav]')) a.classList.toggle('on', a.dataset.nav === (page || 'booths'));
   try {
     if (page === 'venues') await venuesPage(id);
+    else if (page === 'backups') backupsPage();
     else if (page === 'booths' && id) await boothPage(id);
     else fleetPage();
   } catch (e) { main.innerHTML = html`<div class="ban bad">${mark('bad', 'That didn’t load')}${e.message}</div>`; }
@@ -336,7 +360,8 @@ async function tick() {
     if (page === 'booths' && id) {
       const [b, beats] = await loadBooth(id);
       if (here()[1] === id && $('#live')) $('#live').innerHTML = boothLive(b, beats);
-    } else if (page !== 'venues') fleetPage();
+    } else if (page === 'backups') backupsPage();
+    else if (page !== 'venues') fleetPage();
   } catch (e) { $('#foot').innerHTML = html`<b class="bad">${e.message}</b>`; }
 }
 addEventListener('hashchange', () => { if (here()[0] !== 'booths') dlg.close(); scrollTo(0, 0); route(); });
