@@ -28,6 +28,9 @@
    - With the printer disconnected, a job was stopped at once with 0 printed and the error "offline". No paper was used.
    - After reconnecting, the printer read ready within 5 s and the next four sheets printed normally.
 
+## Owner check
+All 20 prints approved by the owner on 2026-12-15 ("Prints look good").
+
 ## Not covered here
 - **A power cut to the printer itself mid-sheet.** It risks a jammed sheet and ribbon. Leave it for the Pi, with staff present.
 - **A run long enough to change a roll.**
