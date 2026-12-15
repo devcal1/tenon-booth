@@ -52,7 +52,7 @@ Rehearsed in WSL on 2026-12-15 (wrong password, NAS off, damaged and missing fil
 
 ## History
 
-Until 2026-12-15 the server was a hand-run Compose stack in `~/scooch` on the box. `umbrel/move-from-compose.sh` moved its data into the app. `~/scooch` (old data, `.env`, the database dump) is kept as a fallback until off-site backups exist, then delete it: it holds guest photos.
+Until 2026-12-15 the server was a hand-run Compose stack in `~/scooch` on the box. `umbrel/move-from-compose.sh` moved its data into the app, and the folder was deleted once a restore from the NAS had been proved.
 
 ## Still to set up (Stage 4)
 

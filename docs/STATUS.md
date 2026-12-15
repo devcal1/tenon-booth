@@ -11,7 +11,7 @@
 
 ## Stage 4 progress (started 2026-12-15)
 
-- **Server host:** the owner's Umbrel box (umbrelOS 2.0.1), as the Umbrel app `tenon-scooch` on port 8640. See `infra/README.md`. (First ran as a hand-run Compose stack in `~/scooch`, now stopped and kept as a fallback.)
+- **Server host:** the owner's Umbrel box (umbrelOS 2.0.1), as the Umbrel app `tenon-scooch` on port 8640. See `infra/README.md`. (First ran as a hand-run Compose stack in `~/scooch`; that folder was deleted on 2026-12-15 once backups were proved.)
 - **Dev PC:** Docker Engine installed in WSL Ubuntu; `pnpm db:up` starts the test Postgres (`infra/compose.dev.yml`, port 55432, data in memory).
 - **API contract** `packages/shared` (zod → JSON Schemas in `schema/` for the booth app): enrolment, config, heartbeat, crash reports, session records, event batches, resumable uploads.
 - **API** `apps/api` (Fastify + Postgres, migration `001_init.sql`): orgs → venues → booths → events → sessions → photos, templates, prices, promo codes, booth name history, keys, heartbeats, crashes. Admin API (`ADMIN_TOKEN`): orgs, venues, prices, events, templates, promo codes, booths (create, rename/move with history, staff PIN, enrolment code, revoke, fleet list with online/printer/media). Device API: enrol, config with ETag, heartbeat, crashes, session upsert, idempotent events, resumable photo upload. Hourly housekeeping deletes photos past venue retention.
@@ -23,7 +23,7 @@
 
 - **Found on the tablet:** pressing its power button turns the screen off, and Android then blocks the app's network, so the booth shows offline until it is woken (13:04 to 13:52 that day).
 
-- **Backups (2026-12-15):** built and rehearsed end to end in WSL; release 0.3.1 is in the Umbrel's registry. See `infra/README.md`. **Running since 2026-12-15:** set up by the owner; the first backup (30 photos, 18 MB) reached the NAS and matched. Restore from the real NAS copy tested the same day with `infra/umbrel/restore-test.sh`: 11 tables and all 30 photo files matched the live app. The old `~/scooch` folder was deleted from the Umbrel the same day, with the owner's OK.
+- **Backups (2026-12-15):** built and rehearsed end to end in WSL; live since 0.4.0. See `infra/README.md`. **Running since 2026-12-15:** set up by the owner; the first backup (30 photos, 18 MB) reached the NAS and matched. Restore from the real NAS copy tested the same day with `infra/umbrel/restore-test.sh`: 11 tables and all 30 photo files matched the live app. The old `~/scooch` folder was deleted from the Umbrel the same day, with the owner's OK.
 - **Photos tab (2026-12-15):** built as Session roll (0.4.0 in the repo), checked with sample data only. **Live** on the Umbrel as 0.4.0 since 2026-12-15 (store pushed, login wall checked, the booth uploaded a session straight after the update). Booths don't make or upload GIFs yet; the tab shows them once they do.
 - **Sample shoots (2026-12-15):** three invented shoots (Twin Cards, Postcard with an event, Digital only) in their own panel under the real photos, as the example for future layouts. Files in `data/photos/samples`, never database rows. `infra/umbrel/samples.sh` puts them on the server, `samples.sh remove` takes them off. The pictures stay out of git.
 
@@ -32,7 +32,7 @@
 - Booth app: survive the power button (wake the screen again in kiosk, exempt the app from Doze) and cover the button in the cabinet.
 - Run one fresh guest session on the tablet and check its venue stamp and usage events on the server (old sessions predate both).
 - Local photo clean-up on the tablet after upload (disk is fine for now: 40 GB free).
-- Tunnel (public HTTPS for booths at venues), encrypted off-site backups, UPS, uptime monitoring.
+- Tunnel (public HTTPS for booths at venues), UPS, uptime monitoring (including an alert outside the portal when a backup is late).
 - Gate: a booth enrolled, syncing config, uploading photos and reporting health.
 
 ## Stage 2 progress
