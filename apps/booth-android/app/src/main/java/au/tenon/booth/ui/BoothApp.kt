@@ -297,6 +297,7 @@ private fun ServerSection(vm: BoothViewModel, st: au.tenon.booth.cloud.CloudStat
         )
         Text("Server: ${link.serverUrl}", style = body(18, Th.mut))
         Text("Waiting to send: ${st.waitingEvents} events, ${st.waitingSessions} sessions, photos of ${st.waitingUploads} sessions", style = body(18, Th.mut))
+        Text("Photos are deleted from this tablet ${au.tenon.booth.data.SessionStore.KEEP_SENT_DAYS} days after they're sent.", style = body(18, Th.mut))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Choice(if (st.busy || busy) "Syncing…" else "Sync now", false) {
                 if (busy) return@Choice

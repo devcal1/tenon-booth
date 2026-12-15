@@ -109,6 +109,34 @@ class CloudSyncTest {
         assertEquals(0, sync.status.value.waitingUploads)
     }
 
+    @Test fun `old photos are cleaned up only while idle, at most hourly`() = runTest {
+        fun sent(id: String) = sessions.photo(id, 1).apply { writeText("x") }
+        suspend fun add(id: String) { sessions.save(Session(id, Product.TwinCards, 500, captured = setOf(1))); sessions.close(id, "ok"); db.sessions().uploaded(id, clock) }
+        add("a"); add("b")
+        val a = sent("a")
+        clock += SessionStore.KEEP_SENT_MS
+        idle = false
+        sync.tidyPhotos()
+        assertTrue(a.exists(), "not while a guest is using the booth")
+        idle = true
+        sync.tidyPhotos()
+        assertTrue(!a.exists())
+        val b = sent("b")
+        clock += 3600_000 - 1
+        sync.tidyPhotos()
+        assertTrue(b.exists(), "already looked this hour")
+        clock += 1
+        sync.tidyPhotos()
+        assertTrue(!b.exists())
+    }
+
+    @Test fun `a session records the template it printed with`() {
+        val c = CloudConfig("v1", BoothRef("bth_1", "Booth"), prices = PricesCfg(1, 1, 1, 1))
+        assertEquals("gallery", c.templateFor("gallery"), "server has none set: the booth's own")
+        assertEquals("tpl_1", c.copy(templates = listOf(TemplateCfg("tpl_1", "door", 1)), defaultTemplate = "tpl_1").templateFor("gallery"))
+        assertEquals("door", c.copy(defaultTemplate = "tpl_gone").templateFor("door"), "one the booth doesn't have")
+    }
+
     @Test fun `a revoked key stops syncing and says why`() = runTest {
         sync.enrol(url, "7K2Q-X9M4")
         fake.revoked = true

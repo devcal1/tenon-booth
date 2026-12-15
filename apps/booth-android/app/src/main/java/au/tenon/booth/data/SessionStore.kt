@@ -173,4 +173,29 @@ class SessionStore(
     fun sheet(id: String) = File(dir(id), "sheet.png")
 
     fun discard(id: String, pose: Int) { photo(id, pose).delete() }
+
+    /**
+     * Deletes the photo files of sessions the server has had for [KEEP_SENT_MS]. The session record
+     * stays. Photos that haven't been sent are never deleted, however old. Also clears what a power
+     * cut left behind from a test print. Returns how many sessions' photos were deleted.
+     */
+    suspend fun tidyPhotos(): Int {
+        var deleted = 0
+        for (d in File(root, "sessions").listFiles { f -> f.isDirectory }.orEmpty()) {
+            val r = dao.get(d.name)
+            val old = when {
+                r != null -> r.closedAt != null && r.uploadedAt != null && now() - r.uploadedAt >= KEEP_SENT_MS
+                else -> d.name.startsWith("test-") && now() - d.lastModified() >= DAY_MS
+            }
+            if (old && d.deleteRecursively()) deleted++
+        }
+        return deleted
+    }
+
+    companion object {
+        private const val DAY_MS = 24 * 3600_000L
+        /** A week: long enough for several nightly server backups to have the photos too. */
+        const val KEEP_SENT_DAYS = 7
+        const val KEEP_SENT_MS = KEEP_SENT_DAYS * DAY_MS
+    }
 }

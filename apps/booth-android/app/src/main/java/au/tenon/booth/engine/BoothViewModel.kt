@@ -56,9 +56,7 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
     private val cloudStore = CloudStore(app)
     /** The server's config as applied to the booth (changes wait until the booth is idle). */
     private var cloudConfig: CloudConfig? = cloudStore.config()
-    val store = SessionStore(db, app.filesDir, context = {
-        cloudConfig?.let { SessionContext(it.venue?.id, it.event?.id, it.defaultTemplate, it.event?.freeEvent ?: false) } ?: SessionContext()
-    })
+    val store = SessionStore(db, app.filesDir, context = { sessionContext() })
 
     /** Settings as set in the operator menu (saved on the tablet). */
     private val _local = MutableStateFlow(Settings.load(app))
@@ -106,6 +104,12 @@ class BoothViewModel(app: Application) : AndroidViewModel(app) {
             _controller.value.state.first { it is State.Attract }
             pendingConfig?.let { applyCloud(it) }
         }
+    }
+
+    private fun sessionContext(): SessionContext {
+        val local = _settings.value.template
+        val c = cloudConfig ?: return SessionContext(templateId = local)
+        return SessionContext(c.venue?.id, c.event?.id, c.templateFor(local), c.event?.freeEvent ?: false)
     }
 
     private fun applyCloud(c: CloudConfig) {

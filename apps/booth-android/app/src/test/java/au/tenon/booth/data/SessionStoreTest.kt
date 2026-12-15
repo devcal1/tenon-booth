@@ -50,6 +50,39 @@ class SessionStoreTest {
         assertEquals(500, db.sessions().takingsSince(0))
     }
 
+    @Test fun `photos go a week after they were sent, the record stays`() = runTest {
+        val week = SessionStore.KEEP_SENT_MS
+        for (id in listOf("sent", "recent", "unsent", "open")) {
+            store.save(Session(id, Product.TwinCards, 500, captured = setOf(1)))
+            store.photo(id, 1).writeText("x")
+        }
+        for (id in listOf("sent", "recent", "unsent")) store.close(id, "ok")
+        db.sessions().uploaded("sent", 10_000)
+        db.sessions().uploaded("recent", 10_001)
+
+        clock = 10_000 + week - 1
+        assertEquals(0, store.tidyPhotos())
+        clock = 10_000 + week
+        assertEquals(1, store.tidyPhotos())
+        assertEquals(listOf(false, true, true, true), listOf("sent", "recent", "unsent", "open").map { store.photo(it, 1).exists() })
+        assertEquals("ok", store.record("sent")!!.outcome)
+
+        clock = 10_000 + week * 50
+        store.tidyPhotos()
+        assertEquals(listOf(true, true), listOf("unsent", "open").map { store.photo(it, 1).exists() }, "never sent, never deleted")
+    }
+
+    @Test fun `left-over test prints go after a day, unknown folders stay`() = runTest {
+        store.photo("test-1", 1).writeText("x")
+        store.photo("mystery", 1).writeText("x")
+        val made = store.dir("test-1").lastModified()
+        clock = made + 3600_000
+        assertEquals(0, store.tidyPhotos())
+        clock = made + 25 * 3600_000
+        assertEquals(1, store.tidyPhotos())
+        assertEquals(true, store.photo("mystery", 1).exists())
+    }
+
     @Test fun `photo paths are per session and pose`() {
         val f = store.photo("abc", 2)
         assertEquals("pose2.jpg", f.name)

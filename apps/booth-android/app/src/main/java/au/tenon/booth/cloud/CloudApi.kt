@@ -46,6 +46,9 @@ import java.net.URL
 ) {
     /** Family ("door", "gallery") of the template the server picked, if the booth knows it. */
     val templateFamily: String? get() = templates.firstOrNull { it.id == defaultTemplate }?.family ?: defaultTemplate?.takeIf { it == "door" || it == "gallery" }
+
+    /** What to record on a session: the server's template, or [local] when the booth prints with its own. */
+    fun templateFor(local: String): String = defaultTemplate?.takeIf { templateFamily != null } ?: local
 }
 
 @Serializable data class PrinterBeat(val state: String, val problem: String?, val mediaLeft: Int?, val mediaTotal: Int?)

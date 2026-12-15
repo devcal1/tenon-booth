@@ -31,13 +31,18 @@
 - **Photos tab (2026-12-15):** built as Session roll (0.4.0 in the repo), checked with sample data only. **Live** on the Umbrel as 0.4.0 since 2026-12-15 (store pushed, login wall checked, the booth uploaded a session straight after the update). Booths don't make or upload GIFs yet; the tab shows them once they do.
 - **Sample shoots (2026-12-15):** three invented shoots (Twin Cards, Postcard with an event, Digital only) in their own panel under the real photos, as the example for future layouts. Files in `data/photos/samples`, never database rows. `infra/umbrel/samples.sh` puts them on the server, `samples.sh remove` takes them off. The pictures stay out of git.
 
+- **Booth app 0.3.2 (2026-12-15), on the tablet:**
+  - **Photo clean-up:** the tablet deletes a session's photos 7 days after they were sent (the record stays; photos not sent yet are never deleted). Runs at start and hourly, only while idle; also clears left-over test prints after a day. On the tablet a planted left-over folder was deleted and all 8 real sessions stayed (the first are due from 2026-12-22).
+  - **Empty template fixed:** session `E2XFBBENYP` had no template because the server has none set, so the booth printed its own `door` and recorded nothing. It now records the one it printed with. Older sessions stay empty.
+  - `E2XFBBENYP` otherwise checked from the tablet: closed ok, 1 sheet, photos sent, no usage events left to send (the server accepted them; its database was not read directly).
+  - 79 app + 35 core tests.
+
 ### Still to do in Stage 4
 - Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
 - **Power button: done.** Owner checked at the tablet (2026-12-15): the real button and leaving kiosk both work. Left over:
   - On this PC's USB port the tablet runs down while in use (45% to 41% in about half an hour on 2026-12-15). Check it charges on its own supply: a flat tablet is an offline booth.
   - The cabinet should still cover the button.
-- Check session `E2XFBBENYP` (2026-12-15, the first fresh one: 4 poses, 1 Postcard, uploaded) on the server: its usage events. Its venue is stamped on the tablet; its template is empty there.
-- Local photo clean-up on the tablet after upload (disk is fine for now: 40 GB free).
+- Next real session on 0.3.2 or later: check its record has the template (`door`).
 - Tunnel (public HTTPS for booths at venues), UPS, uptime monitoring (including an alert outside the portal when a backup is late).
 - Gate: a booth enrolled, syncing config, uploading photos and reporting health.
 

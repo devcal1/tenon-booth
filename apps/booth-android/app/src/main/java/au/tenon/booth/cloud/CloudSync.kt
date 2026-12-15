@@ -85,8 +85,19 @@ class CloudSync(
         refresh()
         while (true) {
             syncOnce()
+            tidyPhotos()
             delay((store.config()?.heartbeatSeconds ?: 60) * 1000L)
         }
+    }
+
+    private var lastTidy: Long? = null
+
+    /** Once an hour, while no guest is using the booth: delete photos the server has had for a week. */
+    internal suspend fun tidyPhotos() {
+        val last = lastTidy
+        if (!isIdle() || (last != null && now() - last in 0 until TIDY_EVERY_MS)) return
+        lastTidy = now()
+        try { sessions.tidyPhotos() } catch (c: CancellationException) { throw c } catch (_: Exception) { /* next hour */ }
     }
 
     /** One full pass. Never throws: problems go to [CloudStatus.lastError] and are retried next time. */
@@ -216,6 +227,8 @@ class CloudSync(
     private fun newEventId() = "ev-" + now().toString(36) + "-" + au.tenon.booth.core.flow.SessionIds.new(8)
 
     companion object {
+        private const val TIDY_EVERY_MS = 3600_000L
+
         fun iso(ms: Long): String = Instant.ofEpochMilli(ms).toString()
 
         fun sha256(f: File): String {
