@@ -130,6 +130,15 @@ class CloudSyncTest {
         assertTrue(!b.exists())
     }
 
+    @Test fun `server address is https unless it is on a private network`() {
+        assertEquals("https://api.scooch.example", serverUrl(" api.scooch.example/ "))
+        assertEquals("https://api.scooch.example", serverUrl("https://api.scooch.example"))
+        for (ok in listOf("http://192.168.1.159:8640", "http://10.0.0.2:8640", "http://172.20.0.1", "http://100.64.0.2:8640", "http://umbrel.local:8640"))
+            assertEquals(ok, serverUrl(ok))
+        for (bad in listOf("http://api.scooch.example", "http://172.32.0.1", "http://100.128.0.1", "http://10.evil.example", "ftp://10.0.0.1", "https://", ""))
+            kotlin.test.assertFailsWith<IllegalArgumentException>(bad) { serverUrl(bad) }
+    }
+
     @Test fun `a session records the template it printed with`() {
         val c = CloudConfig("v1", BoothRef("bth_1", "Booth"), prices = PricesCfg(1, 1, 1, 1))
         assertEquals("gallery", c.templateFor("gallery"), "server has none set: the booth's own")

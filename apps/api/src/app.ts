@@ -25,6 +25,11 @@ export interface AppOptions {
    * only that proxy can reach, so /admin needs no token. Only for the Umbrel app (see infra/umbrel).
    */
   adminAuth?: 'token' | 'umbrel';
+  /**
+   * The public entrance the tunnel uses: only /v1 and /health exist. No portal, no /admin, whatever
+   * the tunnel is told to forward.
+   */
+  boothOnly?: boolean;
   backup?: Backup | null;
   /** Folder with the admin portal's static files, served at /. */
   portalDir?: string | null;
@@ -32,7 +37,7 @@ export interface AppOptions {
 
 declare module 'fastify' {
   interface FastifyRequest { boothId?: string }
-  interface FastifyInstance { opts: Required<Omit<AppOptions, 'logger' | 'trustProxy' | 'adminAuth' | 'portalDir'>>; photos: PhotoStore }
+  interface FastifyInstance { opts: Required<Omit<AppOptions, 'logger' | 'trustProxy' | 'adminAuth' | 'portalDir' | 'boothOnly'>>; photos: PhotoStore }
 }
 
 export class HttpError extends Error {
@@ -50,7 +55,7 @@ export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T
 
 export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const adminMode = o.adminAuth ?? 'token';
-  if (adminMode === 'token' && o.adminToken.length < 24) throw new Error('ADMIN_TOKEN must be at least 24 characters');
+  if (!o.boothOnly && adminMode === 'token' && o.adminToken.length < 24) throw new Error('ADMIN_TOKEN must be at least 24 characters');
   const app = Fastify({ logger: o.logger ?? false, trustProxy: o.trustProxy ?? false, bodyLimit: 2 * 1024 * 1024 });
   app.decorate('opts', {
     sql: o.sql, adminToken: o.adminToken, photoDir: o.photoDir,
@@ -68,6 +73,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     req.log.error(err);
     return reply.code(500).send({ error: 'server_error' });
   });
+
+  // Second lock: here /admin trusts that Umbrel's login is in front. Cloudflare stamps everything it
+  // forwards with cf-ray, so a tunnel pointed at this entrance by mistake gets nothing.
+  if (adminMode === 'umbrel' && !o.boothOnly) {
+    app.addHook('onRequest', async (req) => { if (req.headers['cf-ray']) throw new HttpError(403, 'wrong_entrance'); });
+  }
 
   app.get('/health', async () => {
     await o.sql`select 1`;
@@ -102,9 +113,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       where id = ${key.id} and (last_used_at is null or last_used_at < now() - interval '1 minute')`;
   };
 
-  await app.register(async (r) => { r.addHook('onRequest', adminAuth); await adminRoutes(r); }, { prefix: '/admin' });
+  if (!o.boothOnly) await app.register(async (r) => { r.addHook('onRequest', adminAuth); await adminRoutes(r); }, { prefix: '/admin' });
   await app.register(async (r) => { await deviceRoutes(r, boothAuth); }, { prefix: '/v1' });
-  if (o.portalDir && existsSync(o.portalDir)) {
+  if (!o.boothOnly && o.portalDir && existsSync(o.portalDir)) {
     await app.register(fastifyStatic, {
       root: o.portalDir, prefix: '/', index: ['index.html'], cacheControl: false,
       setHeaders: (res) => {

@@ -263,7 +263,7 @@ private fun OperatorMenu(vm: BoothViewModel, kiosk: KioskControls, saved: Settin
 @Composable
 private fun ServerSection(vm: BoothViewModel, st: au.tenon.booth.cloud.CloudStatus) {
     val scope = rememberCoroutineScope()
-    var url by remember { mutableStateOf(st.link?.serverUrl ?: "http://") }
+    var url by remember { mutableStateOf(st.link?.serverUrl ?: "https://") }
     var code by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -273,7 +273,7 @@ private fun ServerSection(vm: BoothViewModel, st: au.tenon.booth.cloud.CloudStat
     val link = st.link
     if (link == null) {
         Text("Not connected. Make a code for this booth on the server, then type the address and code here.", style = body(20, Th.fg))
-        Field("Server address (e.g. http://192.168.1.20:8640)", url) { url = it.trim() }
+        Field("Server address (e.g. https://api.scoochbooth.com.au)", url) { url = it.trim() }
         Field("Connection code (e.g. 7K2Q-X9M4)", code) { code = it.uppercase().filter { c -> c.isLetterOrDigit() || c == '-' }.take(9) }
         Choice(if (busy) "Connecting…" else "Connect", false) {
             if (busy) return@Choice

@@ -40,6 +40,14 @@ void tidy();
 setInterval(() => { backup.tick().catch((e) => app.log.error(e, 'backup failed')); }, 5 * 60_000).unref();
 
 await app.listen({ host: '0.0.0.0', port: Number(env('PORT', '8640')) });
+// The tunnel's entrance (see infra/README.md): the booth API and nothing else.
+const publicApp = process.env.PUBLIC_PORT ? await buildApp({
+  sql, adminToken: '', photoDir, boothOnly: true, logger: true,
+  galleryBaseUrl: process.env.GALLERY_BASE_URL || null,
+  heartbeatSeconds: Number(env('HEARTBEAT_SECONDS', '60')),
+  trustProxy: env('TRUST_PROXY', 'loopback,uniquelocal'),
+}) : null;
+await publicApp?.listen({ host: '0.0.0.0', port: Number(process.env.PUBLIC_PORT) });
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {
-  process.on(sig, async () => { await app.close(); await sql.end({ timeout: 5 }); process.exit(0); });
+  process.on(sig, async () => { await Promise.all([app.close(), publicApp?.close()]); await sql.end({ timeout: 5 }); process.exit(0); });
 }

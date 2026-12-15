@@ -7,6 +7,7 @@ import { BoothConfig } from '@tenon/shared';
 import { checkPin } from '../src/pin.ts';
 import { housekeeping } from '../src/housekeeping.ts';
 import { ADMIN, device, enrolledBooth, setup, type Ctx } from './helpers.ts';
+import { buildApp } from '../src/app.ts';
 
 let ctx: Ctx;
 beforeEach(async () => { if (ctx) await ctx.close(); ctx = await setup(); });
@@ -365,6 +366,36 @@ describe('Umbrel mode and the portal', () => {
     expect(page.body).toContain('Scooch admin');
     // Booth API still needs a booth key.
     expect((await app.inject({ method: 'GET', url: '/v1/booth/config' })).statusCode).toBe(401);
+    await app.close();
+  });
+});
+
+describe('the public entrance the tunnel uses', () => {
+  it('has the booth API and nothing else', async () => {
+    const { auth } = await enrolledBooth(ctx);
+    const pub = await buildApp({
+      sql: ctx.sql, adminToken: '', photoDir: ctx.photoDir, boothOnly: true, trustProxy: 'loopback,uniquelocal',
+      portalDir: new URL('../portal/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
+    });
+    const code = async (url: string, headers = {}) => (await pub.inject({ method: 'GET', url, headers })).statusCode;
+    expect(await code('/health')).toBe(200);
+    expect(await code('/v1/booth/config')).toBe(401);
+    expect(await code('/v1/booth/config', { ...auth, 'cf-ray': 'x' })).toBe(200);
+    for (const url of ['/', '/index.html', '/admin/booths', '/admin/photos', '/v1/../admin/booths', '/v1/%2e%2e/admin/booths', '//admin/booths']) {
+      expect(await code(url, { 'x-scooch': '1', authorization: 'Bearer ' }), url).toBe(404);
+    }
+    // Wrong codes lock out the guesser's own address, even if they invent X-Forwarded-For entries.
+    const enrol = (xff: string) => pub.inject({ method: 'POST', url: '/v1/enrol', headers: { 'x-forwarded-for': xff }, payload: { code: 'AAAA-AAAA', device: device() } });
+    for (let i = 0; i < 10; i++) expect((await enrol(`10.9.9.${i}, 203.0.113.7`)).statusCode).toBe(404);
+    expect((await enrol('198.51.100.1, 203.0.113.7')).statusCode).toBe(429);
+    expect((await enrol('203.0.113.8')).statusCode).toBe(404);
+    await pub.close();
+  });
+
+  it('the portal entrance refuses anything that came through Cloudflare', async () => {
+    const app = await buildApp({ sql: ctx.sql, adminToken: '', adminAuth: 'umbrel', photoDir: ctx.photoDir });
+    expect((await app.inject({ method: 'GET', url: '/admin/booths' })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/admin/booths', headers: { 'cf-ray': '8a-SYD' } })).statusCode).toBe(403);
     await app.close();
   });
 });

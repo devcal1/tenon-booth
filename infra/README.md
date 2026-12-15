@@ -42,6 +42,21 @@ Rehearsed in WSL on 2026-12-15 (wrong password, NAS off, damaged and missing fil
 
 **Test it now and then** (it only reads the live app; the owner types the sudo password): copy `umbrel/restore-test.sh` to the Umbrel as `scooch-restore-test.sh` and run `ssh -t umbrel sudo bash scooch-restore-test.sh`. It restores the real NAS copy into a throw-away database, compares it with the live one and deletes it. Passed 2026-12-15.
 
+## Public address (tunnel)
+
+Booths at venues reach `https://api.scoochbooth.com.au` through a Cloudflare Tunnel: the app's `tunnel` container connects out, so no router ports are open.
+
+- **Only the booth API goes through.** The tunnel forwards `/v1/*` and `/health` to port 8641 of the api container, where the portal and `/admin` don't exist. Port 8640 (portal, behind Umbrel's login) refuses anything that came through Cloudflare. **Never point a tunnel or proxy at 8640.**
+- The tunnel's key and rules are in `data/tunnel` on the server, outside every backup. Lost server: delete the tunnel in Cloudflare and run the set-up again.
+
+**Go live, in this order:**
+
+1. Owner: register `scoochbooth.com.au`, add it to a Cloudflare account (free plan), set the two name servers Cloudflare gives at the registrar, wait until Cloudflare shows it as active. Turn on two-factor login in Cloudflare.
+2. Owner: `ssh -t umbrel sudo bash scooch-tunnel-setup.sh` (`umbrel/tunnel-setup.sh`) and approve the link it prints.
+3. Merge the store clone's `scooch-tunnel` branch into `main`, release 0.5.0 (see Release), click Update in Umbrel.
+4. Check from outside: `/health` is 200; `/v1/booth/config` is 401; `/` and `/admin/booths` are 404.
+5. Portal → Address tablets use → `https://api.scoochbooth.com.au`. Then for each booth make a new code, and on the tablet Disconnect and connect again with the new address. If Cloudflare answers the tablet with 403, turn off Browser Integrity Check for that host.
+
 ## Sample shoots
 
 `infra/umbrel/samples.sh` copies three invented shoots into the portal's Photos tab; `infra/umbrel/samples.sh remove` deletes them. It needs the mockup photos and soak-test prints, which exist only on the dev PC. Run it again after a reinstall: samples are not backed up.
@@ -56,4 +71,4 @@ Until 2026-12-15 the server was a hand-run Compose stack in `~/scooch` on the bo
 
 ## Still to set up (Stage 4)
 
-Public HTTPS for booths at venues (tunnel), UPS, uptime monitoring (nothing outside the portal warns about a late backup yet).
+Go live with the tunnel (above), UPS, uptime monitoring (nothing outside the portal warns about a late backup yet).

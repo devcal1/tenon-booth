@@ -34,6 +34,7 @@ export async function deviceRoutes(app: FastifyInstance, boothAuth: (req: Fastif
     });
     if (!result) {
       const cur = f && f.until > Date.now() ? f : { n: 0, until: Date.now() + 10 * 60_000 };
+      if (failedEnrols.size > 5000) for (const [k, v] of failedEnrols) if (v.until <= Date.now()) failedEnrols.delete(k);
       failedEnrols.set(ip, { ...cur, n: cur.n + 1 });
       throw new HttpError(404, 'unknown_code', 'That code is wrong, used or expired. Make a new one.');
     }

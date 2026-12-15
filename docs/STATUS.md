@@ -37,13 +37,20 @@
   - `E2XFBBENYP` otherwise checked from the tablet: closed ok, 1 sheet, photos sent, no usage events left to send (the server accepted them; its database was not read directly).
   - 79 app + 35 core tests.
 
+- **Tunnel built, not live yet (2026-12-15):** address `https://api.scoochbooth.com.au`, Cloudflare Tunnel. Steps to go live are in `infra/README.md` (Public address).
+  - API 0.5.0 (not released): a second entrance on port 8641 with only the booth API; the portal's entrance refuses Cloudflare traffic. 29 API tests.
+  - Umbrel app: `tunnel` container on its own network, on the **local branch `scooch-tunnel`** of the `tenon-umbrel-store` clone (not pushed).
+  - `infra/umbrel/tunnel-setup.sh` is on the Umbrel as `scooch-tunnel-setup.sh`. Rehearsed in WSL with the real cloudflared; the Cloudflare account steps were faked, so those are untested.
+  - Booth app 0.3.3: server address is https unless typed otherwise; plain http only on private networks. 79 app tests (+1 skipped) + 35 core.
+  - **Waiting on the owner:** register the domain and add it to Cloudflare.
+
 ### Still to do in Stage 4
 - Possible follow-up: delete one session's photos early from the portal (guest or venue request), with a confirmation. Copies in the backups would need to go too.
 - **Power button: done.** Owner checked at the tablet (2026-12-15): the real button and leaving kiosk both work. Left over:
   - On this PC's USB port the tablet runs down while in use (45% to 41% in about half an hour on 2026-12-15). Check it charges on its own supply: a flat tablet is an offline booth.
   - The cabinet should still cover the button.
 - Next real session on 0.3.2 or later: check its record has the template (`door`).
-- Tunnel (public HTTPS for booths at venues), UPS, uptime monitoring (including an alert outside the portal when a backup is late).
+- Take the tunnel live (above), UPS, uptime monitoring (including an alert outside the portal when a backup is late).
 - Gate: a booth enrolled, syncing config, uploading photos and reporting health.
 
 ## Stage 2 progress

@@ -70,7 +70,8 @@ class CloudSync(
     val status: StateFlow<CloudStatus> = _status.asStateFlow()
 
     /** Connect this booth with the one-time code from the server. Returns the booth's name. */
-    suspend fun enrol(url: String, code: String): String = mutex.withLock {
+    suspend fun enrol(typedUrl: String, code: String): String = mutex.withLock {
+        val url = serverUrl(typedUrl)
         val r = api(url, null).enrol(EnrolRequest(code.trim().uppercase(), device))
         store.saveLink(url, r)
         store.lastError = null

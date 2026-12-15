@@ -84,6 +84,21 @@ class CloudException(val code: Int, val error: String, message: String) : IOExce
 
 val cloudJson = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = true }
 
+/**
+ * The server address as staff typed it, tidied: https unless they say otherwise. Plain http only on a
+ * private network (the booth's key and guests' photos would be readable on a venue's Wi-Fi).
+ */
+fun serverUrl(typed: String): String {
+    val t = typed.trim()
+    val uri = runCatching { java.net.URI(if ("://" in t) t else "https://$t") }.getOrNull()
+    val host = uri?.host?.lowercase()
+    require(uri != null && host != null && uri.scheme.lowercase() in setOf("http", "https")) { "That address doesn't look right." }
+    val local = host == "localhost" || host.endsWith(".local") ||
+        Regex("""(127|10)(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])(\.\d+){2}""").matches(host)
+    require(uri.scheme.lowercase() == "https" || local) { "Use https:// for an address on the internet." }
+    return uri.toString().trimEnd('/')
+}
+
 /** Small HTTP client for the server. [auth] is "<boothId>.<key>", null before enrolment. */
 class CloudApi(baseUrl: String, private val auth: String?) {
     private val base = baseUrl.trim().trimEnd('/')
