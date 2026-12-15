@@ -1,0 +1,30 @@
+# Production stack on the Umbrel box. Run via infra/deploy.sh. Secrets come from ~/scooch/.env
+# on the box (never in git). Data lives in ~/scooch/data on Umbrel's data partition.
+name: scooch
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: scooch
+      POSTGRES_DB: scooch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes: ["${DATA_DIR:?set in .env}/postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "scooch"]
+      interval: 5s
+      retries: 30
+    # No ports: only the API can reach it.
+
+  api:
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    image: scooch-api:latest
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://scooch:${POSTGRES_PASSWORD}@postgres:5432/scooch
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?set in .env}
+      GALLERY_BASE_URL: ${GALLERY_BASE_URL:-}
+      HEARTBEAT_SECONDS: ${HEARTBEAT_SECONDS:-60}
+    volumes: ["${DATA_DIR}/photos:/data/photos"]
+    ports: ["${API_PORT:-8640}:8640"]
